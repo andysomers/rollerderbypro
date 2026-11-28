@@ -1,0 +1,8 @@
+<div class="notification-container">
+  <div class="notification"
+       data-testid="notification-message"
+       [class.notification-success]="(type$ | async) === 'success'"
+       [class.notification-error]="(type$ | async) === 'error'">
+    {{ (state$ | async)!.message?.text }}
+  </div>
+</div>

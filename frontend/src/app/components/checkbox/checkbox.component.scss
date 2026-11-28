@@ -1,0 +1,45 @@
+@use "colors";
+@use "variables";
+
+.checkbox {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  min-height: variables.$field-height;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  padding-right: 4px;
+
+  &-disabled {
+    cursor: default;
+  }
+}
+
+.checkbox-icon {
+  padding: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  & app-icon {
+    height: variables.$icon-size;
+    width: variables.$icon-size;
+    color: colors.$secondary-100;
+  }
+
+  &-disabled {
+    & app-icon {
+      color: colors.$secondary;
+    }
+  }
+}
+
+.checkbox-text {
+  flex: 1;
+  padding: 4px 0;
+}
+
+.checkbox-text-faded {
+  color: colors.$secondary;
+}

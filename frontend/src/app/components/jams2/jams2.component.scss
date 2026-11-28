@@ -1,0 +1,536 @@
+@use "buttons";
+@use "colors";
+@use "list";
+@use "variables";
+
+// Rail widths shrink with the viewport; the rail only carries numbers so it can
+// stay narrow on phones and tablets.
+$rail-width: 144px;
+$rail-width-medium: 128px;
+$rail-width-small: 108px;
+
+// The shell's fixed bottom menu shows below the desktop breakpoint (1400px) and
+// overlaps content, so each scroll area reserves clearance at the bottom.
+$mobile-menu-clearance: 80px;
+$jbar-control-gap: 4px;
+$jbar-lead-control-width: (variables.$button-height * 3) + ($jbar-control-gap * 2);
+
+// Max width of the whole rail + editor block (rail width + the page card width),
+// so on wide screens it stays centered instead of stretching edge to edge.
+$content-max-width: $rail-width + variables.$card-width;
+
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+}
+
+.jams2 {
+  display: flex;
+  flex-direction: row;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: $content-max-width;
+  margin: 0 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+//
+// Rail
+//
+
+.jams2-rail {
+  flex: 0 0 $rail-width;
+  width: $rail-width;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid variables.$list-inner-border-color;
+  background-color: variables.$list-group-background-color;
+}
+
+.jams2-rail-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+// Period toggle (P1 / P2), pinned above the scrollable list and using the
+// shared button-group segmented control.
+.jams2-rail-periods {
+  padding: variables.$card-gap;
+  border-bottom: 1px solid variables.$list-inner-border-color;
+}
+
+.jams2-rail-item {
+  display: grid;
+  grid-template-columns: 20px 1fr 10px 1fr;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-bottom: 1px solid variables.$list-inner-border-color;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background-color: variables.$list-item-secondary-background-color;
+  color: variables.$list-item-secondary-color;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.3s, border-color 0.3s;
+
+  &:hover {
+    background-color: variables.$list-item-secondary-hover-background-color;
+  }
+}
+
+.jams2-rail-item-selected {
+  background-color: variables.$list-item-primary-background-color;
+  border-left-color: variables.$title-color;
+
+  &:hover {
+    background-color: variables.$list-item-primary-hover-background-color;
+  }
+
+  // Score stays white for readability; the supporting numbers use the lightest
+  // primary pink so they read clearly on the selected (pink) background.
+  .jams2-rail-item-number,
+  .jams2-rail-jammer {
+    color: colors.$primary-100;
+  }
+
+  .jams2-rail-versus {
+    color: colors.$primary-200;
+  }
+}
+
+// The jam number, separated from the scores by a subtle vertical divider.
+.jams2-rail-item-number {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid variables.$list-inner-border-color;
+  font-size: 11px;
+  color: colors.$secondary;
+}
+
+.jams2-rail-team {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+// Only the team that got lead is shown in bold.
+.jams2-rail-lead {
+  font-weight: bold;
+  color: colors.$white;
+}
+
+.jams2-rail-score {
+  font-family: variables.$title-font;
+  font-size: 16px;
+}
+
+.jams2-rail-jammer {
+  max-width: 100%;
+  font-size: 11px;
+  color: colors.$secondary;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.jams2-rail-versus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  color: colors.$secondary-700;
+}
+
+// Add row: same number column as a jam, with a single "+" spanning the rest.
+.jams2-rail-add {
+  grid-template-columns: 20px 1fr;
+}
+
+.jams2-rail-add-plus {
+  font-size: 18px;
+  font-weight: bold;
+  color: colors.$secondary;
+}
+
+//
+// Editor
+//
+
+.jams2-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.jams2-editor-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: variables.$card-gap;
+  padding: variables.$page-padding-medium;
+}
+
+// Constrain the editor content to a comfortable reading width (matching the
+// page-content card width) and centre it, so it doesn't stretch on wide screens.
+.jams2-editor-content {
+  align-self: center;
+  width: 100%;
+  max-width: variables.$card-width;
+  display: flex;
+  flex-direction: column;
+  gap: variables.$card-gap;
+}
+
+//
+// Jammer bar
+//
+// Desktop/tablet: a single row — [tile] [score] [lead/sp] [score] [tile],
+// mirrored. Named grid areas let the mobile layout reflow with only a media
+// query.
+//
+
+.jams2-jammer-bar {
+  display: grid;
+  // Tiles grow (1fr); scores and lead are content-sized and centered.
+  grid-template-columns: 1fr auto auto auto 1fr;
+  grid-template-areas: "tile1 score1 lead score2 tile2";
+  align-items: stretch;
+  gap: variables.$card-gap;
+}
+
+.jbar-tile1 { grid-area: tile1; }
+.jbar-tile2 { grid-area: tile2; }
+.jbar-score1 { grid-area: score1; }
+.jbar-score2 { grid-area: score2; }
+
+.jbar-lead {
+  grid-area: lead;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.jbar-lead-label {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: colors.$secondary;
+}
+
+.jbar-lead-controls {
+  display: flex;
+  flex-direction: column;
+  gap: $jbar-control-gap;
+  width: $jbar-lead-control-width;
+  align-items: center;
+}
+
+.jbar-lead-group {
+  width: 100%;
+
+  app-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  button {
+    width: variables.$button-height;
+    min-width: variables.$button-height;
+    padding: 0;
+  }
+}
+
+.jbar-sp-row {
+  display: flex;
+  flex-direction: row;
+  gap: $jbar-control-gap;
+  width: 100%;
+}
+
+// Score: minus / value / plus.
+.jbar-score {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  gap: 4px;
+}
+
+.jbar-score-value {
+  min-width: 34px;
+  font-family: variables.$title-font;
+  font-size: 26px;
+  line-height: 1;
+  text-align: center;
+  color: colors.$white;
+}
+
+.jbar-sp {
+  align-self: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: variables.$button-height;
+  padding: 0;
+  justify-content: center;
+
+  span {
+    font-size: 12px;
+    font-weight: bold;
+  }
+}
+
+// Horizontal separator between editor blocks (jammer bar / track / blockers).
+.jams2-divider {
+  height: 0;
+  border-top: 1px solid colors.$secondary-1000;
+}
+
+//
+// Track block: one track per team, side by side (team colour accent on top).
+//
+.jams2-tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: variables.$card-gap;
+}
+
+.jams2-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: variables.$card-gap;
+  border-top: 2px solid transparent;
+}
+
+//
+// Line + blockers block.
+//
+.jams2-lines {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: variables.$card-gap;
+}
+
+.jams2-line {
+  display: flex;
+  border: 1px solid colors.$secondary-1000;
+  border-radius: variables.$field-border-radius;
+  background-color: variables.$field-background-color;
+  overflow: hidden;
+}
+
+.jams2-line-trigger {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: none;
+  background-color: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+.jams2-line-label {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: colors.$secondary;
+}
+
+.jams2-line-value {
+  max-width: 100%;
+  font-size: 14px;
+  color: colors.$white;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// Desktop/tablet: a single row — team1 pivot + blockers, then team2 blockers +
+// pivot. Mobile reflows to two columns (each team pivot-first).
+.jams2-blockers {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-areas: "b1p b11 b12 b13 b21 b22 b23 b2p";
+  gap: variables.$card-gap;
+}
+
+.jams2-navigation {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: variables.$card-gap;
+}
+
+.jams2-navigation-button {
+  width: 100%;
+  justify-content: center;
+}
+
+.jbk-b1p { grid-area: b1p; }
+.jbk-b11 { grid-area: b11; }
+.jbk-b12 { grid-area: b12; }
+.jbk-b13 { grid-area: b13; }
+.jbk-b21 { grid-area: b21; }
+.jbk-b22 { grid-area: b22; }
+.jbk-b23 { grid-area: b23; }
+.jbk-b2p { grid-area: b2p; }
+
+.jams2-section-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 80px;
+  border: 1px dashed colors.$secondary-1000;
+  border-radius: variables.$field-border-radius;
+  color: colors.$secondary-700;
+  font-size: 13px;
+}
+
+.jams2-editor-empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: colors.$secondary-700;
+}
+
+//
+// Responsive
+//
+
+@media (max-width: variables.$large) {
+  .jams2-rail {
+    flex-basis: $rail-width-medium;
+    width: $rail-width-medium;
+  }
+}
+
+// Mobile: the jammer bar reflows into stacked rows — lead/SP controls on top,
+// then the two jammer tiles, then the two scores.
+@media (max-width: variables.$medium) {
+  .jams2-jammer-bar {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "lead   lead"
+      "tile1  tile2"
+      "score1 score2";
+  }
+
+  .jbar-lead-label {
+    display: none;
+  }
+
+  .jbar-lead-group {
+    width: auto;
+  }
+
+  .jbar-lead-controls {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    grid-template-areas: "sp1 lead sp2";
+    width: auto;
+    justify-items: center;
+  }
+
+  .jbar-sp-row {
+    display: contents;
+  }
+
+  .jbar-sp1 {
+    grid-area: sp1;
+  }
+
+  .jbar-sp2 {
+    grid-area: sp2;
+  }
+
+  .jbar-sp {
+    justify-self: center;
+    width: variables.$button-height;
+  }
+
+  .jbar-score,
+  .jbar-sp {
+    align-self: center;
+  }
+
+  // Tracks stack full width, team 1 above team 2.
+  .jams2-tracks {
+    grid-template-columns: 1fr;
+  }
+
+  // Blockers: two columns, each team listed pivot-first.
+  .jams2-blockers {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "b1p b2p"
+      "b11 b21"
+      "b12 b22"
+      "b13 b23";
+  }
+}
+
+@media (max-width: variables.$small) {
+  .jams2-rail {
+    flex-basis: $rail-width-small;
+    width: $rail-width-small;
+  }
+
+  .jams2-rail-item {
+    grid-template-columns: 16px 1fr 8px 1fr;
+    padding: 6px 4px;
+  }
+
+  .jams2-rail-add {
+    grid-template-columns: 16px 1fr;
+  }
+
+  .jams2-rail-score {
+    font-size: 14px;
+  }
+
+  .jams2-editor-scroll {
+    padding: variables.$page-padding-small;
+  }
+}
+
+@media (max-width: variables.$extra-extra-large) {
+  .jams2-rail-scroll,
+  .jams2-editor-scroll {
+    padding-bottom: $mobile-menu-clearance;
+  }
+}

@@ -1,0 +1,96 @@
+# Roller Derby Pro for real use, behind your own HTTPS reverse proxy.
+#
+#   cp .env.example .env    # fill in every value
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# No demo accounts are imported. Sign in to PUBLIC_URL/auth/admin with
+# KEYCLOAK_ADMIN / KEYCLOAK_ADMIN_PASSWORD to create the first users (see README).
+
+name: rollerderbypro
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: rollerderbypro
+      MYSQL_USER: rollerderbypro
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    command: start --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?set KEYCLOAK_ADMIN in .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: ${PUBLIC_URL:?set PUBLIC_URL in .env}/auth
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      RDP_APP_URL: ${PUBLIC_URL}
+      RDP_DEV_URL: ${PUBLIC_URL}
+    volumes:
+      - ./docker/keycloak/import/rollerderbypro-realm.json:/opt/keycloak/data/import/rollerderbypro-realm.json:ro
+      - ./docker/keycloak/themes/rollerderbypro:/opt/keycloak/themes/rollerderbypro:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:?set ALLOWED_HOSTS in .env}
+      DB_HOST: mysql
+      DB_NAME: rollerderbypro
+      DB_USER: rollerderbypro
+      DB_PASSWORD: ${DB_PASSWORD}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
+      KEYCLOAK_ISSUER: ${PUBLIC_URL}/auth/realms/rollerderbypro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: api:8000
+      KEYCLOAK_UPSTREAM: keycloak:8080
+    ports:
+      # Your reverse proxy forwards to this address; keep it off the public interface.
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

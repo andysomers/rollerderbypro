@@ -1,0 +1,22 @@
+<div class="page">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <div class="cards" *ngIf="!(state$ | async)!.data.loading">
+    <div class="card">
+      <div class="list">
+        <div class="list-items-tenants" *ngFor="let tenant of (state$ | async)!.data.filteredTenants" (click)="goToTenant(tenant.id)">
+          <div class="list-text-secondary">
+            <div>{{ tenant.name }}</div>
+          </div>
+          <div class="list-text-secondary">
+            {{ tenant.description }}
+          </div>
+        </div>
+        <div class="list-item-secondary" *ngIf="(state$ | async)!.data.filteredTenants.length === 0">
+          <div class="list-text-message">
+            No tenants found
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,46 @@
+@use "colors";
+@use "variables";
+
+.app-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: variables.$text-secondary;
+}
+
+.app-background-logo {
+  position: fixed;
+  bottom: min(-5vh, -5vw);
+  right: min(-5vh, -5vw);
+  width: min(80vh, 80vw);
+  height: min(80vh, 80vw);
+  opacity: 0.70;
+  visibility: hidden;
+  color: var(--neutral-1400, #{colors.$neutral-1400});
+  pointer-events: none;
+  z-index: -1;
+}
+
+@media (min-width: variables.$large) {
+  .app-background-logo {
+    visibility: visible;
+  }
+}
+
+.app-signin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 100vh;
+  padding: 24px;
+  text-align: center;
+  color: variables.$text-secondary;
+  background: linear-gradient(variables.$page-login-background-color1, variables.$page-login-background-color2), variables.$page-background-color;
+
+  &-logo {
+    width: 160px;
+    height: 160px;
+  }
+}

@@ -1,0 +1,14 @@
+.env
+.idea/
+.vscode/
+
+# Frontend
+/frontend/.angular
+/frontend/dist
+/frontend/node_modules
+
+# Backend
+__pycache__/
+*.py[cod]
+/backend/.venv
+/backend/staticfiles

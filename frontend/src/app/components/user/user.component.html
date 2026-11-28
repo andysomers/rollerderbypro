@@ -1,0 +1,91 @@
+<div class="page">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <ng-container *ngIf="!(state$ | async)!.data.loading">
+    <ng-container *ngTemplateOutlet="user"></ng-container>
+  </ng-container>
+</div>
+
+<ng-template #user>
+  <div class="card">
+    <div class="form">
+      <div class="field">
+        <label class="field-label" for="username">Username</label>
+        <input type="text" class="field-text" id="username" readonly
+               [value]="(state$ | async)!.data.username"/>
+      </div>
+      <div class="field">
+        <label class="field-label" for="displayName">Derby Name</label>
+        <input type="text" class="field-text" id="displayName"
+               [value]="(state$ | async)!.data.displayName"
+               (input)="withDisplayName($event)"/>
+        <div class="field-error" *ngIf="(state$ | async)!.data.displayNameError">
+          {{(state$ | async)!.data.displayNameError}}
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="pronouns">Pronouns</label>
+        <input type="text" class="field-text" id="pronouns"
+               [value]="(state$ | async)!.data.pronouns"
+               (input)="withPronouns($event)"/>
+      </div>
+      <div class="field-group">
+        <div class="field">
+          <app-checkbox text="Administrator"
+                        textFaded="Has every right. Granted with the administrator role on the sign-in server, not here"
+                        [checked]="(state$ | async)!.data.isAdministrator"
+                        [disabled]="true"></app-checkbox>
+        </div>
+        <div class="field">
+          <app-checkbox text="Skater"
+                        textFaded="Has access to games, tests and can enroll in courses"
+                        [checked]="(state$ | async)!.data.isSkater"
+                        (checked)="withIsSkater($event)"></app-checkbox>
+        </div>
+        <div class="field">
+          <app-checkbox text="Contact Safe"
+                        textFaded="Can enroll in contact-safe courses"
+                        [checked]="(state$ | async)!.data.isContactSafe"
+                        [disabled]="!(state$ | async)!.data.isSkater"
+                        (checked)="withIsContactSafe($event)"></app-checkbox>
+        </div>
+        <div class="field">
+          <app-checkbox text="Trainer"
+                        textFaded="Can manage games, tests and courses"
+                        [checked]="(state$ | async)!.data.isTrainer"
+                        (checked)="withIsTrainer($event)"></app-checkbox>
+        </div>
+        <div class="field">
+          <app-checkbox text="Bench Crew"
+                        textFaded="Can view games and live stats"
+                        [checked]="(state$ | async)!.data.isBench"
+                        (checked)="withIsBench($event)"></app-checkbox>
+        </div>
+        <div class="field-error" *ngIf="(state$| async)!.data.isRoleError">
+          {{(state$ | async)!.data.isRoleError}}
+        </div>
+      </div>
+      <div class="field-group" *ngIf="(state$ | async)!.data.allTenants.length > 0">
+        <div class="field">
+          <label class="field-label">Tenants</label>
+        </div>
+        <div class="field" *ngFor="let tenant of (state$ | async)!.data.allTenants">
+          <app-checkbox [text]="tenant.name"
+                        [textFaded]="tenant.description"
+                        [checked]="(state$ | async)!.isTenantSelected(tenant.id)"
+                        (checked)="withTenantToggle(tenant.id, $event)"></app-checkbox>
+        </div>
+      </div>
+      <div class="field" *ngIf="(state$ | async)!.data.selectedTenantIds.length > 0">
+        <label class="field-label">Current Tenant</label>
+        <app-select title="Select Current Tenant"
+                    [selection]="(state$ | async)!.data.currentTenantId"
+                    [values]="selectedTenantIdValues"
+                    [renderer]="currentTenantRenderer"
+                    [includeEmpty]="true"
+                    (selectEvent)="withCurrentTenantId($event)">
+        </app-select>
+      </div>
+    </div>
+  </div>
+
+</ng-template>

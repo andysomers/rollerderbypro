@@ -1,0 +1,355 @@
+@use "buttons";
+@use "colors";
+@use "containers";
+@use "fields";
+@use "list";
+@use "variables";
+
+$jam-row-height: 40px;
+$selected-border: colors.$secondary-900;
+
+.jams-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.jams-content {
+  @extend .cards;
+
+  display: flex;
+  flex-direction: column;
+  max-width: 1100px;
+  min-width: variables.$large;
+}
+
+@media (max-width: variables.$large) {
+  .jams-page {
+    align-items: inherit;
+  }
+}
+
+.card {
+  width: inherit;
+}
+
+.jams-title-and-back {
+  display: flex;
+  flex-direction: row;
+  gap: variables.$card-gap;
+}
+
+.jam-list-row-base {
+  min-height: variables.$list-item-min-height;
+  background-color: variables.$field-background-color;
+}
+
+.jam-list {
+  @extend .list;
+}
+
+.jam-list-row {
+  @extend .jam-list-row-base;
+
+  display: grid;
+  grid-template-columns: 30px 1fr 1fr 50px 50px 100px 100px 100px 50px 50px 1fr 1fr 30px;
+  min-height: $jam-row-height;
+  height: $jam-row-height;
+
+  &-field {
+    display: flex;
+    padding: 2px;
+
+    & > * {
+      width: 100%;
+    }
+  }
+
+  & > div {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+.div-disabled {
+  pointer-events: none;
+  user-select: none;
+}
+
+.jam-list-row-selected {
+  margin: 4px 4px 0 4px;
+  min-height: calc($jam-row-height + 4px);
+  border-left: 1px solid $selected-border;
+  border-right: 1px solid $selected-border;
+  border-top: 1px solid $selected-border;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.jam-list-header {
+  @extend .jam-list-row;
+
+  & > div {
+    font-weight: bold;
+    border-bottom: 1px solid colors.$secondary-1000;
+  }
+}
+
+.jam-list-header-clickable {
+  &:hover {
+    cursor: pointer;
+  }
+}
+
+.jam-list-footer {
+  @extend .jam-list-row-base;
+
+  display: grid;
+  grid-template-columns: 1fr 100px 100px 100px 1fr;
+
+  &-delete {
+    padding: 8px;
+    display: flex;
+    justify-content: left;
+    align-items: center;
+  }
+
+  &-finish {
+    padding: 8px;
+    display: flex;
+    justify-content: right;
+    align-items: center;
+  }
+
+  &-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    & > button {
+      width: 100%;
+    }
+  }
+
+  &-score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-size: 16px;
+    font-weight: bold;
+
+    & div {
+      font-weight: normal;
+      font-size: 11px;
+      color: colors.$secondary;
+    }
+  }
+}
+
+.lead-container {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+}
+
+.lead-button {
+  @extend .button-icon-secondary;
+
+  min-width: 32px;
+  width: 32px;
+  background-color: transparent;
+  border: 1px solid transparent;
+  transition: background-color 0.5s, color 0.5s, border-color 0.5s;
+
+  &:not(:first-child) {
+    border-left-color: transparent;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  &:not(:last-child) {
+    border-right-color: transparent;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  & > app-icon {
+    color: colors.$secondary-1000;
+  }
+
+  &:hover {
+    & > app-icon {
+      color: colors.$secondary;
+    }
+  }
+
+  &-selected {
+
+    & > app-icon {
+      color: variables.$button-secondary-color;
+    }
+  }
+}
+
+.field-text {
+  font-size: 12px;
+}
+
+.penalty-field {
+  @extend .field-text;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  &:hover {
+    cursor: pointer;
+    background-color: colors.$secondary-1000;
+  }
+
+  &:disabled {
+    color: variables.$text-secondary;
+  }
+}
+
+.score-container {
+  display: flex;
+  flex-direction: row;
+  gap: 0;
+}
+
+.score-field {
+  @extend .field-text;
+
+  background-color: transparent;
+  border-radius: 0;
+  text-align: center;
+  font-weight: bold;
+  font-size: 14px;
+  border-color: transparent;
+}
+
+.score-button {
+  @extend .button-icon-secondary;
+
+  min-width: 32px;
+  width: 32px;
+  background-color: transparent;
+
+  &:not(:first-child) {
+    border-left: none;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  &:not(:last-child) {
+    border-right: none;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  & > app-icon {
+    color: colors.$secondary-1000;
+  }
+
+  &:hover {
+    & > app-icon {
+      color: colors.$secondary;
+    }
+  }
+
+  &-selected {
+
+    & > app-icon {
+      color: variables.$button-secondary-color;
+    }
+  }
+}
+
+.score-plus-four-button {
+  @extend .button-secondary;
+
+  min-width: 48px;
+  width: 48px;
+  background-color: transparent;
+  border-color: colors.$secondary-1000;
+
+  &:not(:first-child) {
+    border-left: none;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+
+  &:not(:last-child) {
+    border-right: none;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+.jam-actions {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  grid-template-columns: 100px 1fr 64px 1fr 100px;
+  min-height: calc($jam-row-height + 8px);
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  border-left: 1px solid $selected-border;
+  border-right: 1px solid $selected-border;
+  border-bottom: 1px solid $selected-border;
+  margin: 0 4px 4px 4px;
+  background-color: transparent;
+}
+
+.jam-actions-delete {
+  display: flex;
+  align-items: center;
+}
+
+.jam-actions-content {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.jam-actions-lineup {
+  display: flex;
+  flex-direction: column;
+  justify-content: inherit;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.jam-actions-label {
+  font-size: 10px;
+  color: colors.$secondary-900;
+}
+
+.jam-actions-label-right {
+  @extend .jam-actions-label;
+  text-align: right;
+}
+
+.jam-actions-plus-four {
+  display: flex;
+  justify-content: center;
+}
+
+.track {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 8px;
+  background-color: transparent;
+  border: 1px solid colors.$secondary-1000;
+}
+
+.field-lineup {
+  @extend .field-text;
+
+  background-color: colors.$neutral-1200;
+}

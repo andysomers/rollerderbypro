@@ -1,0 +1,33 @@
+@use "colors";
+@use "variables";
+@use "list";
+
+.list-candidates-header {
+  @extend .list-group;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: left;
+}
+
+.list-candidates-item {
+  @extend .list-item-secondary;
+
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+
+  & > div {
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    padding: variables.$list-item-padding-top variables.$list-item-padding-left;
+  }
+}
+
+.list-candidate-correct {
+  color: colors.$secondary-100;
+}
+
+.list-candidate-incorrect {
+  color: colors.$secondary;
+}

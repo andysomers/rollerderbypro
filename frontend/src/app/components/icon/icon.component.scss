@@ -1,0 +1,30 @@
+@use "variables";
+
+:host {
+  display: inline-flex;
+  width: variables.$icon-size;
+  height: variables.$icon-size;
+}
+
+.icon {
+  display: flex;
+  width: 100%;
+  height: 100%;
+
+  ::ng-deep svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+
+    path:not([class]) {
+      fill: inherit;
+    }
+
+    // Legacy icons with hardcoded black fills should still follow text color.
+    *[fill="#000000" i],
+    *[fill="#000" i],
+    *[fill="black" i] {
+      fill: currentColor;
+    }
+  }
+}

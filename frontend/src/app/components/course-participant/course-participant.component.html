@@ -1,0 +1,80 @@
+<div class="page">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <div class="cards" *ngIf="!(state$ | async)!.data.loading">
+    <div class="card">
+      <div class="card-header">
+        <div class="subtitle">
+          <app-icon name="skate"></app-icon>
+          Participant Info
+        </div>
+      </div>
+      <div class="form">
+        <div class="field">
+          <label class="field-label">User</label>
+          <app-select title="Select User"
+                      [disabled]="!(state$ | async)!.canEditUser"
+                      [selection]="(state$ | async)!.data.user"
+                      [renderer]="RendererTools.userRenderer()"
+                      (selectEvent)="withUser($event)"
+                      [values]="(state$ | async)!.data.users"></app-select>
+        </div>
+        <div class="field" *ngIf="(state$ | async)!.canEditScore">
+          <label class="field-label">Status</label>
+          <app-select title="Choose Status"
+                      [disabled]="!(state$ | async)!.canEdit"
+                      [selection]="(state$ | async)!.data.status"
+                      [renderer]="RendererTools.courseStatusRenderer()"
+                      [includeEmpty]="false"
+                      (selectEvent)="withStatus($event)"
+                      [values]="(state$ | async)!.data.statuses"></app-select>
+        </div>
+        <div class="field-group" *ngIf="(state$ | async)!.canEditScore">
+          <div class="field">
+            <app-checkbox text="Active"
+                          textFaded="Currently following course"
+                          [disabled]="!(state$ | async)!.canEdit"
+                          [checked]="(state$ | async)!.data.isActive"
+                          (checked)="withIsActive($event)"></app-checkbox>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <ng-container *ngIf="(state$ | async)!.canEditScore">
+    <ng-container *ngFor="let sectionInfo of (state$ | async)!.data.courseSkillSectionInfos">
+      <div class="card">
+        <div class="card-header" *ngIf="sectionInfo.category">
+          <div class="subtitle">
+            {{ sectionInfo.category }}
+          </div>
+        </div>
+
+        <div class="list">
+          <ng-container *ngFor="let info of sectionInfo.infos">
+
+            <ng-container *ngIf="!!info.subCategory">
+              <div class="list-group">
+                {{ info.subCategory }}
+              </div>
+            </ng-container>
+
+            <div class="list-item-secondary list-item-disabled">
+              <div class="list-text-secondary">
+                <div>{{ info.courseSkill.displayName }}</div>
+                <div>{{ info.courseSkill.description }}</div>
+              </div>
+              <div class="list-actions">
+                <button class="list-action-icon"
+                        [class.list-icon-faded]="!info.isPassed"
+                        (click)="toggleSkillPassed(info.courseSkillId)">
+                  <app-icon [name]="info.isPassed ? 'star_full' : 'star'"></app-icon>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+</div>

@@ -1,0 +1,62 @@
+# Keycloak builds its URLs (and the token issuer) from the forwarded scheme, host and port.
+# Behind a TLS proxy the outer scheme arrives as X-Forwarded-Proto and is passed on.
+map $http_x_forwarded_proto $forwarded_proto {
+  ""      $scheme;
+  default $http_x_forwarded_proto;
+}
+
+map $http_host $host_port {
+  ~:(?<port>\d+)$ $port;
+  default         "";
+}
+
+map "$host_port:$forwarded_proto" $forwarded_port {
+  ~^(?<port>\d+): $port;
+  ":https"        443;
+  default         80;
+}
+
+server {
+  listen 80;
+  server_name _;
+
+  root /usr/share/nginx/html;
+  index index.html;
+
+  gzip on;
+  gzip_proxied any;
+  gzip_min_length 256;
+  gzip_vary on;
+  gzip_types application/javascript text/css application/json image/svg+xml application/manifest+json text/plain;
+
+  location /api/ {
+    proxy_pass http://${API_UPSTREAM};
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
+  }
+
+  location /auth/ {
+    proxy_pass http://${KEYCLOAK_UPSTREAM};
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $host;
+    proxy_set_header X-Forwarded-Port $forwarded_port;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    # Keycloak sends large cookies and headers.
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+    proxy_busy_buffers_size 256k;
+  }
+
+  location / {
+    add_header Content-Security-Policy "frame-ancestors 'self'" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    try_files $uri $uri/ /index.html;
+  }
+}

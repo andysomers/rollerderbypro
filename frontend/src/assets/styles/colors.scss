@@ -1,0 +1,165 @@
+@use "sass:color";
+
+// Main colors
+$primary: #ff3c93;
+$secondary: #7d9ab2;
+$neutral: #7d9ab2;
+$success: #0ea6e7;
+$danger: #ff3c4c;
+
+$white: #fff;
+$black: #000;
+
+// Primary variations
+$primary-20: color.adjust($primary, $lightness: 40%);
+$primary-50: color.adjust($primary, $lightness: 36%);
+$primary-100: color.adjust($primary, $lightness: 30%);
+$primary-200: color.adjust($primary, $lightness: 21%);
+$primary-300: color.adjust($primary, $lightness: 12%);
+$primary-400: color.adjust($primary, $lightness: 6%);
+$primary-600: color.adjust($primary, $lightness: 0%);
+$primary-700: color.adjust($primary, $lightness: -9%);
+$primary-800: color.adjust($primary, $lightness: -15%);
+$primary-900: color.adjust($primary, $lightness: -20%);
+$primary-1000: color.adjust($primary, $lightness: -32%);
+$primary-1100: color.adjust($primary, $lightness: -40%);
+$primary-1200: color.adjust($primary, $lightness: -45%);
+$primary-1300: color.adjust($primary, $lightness: -47%);
+$primary-1400: color.adjust($primary, $lightness: -49%);
+
+// Secondary variations
+$secondary-20: color.adjust($secondary, $lightness: 40%);
+$secondary-50: color.adjust($secondary, $lightness: 36%);
+$secondary-100: color.adjust($secondary, $lightness: 30%);
+$secondary-200: color.adjust($secondary, $lightness: 21%);
+$secondary-300: color.adjust($secondary, $lightness: 12%);
+$secondary-400: color.adjust($secondary, $lightness: 6%);
+$secondary-600: color.adjust($secondary, $lightness: 0%);
+$secondary-700: color.adjust($secondary, $lightness: -9%);
+$secondary-800: color.adjust($secondary, $lightness: -15%);
+$secondary-900: color.adjust($secondary, $lightness: -20%);
+$secondary-1000: color.adjust($secondary, $lightness: -32%);
+$secondary-1100: color.adjust($secondary, $lightness: -40%);
+$secondary-1200: color.adjust($secondary, $lightness: -45%);
+$secondary-1300: color.adjust($secondary, $lightness: -47%);
+$secondary-1400: color.adjust($secondary, $lightness: -49%);
+
+// Neutral
+$neutral-20: color.adjust($neutral, $lightness: 40%);
+$neutral-50: color.adjust($neutral, $lightness: 36%);
+$neutral-100: color.adjust($neutral, $lightness: 30%);
+$neutral-200: color.adjust($neutral, $lightness: 21%);
+$neutral-300: color.adjust($neutral, $lightness: 12%);
+$neutral-400: color.adjust($neutral, $lightness: 6%);
+$neutral-600: color.adjust($neutral, $lightness: 0%);
+$neutral-700: color.adjust($neutral, $lightness: -9%);
+$neutral-800: color.adjust($neutral, $lightness: -15%);
+$neutral-900: color.adjust($neutral, $lightness: -20%);
+$neutral-1000: color.adjust($neutral, $lightness: -32%);
+$neutral-1100: color.adjust($neutral, $lightness: -40%);
+$neutral-1200: color.adjust($neutral, $lightness: -45%);
+$neutral-1300: color.adjust($neutral, $lightness: -47%);
+$neutral-1400: color.adjust($neutral, $lightness: -49%);
+
+// Success
+$success-20: color.adjust($success, $lightness: 40%);
+$success-50: color.adjust($success, $lightness: 36%);
+$success-100: color.adjust($success, $lightness: 30%);
+$success-200: color.adjust($success, $lightness: 21%);
+$success-300: color.adjust($success, $lightness: 12%);
+$success-400: color.adjust($success, $lightness: 6%);
+$success-600: color.adjust($success, $lightness: 0%);
+$success-700: color.adjust($success, $lightness: -9%);
+$success-800: color.adjust($success, $lightness: -15%);
+$success-900: color.adjust($success, $lightness: -20%);
+$success-1000: color.adjust($success, $lightness: -32%);
+$success-1100: color.adjust($success, $lightness: -40%);
+$success-1200: color.adjust($success, $lightness: -45%);
+$success-1300: color.adjust($success, $lightness: -47%);
+$success-1400: color.adjust($success, $lightness: -49%);
+
+// Danger
+$danger-20: color.adjust($danger, $lightness: 40%);
+$danger-50: color.adjust($danger, $lightness: 36%);
+$danger-100: color.adjust($danger, $lightness: 30%);
+$danger-200: color.adjust($danger, $lightness: 21%);
+$danger-300: color.adjust($danger, $lightness: 12%);
+$danger-400: color.adjust($danger, $lightness: 6%);
+$danger-600: color.adjust($danger, $lightness: 0%);
+$danger-700: color.adjust($danger, $lightness: -9%);
+$danger-800: color.adjust($danger, $lightness: -15%);
+$danger-900: color.adjust($danger, $lightness: -20%);
+$danger-1000: color.adjust($danger, $lightness: -32%);
+$danger-1100: color.adjust($danger, $lightness: -40%);
+$danger-1200: color.adjust($danger, $lightness: -45%);
+$danger-1300: color.adjust($danger, $lightness: -47%);
+$danger-1400: color.adjust($danger, $lightness: -49%);
+
+// Other
+$black-transparent: rgba(0, 0, 0, 0.5);
+
+//
+// Colors as regular css variables
+//
+
+:root {
+  // Main colors
+  --primary: #{$primary};
+  --secondary: #{$secondary};
+  --neutral: #{$neutral};
+  --success: #{$success};
+  --danger: #{$danger};
+  --white: #{$white};
+  --black: #{$black};
+
+  // Primary
+  --primary-20: #{$primary-20};
+  --primary-50: #{$primary-50};
+  --primary-100: #{$primary-100};
+  --primary-200: #{$primary-200};
+  --primary-300: #{$primary-300};
+  --primary-400: #{$primary-400};
+  --primary-600: #{$primary-600};
+  --primary-700: #{$primary-700};
+  --primary-800: #{$primary-800};
+  --primary-900: #{$primary-900};
+  --primary-1000: #{$primary-1000};
+  --primary-1100: #{$primary-1100};
+  --primary-1200: #{$primary-1200};
+  --primary-1300: #{$primary-1300};
+  --primary-1400: #{$primary-1400};
+
+  // Secondary
+  --secondary-20: #{$secondary-20};
+  --secondary-50: #{$secondary-50};
+  --secondary-100: #{$secondary-100};
+  --secondary-200: #{$secondary-200};
+  --secondary-300: #{$secondary-300};
+  --secondary-400: #{$secondary-400};
+  --secondary-600: #{$secondary-600};
+  --secondary-700: #{$secondary-700};
+  --secondary-800: #{$secondary-800};
+  --secondary-900: #{$secondary-900};
+  --secondary-1000: #{$secondary-1000};
+  --secondary-1100: #{$secondary-1100};
+  --secondary-1200: #{$secondary-1200};
+  --secondary-1300: #{$secondary-1300};
+  --secondary-1400: #{$secondary-1400};
+
+  // Neutral
+  --neutral-20: #{$neutral-20};
+  --neutral-50: #{$neutral-50};
+  --neutral-100: #{$neutral-100};
+  --neutral-200: #{$neutral-200};
+  --neutral-300: #{$neutral-300};
+  --neutral-400: #{$neutral-400};
+  --neutral-600: #{$neutral-600};
+  --neutral-700: #{$neutral-700};
+  --neutral-800: #{$neutral-800};
+  --neutral-900: #{$neutral-900};
+  --neutral-1000: #{$neutral-1000};
+  --neutral-1100: #{$neutral-1100};
+  --neutral-1200: #{$neutral-1200};
+  --neutral-1300: #{$neutral-1300};
+  --neutral-1400: #{$neutral-1400};
+}

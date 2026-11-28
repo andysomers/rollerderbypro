@@ -1,0 +1,212 @@
+<div class="page" *ngIf="homeRead$ | async" data-testid="home-root">
+  <ng-container *ngIf="state$ | async as state">
+    <app-loading *ngIf="state.data.loading"></app-loading>
+
+    <div class="cards" *ngIf="!state.data.loading">
+      <div class="home-card home-tenant-card" *ngIf="state.data.currentTenant as tenant" data-testid="home-tenant-card">
+        <div class="home-title">
+          <app-icon name="groups"></app-icon>
+          Current League
+        </div>
+
+        <div class="home-tenant-banner">
+          <div class="home-tenant-logo"
+               [style.background-color]="tenantBadgeBg(tenant)"
+               [style.color]="tenantBadgeText(tenant)">
+            <img *ngIf="tenant.logoData; else tenantLogoFallback"
+                 [src]="tenant.logoData"
+                 [alt]="tenant.name + ' logo'">
+            <ng-template #tenantLogoFallback>
+              <span>{{ tenantBadge(tenant) }}</span>
+            </ng-template>
+          </div>
+          <div class="home-tenant-body">
+            <div class="home-tenant-info">
+              <div class="home-tenant-caption">You are currently logged into</div>
+              <div class="home-tenant-name">{{ tenant.name }}</div>
+              <div class="home-tenant-description" *ngIf="tenant.description">{{ tenant.description }}</div>
+            </div>
+            <div class="home-tenant-actions" *ngIf="availableTenants.length > 1">
+              <button class="button-secondary-inverted home-tenant-change-button"
+                      type="button"
+                      [disabled]="switchingTenant"
+                      (click)="openTenantSelector()">
+                {{ switchingTenant ? 'Saving...' : 'Change' }}
+              </button>
+              <app-select #tenantSelect
+                          title="Select League"
+                          [selection]="tenant.id"
+                          [values]="tenantIdValues"
+                          [renderer]="tenantRenderer"
+                          [disabled]="switchingTenant"
+                          [hiddenTrigger]="true"
+                          [includeEmpty]="false"
+                          (selectEvent)="changeCurrentTenant($event)">
+              </app-select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ng-container *ngIf="state.data.liveGameInfo">
+        <ng-template [ngTemplateOutlet]="games" [ngTemplateOutletContext]="{ state: state }"></ng-template>
+      </ng-container>
+
+      <ng-template [ngTemplateOutlet]="learning" [ngTemplateOutletContext]="{ state: state }"></ng-template>
+
+      <ng-template [ngTemplateOutlet]="courses" [ngTemplateOutletContext]="{ state: state }"></ng-template>
+
+      <ng-container *ngIf="!state.data.liveGameInfo">
+        <ng-template [ngTemplateOutlet]="games" [ngTemplateOutletContext]="{ state: state }"></ng-template>
+      </ng-container>
+    </div>
+  </ng-container>
+</div>
+
+<ng-template #learning let-state="state">
+  <div class="home-card"
+       *ngIf="(testsRead$ | async) && (state.data.mandatoryTests.length > 0 || state.data.otherTests.length > 0)"
+       data-testid="home-study-card">
+    <div class="home-title">
+      <app-icon name="psychology"></app-icon>
+      Study Corner
+    </div>
+
+    <div class="tiles home-tiles">
+      <div *ngFor="let test of state.data.mandatoryTests; trackBy: trackById"
+           class="tile-secondary home-tile"
+           [attr.data-testid]="'home-test-tile-' + test.id"
+           (click)="goToTest(test.id)">
+        <div class="tile-top">
+          <app-icon name="edit"></app-icon>
+          <div class="home-tile-title">{{ test.displayName }}</div>
+          <div class="home-tile-subtitle">{{ test.description }}</div>
+        </div>
+        <div class="tile-bottom">Fill In</div>
+      </div>
+
+      <div *ngIf="state.data.otherTests.length > 0"
+           class="tile-more home-tile home-tile-more"
+           data-testid="home-test-explore"
+           (click)="goToTests()">
+        <div class="tile-top">
+          <app-icon name="psychology"></app-icon>
+          <div class="home-tile-title">Practice Library</div>
+          <div class="home-tile-subtitle">Discover all available practice tests</div>
+        </div>
+        <div class="tile-bottom">Explore Tests</div>
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #games let-state="state">
+  <div class="home-card" *ngIf="(liveRead$ | async) && state.data.hasGames" data-testid="home-games-card">
+    <div class="home-title">
+      <app-icon name="whistle"></app-icon>
+      Games
+    </div>
+
+    <div class="tiles home-tiles">
+      <div *ngIf="state.data.liveGameInfo as info"
+           class="tile-primary home-tile"
+           data-testid="home-live-tile"
+           (click)="goToLive()">
+        <div class="tile-top">
+          <app-icon name="live"></app-icon>
+          <div class="home-tile-title">{{ info.matchup }}</div>
+          <div class="home-tile-subtitle">
+            {{ info.game.startDate ? (info.game.startDate | date:'yyyy-MM-dd HH:mm') : '' }}{{ info.game.startDate && info.game.location?.trim() ? ' @ ' : '' }}{{ info.game.location?.trim() || '' }}
+          </div>
+        </div>
+        <div class="tile-bottom home-tile-live">
+          <app-icon name="live"></app-icon>
+          <span>Live Now</span>
+        </div>
+      </div>
+
+      <div *ngFor="let info of state.data.upcomingGameInfos; trackBy: trackByGameInfo"
+           class="tile-secondary home-tile"
+           [attr.data-testid]="'home-game-upcoming-' + info.game.id"
+           (click)="goToGame(info.game.id)">
+        <div class="tile-top">
+          <app-icon name="whistle"></app-icon>
+          <div class="home-tile-title">{{ info.matchup }}</div>
+          <div class="home-tile-subtitle">
+            {{ info.game.startDate ? (info.game.startDate | date:'yyyy-MM-dd HH:mm') : '' }}{{ info.game.startDate && info.game.location?.trim() ? ' @ ' : '' }}{{ info.game.location?.trim() || '' }}
+          </div>
+        </div>
+        <div class="tile-bottom">Upcoming</div>
+      </div>
+
+      <div *ngFor="let info of state.data.recentGameInfos; trackBy: trackByGameInfo"
+           class="tile-secondary home-tile"
+           [attr.data-testid]="'home-game-recent-' + info.game.id"
+           (click)="goToGame(info.game.id)">
+        <div class="tile-top">
+          <app-icon name="score"></app-icon>
+          <div class="home-tile-title">{{ info.matchup }}</div>
+          <div class="home-tile-subtitle">
+            {{ info.game.startDate ? (info.game.startDate | date:'yyyy-MM-dd HH:mm') : '' }}{{ info.game.startDate && info.game.location?.trim() ? ' @ ' : '' }}{{ info.game.location?.trim() || '' }}
+          </div>
+        </div>
+        <div class="tile-bottom">
+          <div class="home-score" *ngIf="info.hasScore; else finishedGame">
+            <span>{{ info.game.score1 || 0 }}</span>
+            <span class="home-score-separator">-</span>
+            <span>{{ info.game.score2 || 0 }}</span>
+          </div>
+          <ng-template #finishedGame>Finished</ng-template>
+        </div>
+      </div>
+
+      <div *ngIf="state.data.games.length > 0"
+           class="tile-more home-tile home-tile-more"
+           (click)="goToGames()">
+        <div class="tile-top">
+          <app-icon name="library"></app-icon>
+          <div class="home-tile-title">Game Archive</div>
+          <div class="home-tile-subtitle">Browse upcoming and recent games</div>
+        </div>
+        <div class="tile-bottom">Explore Games</div>
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #courses let-state="state">
+  <div class="home-card" *ngIf="(coursesRead$ | async) && state.data.courses.length > 0" data-testid="home-courses-card">
+    <div class="home-title">
+      <app-icon name="school"></app-icon>
+      Courses
+    </div>
+
+    <div class="tiles home-tiles">
+      <div *ngFor="let info of state.data.courseInfos; trackBy: trackByCourseId"
+           class="tile-secondary home-tile"
+           (click)="goToCourse(info.courseId)">
+        <div class="tile-top">
+          <app-icon name="school"></app-icon>
+          <div class="home-tile-title">{{ info.displayName }}</div>
+          <div class="home-tile-subtitle">{{ info.description }}</div>
+        </div>
+        <div class="tile-bottom">
+          <div class="home-tile-progress" *ngIf="info.progress.isEnrolled && info.progress.skillsTotal > 0; else progressText">
+            <app-course-progress [progress]="info.progress"></app-course-progress>
+            <span>{{ info.progressLabel }}</span>
+          </div>
+          <ng-template #progressText>{{ info.progressLabel }}</ng-template>
+        </div>
+      </div>
+
+      <div class="tile-more home-tile home-tile-more" (click)="goToCourses()">
+        <div class="tile-top">
+          <app-icon name="school"></app-icon>
+          <div class="home-tile-title">Course Catalog</div>
+          <div class="home-tile-subtitle">Discover all courses and enrollments</div>
+        </div>
+        <div class="tile-bottom">Explore Courses</div>
+      </div>
+    </div>
+  </div>
+</ng-template>

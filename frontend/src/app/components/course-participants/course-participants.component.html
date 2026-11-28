@@ -1,0 +1,41 @@
+<div class="page">
+  <div class="card" *ngIf="!(state$ | async)!.data.loading">
+    <div class="list">
+      <ng-container *ngFor="let info of (state$ | async)!.data.filteredInfos">
+        <div class="list-item-secondary"
+             (click)="goToCourseParticipant(info.course, info.participant)">
+          <div class="list-text-secondary">
+            <div>{{ info.displayName }}</div>
+          </div>
+          <div class="list-icons" *ngIf="(!!info.participant) && info.showBadges">
+            <div class="list-icon-secondary" *ngIf="info.isEnrolled">
+              <app-icon name="favorite_full"></app-icon>
+            </div>
+            <div class="list-icon-secondary" *ngIf="info.isPassed">
+              <app-icon name="check"></app-icon>
+            </div>
+            <div class="list-icon-secondary" *ngIf="!info.participant.isActive">
+              <app-icon name="invisible"></app-icon>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+
+      <div class="list-item-secondary" *ngIf="(state$ | async)!.data.noInfosFound">
+        <div class="list-text-message">
+          No participants found
+        </div>
+      </div>
+
+      <ng-container *ngIf="(state$ | async)! as state">
+        <div class="list-item-secondary" *ngIf="state.data.inactiveInfos.length > 0"
+             (click)="withShowInactive(true)">
+          <div class="list-text-more">
+            Show {{ state.data.inactiveInfos.length }} inactive participant(s) ...
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </div>
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+</div>

@@ -1,0 +1,63 @@
+<div class="page">
+  <ng-container *ngIf="!(state$ | async)!.data.loading">
+    <ng-container *ngFor="let skillSection of (state$ | async)!.data.sectionInfos">
+      <div class="card">
+        <div class="card-header" *ngIf="skillSection.category">
+          <div class="subtitle">
+            <app-icon name="school"></app-icon>
+            {{ skillSection.category }}
+          </div>
+        </div>
+
+        <div class="list">
+          <ng-container *ngFor="let info of skillSection.infos">
+
+            <ng-container *ngIf="!!info.subCategory">
+              <div class="list-group">
+                {{ info.subCategory }}
+              </div>
+            </ng-container>
+
+            <div class="list-item-secondary"
+                 (click)="goToCourseSkill(info.course, info.courseSkill)">
+              <div class="list-text-secondary">
+                <div>{{ info.courseSkill.displayName }}</div>
+                <div>{{ info.courseSkill.description }}</div>
+              </div>
+              <div class="list-icons" *ngIf="info.isPassed">
+                <div class="list-icon-primary">
+                  <app-icon name="check"></app-icon>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+    </ng-container>
+
+    <div class="card" *ngIf="(state$ | async)!.data.noInfosFound">
+      <div class="list">
+        <div class="list-item-secondary">
+          <div class="list-text-message">
+            No skills found
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <ng-container *ngIf="(state$ | async)! as state">
+      <div class="card" *ngIf="state.data.inactiveInfos.length > 0">
+        <div class="list">
+          <div class="list-item-secondary"
+               (click)="withShowInactive(true)">
+            <div class="list-text-more">
+              Show {{ state.data.inactiveInfos.length }} inactive skill(s) ...
+            </div>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+</div>

@@ -1,0 +1,65 @@
+@use "colors";
+@use "variables";
+
+.text-unselectable {
+  user-select: none;
+}
+
+.title {
+  @extend .text-unselectable;
+
+  text-align: left;
+  font-size: variables.$title-font-size-large;
+  font-family: variables.$title-font;
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  width: variables.$card-width;
+  color: variables.$title-color;
+}
+
+@media (max-width: variables.$large) {
+  .title {
+    width: inherit;
+  }
+}
+
+.subtitle {
+  @extend .text-unselectable;
+
+  font-size: 22px;
+  font-family: variables.$title-font;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  color: variables.$subtitle-color;
+
+  & app-icon {
+    margin-left: 4px;
+    margin-right: 8px;
+  }
+
+  & span {
+    @extend .text-faded-secondary;
+    margin: 0 4px;
+  }
+}
+
+.ellipsis {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text-faded-secondary {
+  color: variables.$subtitle-color;
+}
+
+.text-faded-primary {
+  color: color-mix(in srgb, #{variables.$list-item-faded-primary-color} 50%, transparent);
+}

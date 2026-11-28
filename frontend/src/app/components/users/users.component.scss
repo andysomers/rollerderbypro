@@ -1,0 +1,7 @@
+@use "list";
+
+.list-items-users {
+  @extend .list-item-secondary;
+
+  grid-template-columns: 50% 50%;
+}

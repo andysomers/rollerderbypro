@@ -1,0 +1,18 @@
+<div class="app-page">
+  <app-page *ngIf="loggedIn$ | async; else loggedOut">
+    <ng-container>
+      <app-icon name="logo_white" class="app-background-logo" />
+      <router-outlet ></router-outlet>
+    </ng-container>
+  </app-page>
+</div>
+<app-notifications></app-notifications>
+<app-dialog></app-dialog>
+
+<ng-template #loggedOut>
+  <div class="app-signin" *ngIf="signInFailed$ | async">
+    <app-icon name="logo" class="app-signin-logo"></app-icon>
+    <div class="app-signin-text">Signing in is not possible right now.</div>
+    <button class="button-primary" (click)="retry()">Try again</button>
+  </div>
+</ng-template>

@@ -1,0 +1,17 @@
+@use "buttons";
+@use "variables";
+
+.badge-primary {
+  @extend .button-primary;
+
+  &:hover {
+    cursor: default;
+    color: variables.$button-primary-color;
+    background-color: variables.$button-primary-background-color;
+    border: 1px solid variables.$button-primary-border-color;
+
+    & app-icon {
+      color: variables.$button-primary-color;
+    }
+  }
+}

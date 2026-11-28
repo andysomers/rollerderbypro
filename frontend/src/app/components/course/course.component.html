@@ -1,0 +1,78 @@
+<div class="page">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <div class="cards" *ngIf="!(state$ | async)!.data.loading">
+    <div class="card">
+      <div class="card-header">
+        <div class="subtitle">
+          <app-icon name="school"></app-icon>
+          Course Info
+        </div>
+        <div class="header-actions">
+          <div class="header-action-group">
+            <div class="badge-primary" *ngIf="(state$ | async)!.data.isEnrolled">
+              <app-icon name="favorite_full" />
+              Enrolled
+            </div>
+            <div class="badge-primary" *ngIf="(state$ | async)!.data.isPassed">
+              <app-icon name="check" />
+              Passed
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form">
+        <div class="field">
+          <label class="field-label" for="category">Category</label>
+          <input type="text" class="field-text" id="category"
+                 [disabled]="!(state$ | async)!.canEdit"
+                 [value]="(state$ | async)!.data.category"
+                 (input)="withCategory($event)"/>
+          <div class="field-error" *ngIf="(state$ | async)!.data.categoryError">
+            {{(state$ | async)!.data.categoryError}}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="displayName">Course Name</label>
+          <input type="text" class="field-text" id="displayName"
+                 [disabled]="!(state$ | async)!.canEdit"
+                 [value]="(state$ | async)!.data.displayName"
+                 (input)="withDisplayName($event)"/>
+          <div class="field-error" *ngIf="(state$ | async)!.data.displayNameError">
+            {{(state$ | async)!.data.displayNameError}}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="description">Description</label>
+          <input type="text" class="field-text" id="description"
+                 [disabled]="!(state$ | async)!.canEdit"
+                 [value]="(state$ | async)!.data.description"
+                 (input)="withDescription($event)"/>
+        </div>
+        <div class="field-group">
+          <div class="field">
+            <app-checkbox text="Contact Safe"
+                          textFaded="Specify if contact safe status is required for this course"
+                          [checked]="(state$ | async)!.data.isContactSafe"
+                          [disabled]="!(state$ | async)!.canEdit"
+                          (checked)="withContactSafe($event)"></app-checkbox>
+            <app-checkbox text="Active" [checked]="(state$ | async)!.data.isActive"
+                          [disabled]="!(state$ | async)!.canEdit"
+                          (checked)="withActive($event)"></app-checkbox>
+          </div>
+        </div>
+        <div class="field-group" *ngIf="(state$ | async)!.data.allTenants.length > 0">
+          <div class="field">
+            <label class="field-label">Tenants</label>
+          </div>
+          <div class="field" *ngFor="let tenant of (state$ | async)!.data.allTenants">
+            <app-checkbox [text]="tenant.name"
+                          [textFaded]="tenant.description"
+                          [disabled]="!(state$ | async)!.canEdit"
+                          [checked]="(state$ | async)!.isTenantSelected(tenant.id)"
+                          (checked)="withTenantToggle(tenant.id, $event)"></app-checkbox>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

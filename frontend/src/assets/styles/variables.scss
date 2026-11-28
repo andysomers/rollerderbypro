@@ -1,0 +1,246 @@
+@use "sass:color";
+@use "colors";
+
+// Resolution boundaries
+$extra-large: 1200px;
+$extra-extra-large: 1400px;
+$large: 1032px;
+$medium: 768px;
+$small: 500px;
+
+// Z-index
+$z-index-header: 500;
+$z-index-menu: 400;
+$z-index-actions: 425;
+$z-index-dialog: 999;
+$z-index-tab: 20;
+$z-index-list: 1;
+$z-index-toolbar: 450;
+
+
+// Text
+$text-primary: var(--primary-100, #{colors.$primary-100});
+$text-primary-inverted: var(--primary-1100, #{colors.$primary-1100});
+
+$text-secondary: var(--secondary-100, #{colors.$secondary-100});
+$text-secondary-inverted: var(--secondary-1100, #{colors.$secondary-1100});
+
+$text-danger: colors.$danger-100;
+$text-danger-inverted: colors.$danger-1100;
+
+$title-font: 'logofont', sans-serif;
+$title-font-size-large: 26px;
+$title-font-size-small: 22px;
+$title-color: var(--primary-700, #{colors.$primary-700});
+
+$subtitle-color: var(--secondary-600, #{colors.$secondary});
+$subtitle-font-size: 22px;
+
+// Icons
+$icon-size: 20px;
+
+// Header
+$header-height: 48px;
+$header-color: var(--primary-100, #{colors.$primary-100});
+$header-background-color: var(--primary-1000, #{colors.$primary-1000});
+$header-border-color: var(--primary-800, #{colors.$primary-800});
+
+// PageState
+$page-font-size: 14px;
+$page-background-color: var(--neutral-1400, #{colors.$neutral-1400});
+$page-padding: 32px;
+$page-padding-medium: 16px;
+$page-padding-small: 8px;
+$page-gap: 32px;
+$page-gap-medium: 32px;
+$page-gap-small: 32px;
+
+$page-login-background-color1: var(--theme-login-bg1, #{color.mix(color.mix(colors.$primary-1400, colors.$black, 10%), rgba(0, 0, 0, 0.5), 95%)});
+$page-login-background-color2: var(--theme-login-bg2, #{color.mix(color.mix(colors.$primary-1400, colors.$black, 10%), rgba(0, 0, 0, 0.5), 70%)});
+
+$page-background-color1: color-mix(in srgb, var(--neutral-1400, #{colors.$neutral-1400}) 80%, rgba(0, 0, 0, 0.95));
+$page-background-color2: color-mix(in srgb, var(--neutral-1400, #{colors.$neutral-1400}) 50%, rgba(0, 0, 0, 0.9));
+
+// Menu
+$menu-width: 256px;
+$menu-auto-expand-width: calc($large + $menu-width + 50px);
+$menu-background-color: var(--secondary-1100, #{colors.$secondary-1100});
+$menu-border-color: transparent;
+$menu-group-background-color: var(--secondary-1100, #{colors.$secondary-1100});
+
+// Cards
+$cards-gap: 32px;
+$cards-gap-medium: 32px;
+$cards-gap-small: 32px;
+
+// Card
+$card-width: 860px;
+$card-padding: 0;
+$card-border-radius: 0;
+$card-gap: 8px;
+$card-border-color: transparent;
+$card-background-color: $page-background-color;
+
+// Fields
+$field-height: 38px;
+$field-border-radius: 8px;
+$field-color: $text-secondary;
+$field-background-color: var(--secondary-1200, #{colors.$secondary-1200});
+$field-border-color: transparent;
+$field-hover-background-color: var(--secondary-1100, #{colors.$secondary-1100});
+$field-hover-border-color: transparent;
+$field-disabled-background-color: $field-background-color;
+
+$field-primary-color: $text-primary;
+$field-primary-background-color: var(--primary-1100, #{colors.$primary-1100});
+$field-primary-border-color: transparent;
+$field-primary-hover-background-color: var(--primary-1000, #{colors.$primary-1000});
+$field-primary-hover-border-color: transparent;
+$field-primary-disabled-background-color: $field-primary-background-color;
+
+$field-info-color: $field-color;
+$field-info-background-color: $field-background-color;
+$field-info-border-color: transparent;
+
+$field-error-color: $text-primary;
+$field-error-background-color: var(--primary-1100, #{colors.$primary-1100});
+$field-error-border-color: transparent;
+
+$field-actions-height: 66px;
+$field-actions-padding: $card-gap;
+
+// Buttons
+$button-height: 38px;
+$button-border-radius: 8px;
+$button-padding-top: 6px;
+$button-padding-left: 12px;
+$button-gap: 4px;
+
+$button-primary-color: var(--primary-100, #{colors.$primary-100});
+$button-primary-background-color: var(--primary-1000, #{colors.$primary-1000});
+$button-primary-border-color: transparent;
+$button-primary-hover-color: $button-primary-color;
+$button-primary-hover-background-color: var(--primary-900, #{colors.$primary-900});
+$button-primary-disabled-color: color-mix(in srgb, #{$button-primary-color} 20%, #{$page-background-color});
+$button-primary-disabled-background-color: color-mix(in srgb, #{$button-primary-background-color} 20%, #{$page-background-color});
+$button-primary-disabled-border-color: transparent;
+
+$button-primary-inverted-color: $button-primary-color;
+$button-primary-inverted-background-color: transparent;
+$button-primary-inverted-border-color: transparent;
+$button-primary-inverted-hover-color: $button-primary-hover-color;
+$button-primary-inverted-hover-background-color: var(--primary-1000, #{colors.$primary-1000});
+$button-primary-inverted-hover-border-color: transparent;
+$button-primary-inverted-disabled-color: color-mix(in srgb, #{$button-primary-inverted-color} 40%, transparent);
+$button-primary-inverted-disabled-background-color: transparent;
+$button-primary-inverted-disabled-border-color: transparent;
+
+$button-secondary-color: var(--secondary-100, #{colors.$secondary-100});
+$button-secondary-background-color: var(--secondary-1000, #{colors.$secondary-1000});
+$button-secondary-border-color: transparent;
+$button-secondary-hover-color: $button-secondary-color;
+$button-secondary-hover-background-color: var(--secondary-900, #{colors.$secondary-900});
+$button-secondary-disabled-color: color-mix(in srgb, #{$button-secondary-color} 20%, var(--secondary-1400, #{colors.$secondary-1400}));
+$button-secondary-disabled-background-color: color-mix(in srgb, #{$button-secondary-background-color} 20%, var(--secondary-1400, #{colors.$secondary-1400}));
+$button-secondary-disabled-border-color: transparent;
+
+$button-secondary-inverted-color: $button-secondary-color;
+$button-secondary-inverted-background-color: transparent;
+$button-secondary-inverted-border-color: transparent;
+$button-secondary-inverted-hover-color: $button-secondary-hover-color;
+$button-secondary-inverted-hover-background-color: var(--secondary-1000, #{colors.$secondary-1000});
+$button-secondary-inverted-hover-border-color: transparent;
+$button-secondary-inverted-disabled-color: color-mix(in srgb, #{$button-secondary-inverted-color} 40%, transparent);
+$button-secondary-inverted-disabled-background-color: transparent;
+$button-secondary-inverted-disabled-border-color: transparent;
+
+// List
+$list-item-min-height: 50px;
+$list-border-size: 1px;
+$list-border-color: transparent;
+$list-inner-border-color: colors.$black-transparent;
+$list-border-radius: $field-border-radius;
+$list-background-color: transparent;
+
+$list-group-color: var(--secondary-200, #{colors.$secondary-200});
+$list-group-background-color: var(--secondary-1400, #{colors.$secondary-1400});
+
+$list-item-padding-top: 8px;
+$list-item-padding-left: 6px;
+$list-item-gap: 4px;
+
+$list-item-primary-color: var(--primary-200, #{colors.$primary-200});
+$list-item-faded-primary-color: var(--primary-600, #{colors.$primary});
+$list-item-primary-background-color: var(--primary-1100, #{colors.$primary-1100});
+$list-item-primary-hover-background-color: var(--primary-1000, #{colors.$primary-1000});
+
+$list-item-secondary-color: var(--secondary-200, #{colors.$secondary-200});
+$list-item-faded-secondary-color: var(--secondary-600, #{colors.$secondary});
+$list-item-secondary-background-color: var(--secondary-1200, #{colors.$secondary-1200});
+$list-item-secondary-hover-background-color: var(--secondary-1100, #{colors.$secondary-1100});
+
+// Tiles
+$tiles-gap: 16px;
+$tiles-gap-small: 8px;
+
+$tile-height: 128px;
+$tile-border-radius: 16px;
+$tile-image-size: 38px;
+
+$tile-top-padding: 8px;
+$tile-bottom-height: 52px;
+$tile-bottom-padding: 8px;
+
+$tile-primary-background-color: $list-item-primary-background-color;
+$tile-primary-border-color: $button-primary-border-color;
+$tile-primary-hover-background-color: $list-item-primary-hover-background-color;
+$tile-primary-hover-border-color: $tile-primary-border-color;
+$tile-primary-top-color: color-mix(in srgb, #{$text-primary} 50%, transparent);
+$tile-primary-bottom-color: $button-primary-color;
+$tile-primary-bottom-background-color: $tile-primary-background-color;
+$tile-primary-bottom-hover-background-color: $tile-primary-hover-background-color;
+$tile-primary-bottom-border-color: transparent;
+
+$tile-secondary-background-color: $list-item-secondary-background-color;
+$tile-secondary-border-color: $button-secondary-border-color;
+$tile-secondary-hover-background-color: $list-item-secondary-hover-background-color;
+$tile-secondary-hover-border-color: $tile-secondary-border-color;
+$tile-secondary-top-color: color-mix(in srgb, #{$text-secondary} 50%, transparent);
+$tile-secondary-bottom-color: $button-secondary-color;
+$tile-secondary-bottom-background-color: $tile-secondary-background-color;
+$tile-secondary-bottom-hover-background-color: $tile-secondary-hover-background-color;
+$tile-secondary-bottom-border-color: transparent;
+
+$tile-more-background-color: color-mix(in srgb, #{$tile-secondary-background-color} 60%, transparent);
+$tile-more-border-color: $tile-secondary-border-color;
+$tile-more-hover-background-color: color-mix(in srgb, #{$tile-secondary-hover-background-color} 60%, transparent);
+$tile-more-hover-border-color: $tile-more-border-color;
+$tile-more-top-color: $tile-secondary-top-color;
+$tile-more-bottom-color: color-mix(in srgb, #{$tile-secondary-bottom-color} 50%, transparent);
+$tile-more-bottom-background-color: transparent;
+$tile-more-bottom-hover-background-color: transparent;
+$tile-more-bottom-border-color: transparent;
+
+// Tabs
+$tab-height: 60px;
+$tab-gap: $card-gap;
+$tab-padding: $card-gap;
+$tab-padding-top: calc($tab-padding * 2);
+$tab-border-color: var(--secondary-1100, #{colors.$secondary-1100});
+$tab-background-color: color-mix(in srgb, var(--neutral-1200, #{colors.$neutral-1200}) 80%, transparent);
+$tab-min-width: 100px;
+$tab-hover-color: var(--primary-600, #{colors.$primary});
+$tab-hover-border-color: var(--primary-600, #{colors.$primary});
+$tab-selected-color: var(--primary-600, #{colors.$primary});
+$tab-selected-border-color: var(--primary-600, #{colors.$primary});
+
+// Form
+$form-gap: 16px;
+
+// Dialog
+$dialog-border-radius: calc($list-border-radius + 8px);
+$dialog-header-height: 54px;
+$dialog-background-color: $card-background-color;
+$dialog-border-color: var(--secondary-1000, #{colors.$secondary-1000});
+
+$dialog-message-color: $text-secondary;

@@ -1,0 +1,236 @@
+@use "colors";
+@use "variables";
+@use "buttons";
+
+.list {
+  display: flex;
+  flex-direction: column;
+  border: variables.$list-border-size solid variables.$list-border-color;
+  background-color: variables.$list-background-color;
+  border-radius: variables.$list-border-radius;
+  overflow: hidden;
+}
+
+.list-group {
+  pointer-events: none;
+  padding: 5px 4px 4px 4px;
+  color: variables.$list-group-color;
+  background-color: variables.$list-group-background-color;
+  text-align: center;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.list-item-base {
+  position: relative;
+  min-height: variables.$list-item-min-height;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  cursor: pointer;
+  transition: background-color 0.5s;
+  color: variables.$list-item-secondary-color;
+
+  &:not(:last-child) {
+    border-bottom: 1px solid variables.$list-inner-border-color;
+  }
+}
+
+.list-item-secondary {
+  @extend .list-item-base;
+
+  background-color: variables.$list-item-secondary-background-color;
+
+  &:hover {
+    background-color: variables.$list-item-secondary-hover-background-color;
+  }
+}
+
+.list-item-primary {
+  @extend .list-item-base;
+
+  color: variables.$list-item-primary-color;
+  background-color: variables.$list-item-primary-background-color;
+
+  &:hover {
+    background-color: variables.$list-item-primary-hover-background-color;
+  }
+}
+
+.list-item-disabled {
+  cursor: default !important;
+}
+
+.list-text-base {
+  display: flex;
+  flex-direction: column;
+  align-items: normal;
+  justify-content: center;
+  z-index: variables.$z-index-list;
+  gap: 2px;
+  padding: variables.$list-item-padding-top variables.$list-item-padding-left;
+  transition: background-color 0.5s;
+
+  & div:not(:first-child) {
+    font-size: 12px;
+  }
+}
+
+
+.list-text-primary {
+  @extend .list-text-base;
+
+  & div:not(:first-child) {
+    color: variables.$list-item-faded-primary-color;
+  }
+}
+
+.list-text-secondary {
+  @extend .list-text-base;
+
+  & div:not(:first-child) {
+    color: variables.$list-item-faded-secondary-color;
+  }
+}
+
+.list-text-more {
+  @extend .list-text-base;
+  align-items: center;
+  color: var(--secondary-300, #{colors.$secondary-300});
+
+  & div:not(:first-child) {
+    color: variables.$list-item-faded-secondary-color;
+  }
+}
+
+.list-text-faded {
+  color: var(--secondary-700, #{colors.$secondary-700});
+}
+
+.list-text-message {
+  @extend .list-text-base;
+
+  align-items: center;
+  cursor: default;
+
+  & div:not(:first-child) {
+    color: variables.$list-item-faded-secondary-color;
+  }
+
+  & > app-icon {
+    height: variables.$icon-size;
+    width: variables.$icon-size;
+    color: variables.$list-item-faded-secondary-color;
+    margin-right: 4px;
+  }
+}
+
+.list-text-message-clickable {
+  @extend .list-text-message;
+
+  cursor: pointer;
+  display: flex;
+  flex-direction: row;
+}
+
+.list-subtitle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  z-index: variables.$z-index-list;
+  padding: 8px;
+  font-size: 14px;
+}
+
+.list-actions {
+  z-index: variables.$z-index-list;
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  min-width: max-content;
+}
+
+.list-action-base {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  flex-direction: row;
+  gap: 4px;
+  padding: 0 10px 0 8px;
+  background-color: transparent;
+  width: 118px;
+  border-radius: 0;
+  height: inherit;
+
+  &:hover {
+    border-color: transparent;
+  }
+}
+
+.list-action-secondary {
+  @extend .button-secondary-inverted;
+  @extend .list-action-base;
+}
+
+.list-action-primary {
+  @extend .button-primary-inverted;
+  @extend .list-action-base;
+}
+
+.list-action-icon {
+  @extend .button-secondary-inverted;
+  @extend .list-action-base;
+
+  padding: 0;
+  min-width: inherit;
+  width: variables.$list-item-min-height;
+}
+
+.list-icon-base {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$list-item-gap;
+  justify-content: center;
+  align-items: center;
+
+  & app-icon {
+    width: variables.$icon-size;
+    height: variables.$icon-size;
+  }
+}
+
+.list-icon-primary {
+  @extend .list-icon-base;
+  color: variables.$title-color;
+
+  & app-icon {
+    color: variables.$title-color;
+  }
+}
+
+.list-icon-primary-inverted {
+  @extend .list-icon-base;
+
+  & app-icon {
+    color: variables.$button-primary-color;
+  }
+}
+
+.list-icon-secondary {
+  @extend .list-icon-base;
+
+  & app-icon {
+    color: var(--secondary-300, #{colors.$secondary-300});
+  }
+}
+
+.list-icons {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+  gap: calc(#{variables.$list-item-min-height} / 2 - #{variables.$icon-size} / 2);
+  padding: 0 calc(#{variables.$list-item-min-height} / 2 - #{variables.$icon-size} / 2);
+}
+
+.list-icon-faded {
+  color: color-mix(in srgb, #{variables.$button-secondary-inverted-color} 50%, transparent);
+}

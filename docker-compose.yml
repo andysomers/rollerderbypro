@@ -1,0 +1,103 @@
+# Roller Derby Pro demo: the whole stack on your own machine.
+#
+#   docker compose up --build
+#
+# App:            http://localhost:8080             (admin@rollerderby.pro / password)
+# Keycloak admin: http://localhost:8080/auth/admin  (admin / admin)
+#
+# The demo listens on 127.0.0.1 only and imports a demo administrator with a known
+# password. Never expose it to other machines: use docker-compose.prod.yml for that.
+# Optional: WEB_PORT=8090 docker compose up   (everything follows the port)
+
+name: rollerderbypro-local
+
+x-app-url: &app-url http://localhost:${WEB_PORT:-8080}
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rollerderbypro-root
+      MYSQL_DATABASE: rollerderbypro
+      MYSQL_USER: rollerderbypro
+      MYSQL_PASSWORD: rollerderbypro
+      KEYCLOAK_DB_PASSWORD: keycloak
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    restart: unless-stopped
+    # Development mode: plain HTTP, no caching of the login theme.
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      # Filled into the realm file on import (app URL and the `npm start` dev server).
+      RDP_APP_URL: *app-url
+      RDP_DEV_URL: http://localhost:4200
+    volumes:
+      # Imported on the first start only (when the realm does not exist yet).
+      - ./docker/keycloak/import/rollerderbypro-realm.json:/opt/keycloak/data/import/rollerderbypro-realm.json:ro
+      - ./docker/keycloak/demo/rollerderbypro-users-0.json:/opt/keycloak/data/import/rollerderbypro-users-0.json:ro
+      - ./docker/keycloak/themes/rollerderbypro:/opt/keycloak/themes/rollerderbypro:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck: &keycloak-health
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /auth/health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DJANGO_SECRET_KEY: demo-only-secret
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      DB_HOST: mysql
+      DB_NAME: rollerderbypro
+      DB_USER: rollerderbypro
+      DB_PASSWORD: rollerderbypro
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
+      # Token issuers: the app itself and the `npm start` dev server.
+      KEYCLOAK_ISSUER: http://localhost:${WEB_PORT:-8080}/auth/realms/rollerderbypro,http://localhost:4200/auth/realms/rollerderbypro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: api:8000
+      KEYCLOAK_UPSTREAM: keycloak:8080
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

@@ -1,0 +1,88 @@
+<div class="page">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <ng-container *ngIf="!(state$ | async)!.data.loading">
+    <div class="card">
+      <div class="form">
+        <div class="field">
+          <label class="field-label" for="tenant-name">Name</label>
+          <input type="text" class="field-text" id="tenant-name"
+                 [value]="(state$ | async)!.data.name"
+                 (input)="withName($event)"/>
+          <div class="field-error" *ngIf="(state$ | async)!.data.nameError">
+            {{(state$ | async)!.data.nameError}}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="tenant-short-name">Short Name</label>
+          <input type="text" class="field-text" id="tenant-short-name"
+                 [value]="(state$ | async)!.data.shortName"
+                 (input)="withShortName($event)"/>
+          <div class="field-error" *ngIf="(state$ | async)!.data.shortNameError">
+            {{(state$ | async)!.data.shortNameError}}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="tenant-description">Description</label>
+          <input type="text" class="field-text" id="tenant-description"
+                 [value]="(state$ | async)!.data.description"
+                 (input)="withDescription($event)"/>
+          <div class="field-error" *ngIf="(state$ | async)!.data.descriptionError">
+            {{(state$ | async)!.data.descriptionError}}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">Theme Color</label>
+          <div class="tenant-color-swatches">
+            <button *ngFor="let preset of themePresets"
+                    class="tenant-color-swatch"
+                    [class.selected]="(state$ | async)!.data.primaryColor === preset.color"
+                    [style.background-color]="preset.color"
+                    [title]="preset.label"
+                    type="button"
+                    (click)="selectThemeColor(preset.color)">
+            </button>
+          </div>
+          <div class="field-error" *ngIf="(state$ | async)!.data.primaryColorError">
+            {{(state$ | async)!.data.primaryColorError}}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">Logo</label>
+          <div class="field-text-with-actions">
+            <label class="field-text field-file" for="tenant-logo">
+              <span *ngIf="(state$ | async)!.data.logoData; else noFile">Logo uploaded</span>
+              <ng-template #noFile><span class="field-file-placeholder">Choose an image...</span></ng-template>
+              <input type="file" id="tenant-logo"
+                     accept="image/png,image/jpeg,image/jpg,image/webp"
+                     (change)="withLogo($event)"/>
+            </label>
+            <button class="button-icon-secondary" type="button"
+                    [disabled]="!(state$ | async)!.data.logoData"
+                    (click)="clearLogo()">
+              <app-icon name="delete"></app-icon>
+            </button>
+          </div>
+          <div class="field-error" *ngIf="(state$ | async)!.data.logoDataError">
+            {{(state$ | async)!.data.logoDataError}}
+          </div>
+        </div>
+        <div class="tenant-preview">
+          <div class="tenant-preview-logo"
+               [style.background-color]="badgeBackground"
+               [style.color]="badgeText">
+            <img *ngIf="(state$ | async)!.data.logoData; else logoFallback"
+                 [src]="(state$ | async)!.data.logoData"
+                 alt="Tenant logo preview">
+            <ng-template #logoFallback>
+              <span>{{ (state$ | async)!.placeholderShortName }}</span>
+            </ng-template>
+          </div>
+          <div class="tenant-preview-info">
+            <div class="tenant-preview-title">{{ (state$ | async)!.data.name || 'League name' }}</div>
+            <div class="tenant-preview-description">{{ (state$ | async)!.data.description || 'League description' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

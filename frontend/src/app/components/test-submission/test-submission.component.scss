@@ -1,0 +1,52 @@
+@use "containers";
+@use "variables";
+
+.study-page {
+  @extend .page;
+}
+
+@media (max-width: variables.$medium) {
+  .study-page {
+    padding-bottom: variables.$field-actions-height;
+  }
+}
+
+.progress {
+  width: 100px;
+  height: variables.$button-height;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid variables.$button-secondary-inverted-border-color;
+  background-color: variables.$button-secondary-inverted-background-color;
+  border-radius: variables.$button-border-radius;
+  padding: variables.$button-padding-top variables.$button-padding-left;
+}
+
+.summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: calc(#{variables.$card-gap} * 2);
+  gap: variables.$card-gap;
+  background-color: variables.$button-secondary-background-color;
+  border-radius: variables.$list-border-radius;
+}
+
+.summary-title {
+  font-family: variables.$title-font;
+  font-size: variables.$subtitle-font-size;
+  color: variables.$text-secondary;
+}
+
+.summary-score {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: variables.$card-gap;
+  font-family: variables.$title-font;
+  font-size: calc(#{variables.$title-font-size-large} + 10px);
+  color: variables.$title-color;
+}

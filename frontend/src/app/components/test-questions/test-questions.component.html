@@ -1,0 +1,29 @@
+<div class="page-with-actions">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <div class="cards" *ngIf="!(state$ | async)!.data.loading">
+    <div class="card" *ngIf="(state$ | async)!.showQuestions">
+      <div class="list">
+        <ng-container *ngFor="let question of (state$ | async)!.data.questions; let i = index">
+          <div class="list-candidates-item" (click)="goToQuestion(question.id)">
+            <div class="question-text" [innerHTML]="question.question | markdown"></div>
+            <div class="question-answers">
+              <ng-container *ngFor="let answer of (state$ | async)!.questionAnswers(i)">
+                <div class="question-answer"
+                     [class.question-answer-correct]="answer.isCorrect"
+                     [class.question-answer-incorrect]="!answer.isCorrect">
+                  <app-icon [name]="answer.isCorrect ? 'check_circle' : 'circle'"></app-icon>
+                  <div [innerHTML]="answer.text | markdown"></div>
+                </div>
+              </ng-container>
+            </div>
+          </div>
+        </ng-container>
+        <div class="list-item-secondary" *ngIf="(state$ | async)!.data.questions.length === 0">
+          <div class="list-text-message">
+            No questions found
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

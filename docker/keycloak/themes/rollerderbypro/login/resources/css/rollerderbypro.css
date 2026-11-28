@@ -1,0 +1,223 @@
+/* Roller Derby Pro login theme. Colours match frontend/src/assets/styles/colors.scss. */
+@font-face {
+  font-family: 'logofont';
+  src: url('../fonts/teko.ttf');
+}
+
+:root {
+  --rdp-pink: #ff0e7a;
+  --rdp-pink-soft: #ffd5e8;
+  --rdp-pink-dark: #980044;
+  --rdp-pink-darker: #410020;
+  --rdp-page: #0a0e11;
+  --rdp-card: #141b21;
+  --rdp-field: #1b262e;
+  --rdp-border: #344859;
+  --rdp-text: #dde5eb;
+  --rdp-muted: #90a9bd;
+  --keycloak-card-top-color: transparent;
+
+  --pf-v5-global--FontFamily--text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --pf-v5-global--primary-color--100: var(--rdp-pink-dark);
+  --pf-v5-global--primary-color--200: var(--rdp-pink);
+  --pf-v5-global--link--Color: var(--rdp-pink);
+  --pf-v5-global--link--Color--hover: var(--rdp-pink-soft);
+  --pf-v5-global--Color--100: var(--rdp-text);
+  --pf-v5-global--Color--200: var(--rdp-muted);
+  --pf-v5-global--BackgroundColor--100: var(--rdp-card);
+  --pf-v5-global--BorderColor--100: var(--rdp-border);
+}
+
+html,
+body#keycloak-bg {
+  min-height: 100vh;
+  background: linear-gradient(rgba(65, 0, 32, 0.35), rgba(0, 0, 0, 0.6)), var(--rdp-page);
+  color: var(--rdp-text);
+}
+
+/* One card: logo on the left, form on the right. */
+.pf-v5-c-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: none;
+}
+
+.pf-v5-c-login__container {
+  display: grid;
+  grid-template-columns: 256px minmax(300px, 360px);
+  grid-template-areas: "header main" "header footer";
+  grid-template-rows: auto auto;
+  column-gap: 56px;
+  row-gap: 0;
+  align-items: center;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 48px 56px;
+  background: var(--rdp-card);
+  border-radius: 32px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+#kc-header,
+.pf-v5-c-login__header {
+  grid-area: header;
+  align-self: stretch;
+  min-height: 256px;
+  margin: 0;
+  padding: 0;
+  background: url('../img/logo.svg') center / contain no-repeat;
+}
+
+/* The logo already spells the name. */
+#kc-header-wrapper {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.pf-v5-c-login__main {
+  grid-area: main;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header {
+  display: block;
+  border-top: none;
+  padding: 0 0 24px 0;
+  text-align: center;
+}
+
+#kc-page-title,
+.pf-v5-c-login__main-header .pf-v5-c-title {
+  font-family: 'logofont', sans-serif;
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--rdp-pink);
+}
+
+.pf-v5-c-login__main-body {
+  padding: 0;
+}
+
+.pf-v5-c-login__main-footer,
+.pf-v5-c-login__main-footer-band {
+  padding-left: 0;
+  padding-right: 0;
+  background: transparent;
+  border: none;
+}
+
+.pf-v5-c-form {
+  gap: 20px;
+}
+
+.pf-v5-c-form__label,
+.pf-v5-c-form__label-text {
+  color: var(--rdp-muted);
+  font-size: 13px;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--rdp-field);
+  border-radius: 8px;
+  color: var(--rdp-text);
+  min-height: 40px;
+}
+
+/* No PatternFly underline; a pink ring on focus instead of the white one. */
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-button.pf-m-control::before,
+.pf-v5-c-button.pf-m-control::after {
+  border: none !important;
+}
+
+.pf-v5-c-form-control:focus-within {
+  outline: 2px solid var(--rdp-pink);
+  outline-offset: 0;
+}
+
+.pf-v5-c-form-control > input:focus,
+.pf-v5-c-form-control > input:focus-visible {
+  outline: none;
+}
+
+.pf-v5-c-form-control.pf-m-error {
+  outline: 2px solid #ff6b6b;
+}
+
+.pf-v5-c-input-group .pf-v5-c-form-control {
+  border-radius: 8px 0 0 8px;
+}
+
+.pf-v5-c-form-control > input {
+  padding: 8px 12px;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--rdp-pink-dark);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: #b8004f;
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: #b8004f;
+  --pf-v5-c-button--m-primary--active--BackgroundColor: #b8004f;
+  --pf-v5-c-button--m-primary--Color: var(--rdp-pink-soft);
+  --pf-v5-c-button--m-primary--hover--Color: #fff;
+  border-radius: 8px;
+  min-height: 40px;
+  font-weight: 600;
+}
+
+.pf-v5-c-button.pf-m-control {
+  --pf-v5-c-button--m-control--BackgroundColor: var(--rdp-field);
+  --pf-v5-c-button--m-control--after--BorderColor: transparent;
+  border-radius: 0 8px 8px 0;
+}
+
+.pf-v5-c-check__label {
+  color: var(--rdp-muted);
+  font-size: 14px;
+}
+
+a,
+.pf-v5-c-button.pf-m-link {
+  color: var(--rdp-pink);
+}
+
+.pf-v5-c-alert {
+  border-radius: 8px;
+}
+
+@media (max-width: 767px) {
+  .pf-v5-c-login {
+    align-items: flex-start;
+    padding: 16px;
+  }
+
+  .pf-v5-c-login__container {
+    grid-template-columns: 1fr;
+    grid-template-areas: "header" "main" "footer";
+    width: 100%;
+    padding: 24px;
+    border-radius: 24px;
+  }
+
+  #kc-header,
+  .pf-v5-c-login__header {
+    min-height: 160px;
+    margin-bottom: 16px;
+  }
+
+  #kc-page-title,
+  .pf-v5-c-login__main-header .pf-v5-c-title {
+    font-size: 44px;
+  }
+}

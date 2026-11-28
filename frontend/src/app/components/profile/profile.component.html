@@ -1,0 +1,61 @@
+<div class="page">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <ng-container *ngIf="!(state$ | async)!.data.loading">
+    <div class="card">
+      <div class="card-header">
+        <div class="subtitle">
+          <app-icon name="person"></app-icon>
+          Profile
+        </div>
+      </div>
+      <div class="form">
+        <div class="field">
+          <label class="field-label" for="username">Username</label>
+          <input type="text" class="field-text" id="username" readonly
+                 [value]="(state$ | async)!.data.username"/>
+        </div>
+        <div class="field">
+          <label class="field-label" for="displayName">Derby Name</label>
+          <input type="text" class="field-text" id="displayName"
+                 [value]="(state$ | async)!.data.displayName"
+                 (input)="withDisplayName($event)"/>
+          <div class="field-error" *ngIf="(state$ | async)!.data.displayNameError">
+            {{(state$ | async)!.data.displayNameError}}
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" for="pronouns">Pronouns</label>
+          <input type="text" class="field-text" id="pronouns"
+                 [value]="(state$ | async)!.data.pronouns"
+                 (input)="withPronouns($event)"/>
+        </div>
+        <div class="field" *ngIf="(state$ | async)!.showTenantSelector">
+          <label class="field-label">Active Tenant</label>
+          <app-select title="Select Tenant"
+                      [selection]="(state$ | async)!.data.currentTenantId"
+                      [values]="tenantIdValues"
+                      [renderer]="tenantRenderer"
+                      [includeEmpty]="false"
+                      (selectEvent)="withCurrentTenant($event)">
+          </app-select>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="subtitle">
+          <app-icon name="password"></app-icon>
+          Account
+        </div>
+      </div>
+      <div class="form">
+        <div class="field-info">
+          Change your password, email address or name in your account settings.
+        </div>
+        <div class="buttons">
+          <button class="button-secondary" (click)="manageAccount()">Account settings</button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

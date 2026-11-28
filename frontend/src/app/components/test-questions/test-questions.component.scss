@@ -1,0 +1,53 @@
+@use "colors";
+@use "list";
+@use "variables";
+
+.list-candidates-item {
+  @extend .list-item-secondary;
+
+  display: flex;
+  flex-direction: column;
+  padding: 12px 10px;
+  gap: 10px;
+}
+
+.question-text {
+  color: variables.$text-secondary;
+}
+
+.question-answers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 10px;
+  border-left: 2px solid colors.$secondary-900;
+}
+
+.question-answer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.question-answer-correct {
+  color: colors.$secondary-200;
+
+  app-icon {
+    width: 16px;
+    height: 16px;
+    color: colors.$secondary-200;
+    flex-shrink: 0;
+  }
+}
+
+.question-answer-incorrect {
+  color: colors.$secondary-700;
+
+  app-icon {
+    width: 16px;
+    height: 16px;
+    color: colors.$secondary-700;
+    flex-shrink: 0;
+  }
+}

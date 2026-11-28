@@ -1,0 +1,727 @@
+@use "sass:color";
+@use "buttons";
+@use "colors";
+@use "tabs";
+@use "text";
+@use "variables";
+
+//
+// Variables
+//
+
+// Top bar
+$page-top-bar-height: 48px;
+$page-top-bar-height-mobile: calc($page-top-bar-height + #{variables.$page-padding});
+$page-top-bar-background-color: variables.$header-background-color;
+$page-top-bar-background-color-mobile: variables.$tab-background-color;
+$page-top-bar-center-margin-mobile: variables.$page-gap variables.$page-padding-small 0 variables.$page-padding-small;
+
+$page-top-bar-left-gap: 8px;
+$page-top-bar-left-padding: 8px;
+$page-top-bar-left-padding-mobile: 8px;
+$page-top-bar-left-color: variables.$text-primary;
+$page-top-bar-left-color-mobile: variables.$text-primary;
+$page-top-bar-left-text-font: variables.$title-font;
+$page-top-bar-left-text-font-size: 22px;
+
+$page-top-bar-center-gap: 4px;
+$page-top-bar-center-gap-mobile: 4px;
+$page-top-bar-center-padding: 3px;
+$page-top-bar-center-padding-mobile: 4px;
+$page-top-bar-center-margin: 2px;
+$page-top-bar-center-background-color: var(--primary-1100, #{colors.$primary-1100});
+$page-top-bar-center-background-color-mobile: var(--primary-1100, #{colors.$primary-1100});
+$page-top-bar-center-border-radius: calc(#{variables.$button-border-radius} + $page-top-bar-center-padding);
+$page-top-bar-center-title-color-mobile: variables.$text-primary;
+$page-top-bar-center-border-color-mobile: transparent;
+$page-top-bar-center-buttons-gap: 2px;
+
+$page-top-bar-right-gap: $page-top-bar-left-gap;
+$page-top-bar-right-padding: 4px;
+$page-top-bar-right-padding-mobile: 4px;
+
+// Buttons
+$page-buttons-background-color: variables.$menu-background-color;
+$page-buttons-border-color: variables.$menu-border-color;
+$page-buttons-padding: 8px;
+$page-buttons-border-radius: calc(#{variables.$button-border-radius} + $page-buttons-padding);
+$page-buttons-margin: 32px;
+$page-buttons-margin-mobile: 0;
+$page-buttons-width: 200px;
+$page-buttons-gap: 8px;
+$page-buttons-gap-mobile: 16px;
+
+$page-button-multiplier: 1.3;
+$page-button-gap: 8px;
+$page-button-padding: 16px;
+
+// Menu
+$page-menu-button-size: variables.$button-height;
+$page-menu-button-radius: variables.$button-border-radius;
+$page-menu-button-padding: 6px 12px;
+$page-menu-button-gap: 8px;
+
+$page-menu-width: 200px;
+$page-menu-margin: 32px;
+$page-menu-padding: 8px;
+$page-menu-mobile-threshold: calc(#{variables.$card-width} + 2 * $page-menu-width + 2 * #{variables.$card-gap} + 2 * $page-menu-margin);
+$page-menu-background-color: variables.$menu-background-color;
+$page-menu-border-color: variables.$menu-border-color;
+$page-menu-gap: 4px;
+$page-menu-border-radius: calc(#{variables.$button-border-radius} + $page-menu-padding);
+
+$page-menu-mobile-button-size: calc(#{variables.$button-height} * $page-button-multiplier);
+$page-menu-mobile-height: calc($page-menu-mobile-button-size + 2 * $page-menu-padding);
+$page-menu-mobile-button-border-radius: calc(#{variables.$button-border-radius} * $page-button-multiplier);
+$page-menu-mobile-border-radius: calc($page-menu-mobile-button-border-radius + $page-menu-padding);
+
+
+// Content
+$content-height: calc(100% - $page-top-bar-height);
+$content-height-tabs: calc(100% - $page-top-bar-height);
+$content-height-login: 100%;
+$content-height-mobile: calc(100% - $page-menu-mobile-height);
+$content-height-tabs-mobile: calc(100% - $page-menu-mobile-height);
+$content-height-home-mobile: calc(100% - $page-menu-mobile-height);
+
+//
+// PageState container
+//
+
+.page-container {
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(variables.$page-background-color1, variables.$page-background-color2), variables.$page-background-color;
+}
+
+//
+// Reusable components
+//
+
+.top-bar-button {
+  @extend .button-primary;
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.top-bar-button-icon {
+  @extend .button-icon-primary-inverted;
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.top-bar-button-icon-mobile {
+  @extend .button-icon-primary-inverted;
+}
+
+//
+// Top bar
+//
+
+.page-top-bar-desktop {
+  display: block;
+}
+
+.page-top-bar {
+  height: $page-top-bar-height;
+  min-height: $page-top-bar-height;
+  display: grid;
+  grid-template-columns: 1fr variables.$card-width 1fr;
+  background-color: $page-top-bar-background-color;
+  box-shadow: 0 0 8px 0 colors.$black-transparent;
+  z-index: variables.$z-index-header;
+  padding-left: $page-top-bar-left-padding;
+  padding-right: $page-top-bar-right-padding;
+}
+
+.page-top-bar-side-desktop {
+  display: flex;
+}
+
+.page-top-bar-side-mobile {
+  display: none;
+}
+
+// Left
+
+.page-top-bar-left-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.page-top-bar-left {
+  display: flex;
+  flex-direction: row;
+}
+
+.page-top-bar-left-home {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: $page-top-bar-left-gap;
+  cursor: pointer;
+}
+
+.page-top-bar-left-logo {
+  height: 30px;
+  width: 30px;
+  color: $page-top-bar-left-color;
+}
+
+.page-top-bar-left-title {
+  @extend .text-unselectable;
+  @extend .ellipsis;
+
+  color: $page-top-bar-left-color;
+  font-family: $page-top-bar-left-text-font;
+  font-size: $page-top-bar-left-text-font-size;
+  margin-top: 2px;
+}
+
+// Center
+
+.page-top-bar-center {
+  position: relative;
+  display: grid;
+  grid-template-columns: variables.$button-height 1fr variables.$button-height;
+  align-items: center;
+  gap: $page-top-bar-center-gap;
+  margin: $page-top-bar-center-margin 0;
+  padding: 0 $page-top-bar-center-padding;
+  background-color: $page-top-bar-center-background-color;
+  border-radius: $page-top-bar-center-border-radius;
+}
+
+.page-top-bar-center-back {
+  @extend .top-bar-button-icon;
+}
+
+.page-top-bar-center-title {
+  @extend .text-unselectable;
+  @extend .ellipsis;
+
+  flex: 1;
+  color: $page-top-bar-left-color;
+  font-family: $page-top-bar-left-text-font;
+  font-size: $page-top-bar-left-text-font-size;
+  margin-top: 2px;
+}
+
+.page-top-bar-center-title-solo {
+  @extend .page-top-bar-center-title;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.page-top-bar-center-buttons {
+  display: flex;
+  flex-direction: row;
+  gap: $page-top-bar-center-buttons-gap;
+}
+
+.page-top-bar-center-empty {
+  width: variables.$button-height;
+}
+
+.page-top-bar-center-button {
+  @extend .top-bar-button-icon;
+}
+
+// Right
+
+.page-top-bar-right-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.page-top-bar-right {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: right;
+  gap: $page-top-bar-right-gap;
+}
+
+.page-top-bar-right-profile {
+  @extend .top-bar-button;
+  gap: $page-top-bar-right-gap;
+}
+
+.page-top-bar-right-profile-mobile {
+  @extend .top-bar-button-icon-mobile;
+  gap: $page-top-bar-right-gap;
+  display: none;
+}
+
+.page-top-bar-right-username-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.page-top-bar-right-username {
+  @extend .text-unselectable;
+
+  color: variables.$text-primary;
+}
+
+.page-top-bar-right-tenant {
+  @extend .text-unselectable;
+  @extend .ellipsis;
+
+  color: variables.$text-secondary;
+  font-size: 11px;
+  line-height: 1;
+  max-width: 150px;
+}
+
+//
+// Top bar mobile
+//
+
+.page-top-bar-mobile-container {
+  @extend .page-content-padding;
+
+  height: $page-top-bar-height-mobile;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.page-top-bar-mobile-container-with-tabs {
+  background-color: variables.$tab-background-color;
+}
+
+.page-top-bar-mobile-padding {
+  width: variables.$card-width;
+  padding-top: variables.$page-padding;
+}
+
+.page-top-bar-mobile-padding-small {
+  width: 100%;
+  padding: variables.$page-padding variables.$page-padding-small 0 variables.$page-padding-small;
+}
+
+.page-top-bar-mobile {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  height: $page-top-bar-height;
+  background-color: $page-top-bar-center-background-color;
+  padding: $page-top-bar-center-padding-mobile;
+  border: 1px solid $page-top-bar-center-border-color-mobile;
+  border-radius: $page-top-bar-center-border-radius;
+  align-items: center;
+}
+
+.page-top-bar-mobile-back {
+  @extend .top-bar-button-icon-mobile;
+}
+
+.page-top-bar-mobile-title {
+  @extend .text-unselectable;
+  @extend .ellipsis;
+
+  color: $page-top-bar-left-color;
+  font-family: $page-top-bar-left-text-font;
+  font-size: $page-top-bar-left-text-font-size;
+  text-align: center;
+}
+
+.page-top-bar-mobile-profile {
+  @extend .top-bar-button-icon-mobile;
+}
+
+//
+// Tabs
+//
+
+.page-tab-container {
+  @extend .tabs-container;
+}
+
+.page-tabs {
+  @extend .tabs;
+}
+
+.page-tab-base {
+  @extend .tab;
+}
+
+.page-tab {
+  @extend .tab;
+}
+
+.page-tab-active {
+  @extend .tab-selected;
+}
+
+.page-tab-disabled {
+  @extend .tab-disabled;
+}
+
+//
+// Tabs mobile
+//
+
+//
+// Content
+//
+
+.page-content-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  height: $content-height;
+}
+
+.page-content-container-with-tabs {
+  height: $content-height-tabs;
+}
+
+.page-content-container-login {
+  height: $content-height-login;
+}
+
+.page-content-container-home-mobile {
+  height: $content-height-home-mobile;
+}
+
+.page-content-scroll-y {
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  height: 100%;
+}
+
+.page-content-scroll-x {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.page-content-padding {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-left: calc(100vw - 100%);
+}
+
+.page-content {
+  width: variables.$card-width;
+  padding: variables.$page-padding 0;
+}
+
+.page-content-not-desktop {
+  padding: variables.$page-padding variables.$page-padding-small calc(#{variables.$page-padding} + $page-menu-mobile-button-size + $page-menu-mobile-height) variables.$page-padding-small;
+}
+
+.page-content-mobile-medium {
+  width: 100%;
+}
+
+//
+// Content fill mode
+//
+// Turns the content wrapper chain into a flex column that fills the available
+// height with no padding, so a component can lay out full-height regions that
+// scroll independently instead of using the page's vertical document scroll.
+//
+
+.page-content-scroll-y-fill {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+
+  // The top bar + tabs keep their natural height; only the content area flexes
+  // to fill the remaining space.
+  & > *:not(.page-content-scroll-x) {
+    flex: 0 0 auto;
+  }
+}
+
+.page-content-scroll-x-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+}
+
+.page-content-padding-fill {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding-left: 0;
+  align-items: stretch;
+}
+
+.page-content-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+}
+
+//
+// Actions desktop
+//
+
+.page-actions-container {
+  position: fixed;
+  width: auto;
+  display: flex;
+  pointer-events: none;
+  z-index: variables.$z-index-actions;
+  right: $page-buttons-margin;
+  top: calc(#{variables.$header-height} + $page-buttons-margin);
+}
+
+.page-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: left;
+  align-items: flex-end;
+  gap: $page-buttons-gap;
+  pointer-events: none;
+  background-color: $page-buttons-background-color;
+  border: 1px solid $page-buttons-border-color;
+  border-radius: $page-buttons-border-radius;
+  padding: $page-buttons-padding;
+}
+
+.page-actions-button-base {
+  pointer-events: auto;
+  border-radius: variables.$button-border-radius;
+  transition: width 0.5s, min-width 0.5s;
+  gap: $page-button-gap;
+  overflow: hidden;
+  width: $page-buttons-width;
+  min-width: $page-buttons-width;
+  justify-content: left;
+}
+
+.page-actions-button-primary {
+  @extend .button-primary;
+  @extend .page-actions-button-base;
+}
+
+.page-actions-button-secondary {
+  @extend .button-secondary;
+  @extend .page-actions-button-base;
+}
+
+//
+// Actions mobile primary button
+//
+
+.page-actions-mobile-primary-container {
+  position: fixed;
+  display: flex;
+  pointer-events: none;
+  z-index: variables.$z-index-actions;
+  top: auto;
+  width: 100%;
+  bottom: 0;
+  right: $page-buttons-margin-mobile;
+  justify-content: center;
+}
+
+.page-actions-mobile-primary-container-small {
+  bottom: $page-menu-mobile-height;
+}
+
+.page-actions-mobile-primary {
+  display: flex;
+  justify-content: left;
+  align-items: flex-end;
+  pointer-events: none;
+  border-radius: $page-buttons-border-radius;
+  padding: 0 $page-button-padding $page-button-padding 0;
+  gap: $page-buttons-gap-mobile;
+  width: 100%;
+  flex-direction: column-reverse;
+  background-color: transparent;
+  border: none;
+}
+
+.page-actions-mobile-primary-button-base {
+  border-radius: variables.$button-border-radius * $page-button-multiplier;
+  width: variables.$button-height * $page-button-multiplier;
+  min-width: variables.$button-height * $page-button-multiplier;
+  height: variables.$button-height * $page-button-multiplier;
+  box-shadow: 0 0 16px 0 colors.$black-transparent;
+  pointer-events: auto;
+  justify-content: center;
+  align-items: center;
+
+  & > span {
+    visibility: hidden;
+    display: none;
+  }
+
+  & > app-icon {
+    width: variables.$icon-size * $page-button-multiplier;
+    height: variables.$icon-size * $page-button-multiplier;
+  }
+}
+
+.page-actions-mobile-primary-button-primary {
+  @extend .button-primary;
+  @extend .page-actions-mobile-primary-button-base;
+}
+
+.page-actions-mobile-primary-button-secondary {
+  @extend .button-secondary;
+  @extend .page-actions-mobile-primary-button-base;
+}
+
+//
+// Menu desktop
+//
+
+.page-menu-container {
+  position: fixed;
+  left: $page-menu-margin;
+  top: calc(#{variables.$header-height} + $page-menu-margin);
+  display: flex;
+  pointer-events: none;
+  z-index: variables.$z-index-menu;
+}
+
+.page-menu {
+  width: $page-menu-width;
+  pointer-events: auto;
+  display: flex;
+  grid-template-columns: repeat(5, 1fr);
+  flex-direction: column;
+  background-color: $page-menu-background-color;
+  border: 1px solid $page-menu-border-color;
+  border-radius: $page-menu-border-radius;
+  padding: $page-menu-padding;
+  gap: $page-menu-gap;
+}
+
+.page-menu-button-base {
+  padding: $page-menu-button-padding;
+  height: $page-menu-button-size;
+  border-radius: $page-menu-button-radius;
+  gap: $page-menu-button-gap;
+  justify-content: left;
+
+  &:hover {
+    border-color: transparent;
+  }
+}
+
+.page-menu-button {
+  @extend .button-secondary-inverted;
+  @extend .page-menu-button-base;
+}
+
+.page-menu-button-active {
+  @extend .button-primary;
+  @extend .page-menu-button-base;
+}
+
+//
+// Menu mobile
+//
+
+.page-menu-mobile-container {
+  position: fixed;
+  display: flex;
+  justify-content: center;
+  z-index: variables.$z-index-menu;
+  pointer-events: none;
+  top: auto;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+}
+
+.page-menu-mobile {
+  height: $page-menu-mobile-height;
+  border-top: 1px solid $page-menu-border-color;
+  border-left: 1px solid $page-menu-border-color;
+  border-right: 1px solid $page-menu-border-color;
+  border-top-left-radius: $page-menu-mobile-border-radius;
+  border-top-right-radius: $page-menu-mobile-border-radius;
+  background-color: $page-menu-background-color;
+  padding: 0 $page-menu-padding;
+  gap: $page-menu-gap;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 0 16px 0 colors.$black-transparent;
+  pointer-events: auto;
+  min-width: 400px;
+}
+
+.page-menu-mobile-small {
+  width: 100%;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+}
+
+.page-menu-mobile-button-base {
+  flex-direction: column;
+  font-size: 12px;
+  align-items: center;
+  justify-content: center;
+  width: $page-menu-mobile-button-size;
+  min-width: $page-menu-mobile-button-size;
+  height: $page-menu-mobile-button-size;
+  border-radius: $page-menu-mobile-button-border-radius;
+}
+
+.page-menu-mobile-action-base {
+  flex-direction: column;
+  font-size: 12px;
+  align-items: center;
+  justify-content: center;
+  height: $page-menu-mobile-button-size;
+  border-radius: $page-menu-mobile-button-border-radius;
+}
+
+.page-menu-mobile-button {
+  @extend .button-secondary-inverted;
+  @extend .page-menu-mobile-button-base;
+}
+
+.page-menu-mobile-button-active {
+  @extend .button-primary;
+  @extend .page-menu-mobile-button-base;
+}
+
+.page-menu-mobile-action {
+  @extend .button-secondary-inverted;
+  @extend .page-menu-mobile-action-base;
+}
+
+.page-menu-mobile-action-active {
+  @extend .button-primary;
+  @extend .page-menu-mobile-action-base;
+}
+
+.page-menu-mobile-action-small {
+  width: $page-menu-mobile-button-size;
+  min-width: $page-menu-mobile-button-size;
+  height: $page-menu-mobile-button-size;
+
+  & > span {
+    visibility: hidden;
+    display: none;
+  }
+}

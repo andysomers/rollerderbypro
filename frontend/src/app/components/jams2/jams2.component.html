@@ -1,0 +1,232 @@
+<div class="jams2">
+
+  <!-- Rail: a narrow, scrollable list of the selected period's jams. Each item
+       is a compact grid showing the jam number, both scores and both jammer
+       numbers. A trailing add row creates the next jam. -->
+  <div class="jams2-rail">
+
+    <div class="jams2-rail-periods">
+      <div class="button-group">
+        @for (period of periods; track period) {
+          <button [class.button-group-item]="railPeriod$() !== period"
+                  [class.button-group-item-selected]="railPeriod$() === period"
+                  (click)="selectPeriod(period)">
+            P{{ period }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="jams2-rail-scroll" #railScroll>
+      @for (item of railItems$(); track item.jamNumber) {
+        <button class="jams2-rail-item"
+                [class.jams2-rail-item-selected]="item.selected"
+                (click)="selectJam(item.period, item.jamNumber)">
+          <div class="jams2-rail-item-number">{{ item.jamNumber }}</div>
+          <div class="jams2-rail-team" [class.jams2-rail-lead]="item.team1Lead">
+            <div class="jams2-rail-score">{{ item.team1Score }}</div>
+            <div class="jams2-rail-jammer">{{ item.team1JammerNumber || '—' }}</div>
+          </div>
+          <div class="jams2-rail-versus">·</div>
+          <div class="jams2-rail-team" [class.jams2-rail-lead]="item.team2Lead">
+            <div class="jams2-rail-score">{{ item.team2Score }}</div>
+            <div class="jams2-rail-jammer">{{ item.team2JammerNumber || '—' }}</div>
+          </div>
+        </button>
+      }
+      @if (canEditJams$()) {
+        <button class="jams2-rail-item jams2-rail-add" (click)="addJam()">
+          <div class="jams2-rail-item-number">{{ nextJamNumber$() }}</div>
+          <div class="jams2-rail-add-plus">+</div>
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Editor: scrolls independently. -->
+  <div class="jams2-editor">
+    <div class="jams2-editor-scroll">
+      @if (editor$(); as editor) {
+        <div class="jams2-editor-content">
+
+        <!-- Jammer bar: mirrored jammer tiles, scores, star pass and lead. -->
+        <div class="jams2-jammer-bar">
+
+          <div class="jbar-lead">
+            <div class="jbar-lead-label">Lead</div>
+            <div class="jbar-lead-controls">
+              <div class="button-group jbar-lead-group">
+                <button [class.button-group-item]="editor.lead !== 1"
+                        [class.button-group-item-selected]="editor.lead === 1"
+                        [disabled]="!canEditJams$()" (click)="setLead(1)">
+                  <app-icon name="arrow_backward"></app-icon>
+                </button>
+                <button [class.button-group-item]="editor.lead !== 0"
+                        [class.button-group-item-selected]="editor.lead === 0"
+                        [disabled]="!canEditJams$()" (click)="setLead(0)">
+                  <app-icon name="close"></app-icon>
+                </button>
+                <button [class.button-group-item]="editor.lead !== 2"
+                        [class.button-group-item-selected]="editor.lead === 2"
+                        [disabled]="!canEditJams$()" (click)="setLead(2)">
+                  <app-icon name="arrow_forward"></app-icon>
+                </button>
+              </div>
+              <div class="jbar-sp-row">
+                <button class="jbar-sp jbar-sp1"
+                        [class.button-secondary]="!editor.team1StarPass"
+                        [class.button-primary]="editor.team1StarPass"
+                        [disabled]="!canEditJams$()" (click)="toggleStarPass(0)">
+                  <span>SP</span>
+                </button>
+                <button class="jbar-sp jbar-sp2"
+                        [class.button-secondary]="!editor.team2StarPass"
+                        [class.button-primary]="editor.team2StarPass"
+                        [disabled]="!canEditJams$()" (click)="toggleStarPass(1)">
+                  <span>SP</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <app-jams2-skater-tile class="jbar-tile1"
+                                 [skater]="editor.jammer1" icon="jammer" iconSide="left"
+                                 [showPenalties]="true" [penalties]="editor.team1Penalties"
+                                 [editable]="canEditJams$()" [accentColor]="team1Color$()"
+                                 [values]="jammer1Options$()" [moreValues]="skaters1$()"
+                                 placeholder="Jammer"
+                                 (selectEvent)="setJammer(0, $event)"
+                                 (penaltyChange)="changePenalty(0, $event)"></app-jams2-skater-tile>
+
+          <div class="jbar-score jbar-score1">
+            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()"
+                    (pointerdown)="onScoreDown(0, -1)" (pointerup)="onScoreUp(0, -1)"
+                    (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
+              <app-icon name="remove"></app-icon>
+            </button>
+            <div class="jbar-score-value">{{ editor.team1Score }}</div>
+            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()"
+                    (pointerdown)="onScoreDown(0, 1)" (pointerup)="onScoreUp(0, 1)"
+                    (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
+              <app-icon name="add"></app-icon>
+            </button>
+          </div>
+
+          <div class="jbar-score jbar-score2">
+            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()"
+                    (pointerdown)="onScoreDown(1, -1)" (pointerup)="onScoreUp(1, -1)"
+                    (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
+              <app-icon name="remove"></app-icon>
+            </button>
+            <div class="jbar-score-value">{{ editor.team2Score }}</div>
+            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()"
+                    (pointerdown)="onScoreDown(1, 1)" (pointerup)="onScoreUp(1, 1)"
+                    (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
+              <app-icon name="add"></app-icon>
+            </button>
+          </div>
+
+          <app-jams2-skater-tile class="jbar-tile2"
+                                 [skater]="editor.jammer2" icon="jammer" iconSide="right"
+                                 [showPenalties]="true" [penalties]="editor.team2Penalties"
+                                 [editable]="canEditJams$()" [accentColor]="team2Color$()"
+                                 [values]="jammer2Options$()" [moreValues]="skaters2$()"
+                                 placeholder="Jammer"
+                                 (selectEvent)="setJammer(1, $event)"
+                                 (penaltyChange)="changePenalty(1, $event)"></app-jams2-skater-tile>
+        </div>
+
+        <!-- Track block: one track per team, side by side (stacked on mobile). -->
+        <div class="jams2-divider"></div>
+
+        <div class="jams2-tracks">
+          <div class="jams2-track" #trackMeasure [style.border-top-color]="team1Color$()">
+            <app-track [editable]="canEditJams$() && !!editor.jammer1"
+                       [mainColor]="team1Color$()"
+                       [trackWidth]="trackWidth()"
+                       [lapInfos]="lapInfos1$()"
+                       (clickEvent)="withLap(0, $event)"
+                       (undoEvent)="undoLap(0)"></app-track>
+          </div>
+          <div class="jams2-track" [style.border-top-color]="team2Color$()">
+            <app-track [editable]="canEditJams$() && !!editor.jammer2"
+                       [mainColor]="team2Color$()"
+                       [trackWidth]="trackWidth()"
+                       [lapInfos]="lapInfos2$()"
+                       (clickEvent)="withLap(1, $event)"
+                       (undoEvent)="undoLap(1)"></app-track>
+          </div>
+        </div>
+
+        <!-- Line + blockers block: lines above, then the blocker tiles. -->
+        <div class="jams2-divider"></div>
+
+        <div class="jams2-lines">
+          <div class="jams2-line" [style.border-color]="team1Color$()">
+            <button class="jams2-line-trigger" [disabled]="!canEditJams$()" (click)="line1Select.showDialog()">
+              <div class="jams2-line-label">Line</div>
+              <div class="jams2-line-value">
+                {{ editor.team1Line?.displayName || pivotPlaceholder(editor.team1Pivot) }}
+              </div>
+            </button>
+            <app-select #line1Select [hiddenTrigger]="true" title="Select Line"
+                        [disabled]="!canEditJams$()"
+                        [selection]="editor.team1Line" [values]="lines1$()"
+                        [renderer]="RendererTools.lineRenderer()"
+                        (selectEvent)="setLine(0, $event)"></app-select>
+          </div>
+          <div class="jams2-line" [style.border-color]="team2Color$()">
+            <button class="jams2-line-trigger" [disabled]="!canEditJams$()" (click)="line2Select.showDialog()">
+              <div class="jams2-line-label">Line</div>
+              <div class="jams2-line-value">
+                {{ editor.team2Line?.displayName || pivotPlaceholder(editor.team2Pivot) }}
+              </div>
+            </button>
+            <app-select #line2Select [hiddenTrigger]="true" title="Select Line"
+                        [disabled]="!canEditJams$()"
+                        [selection]="editor.team2Line" [values]="lines2$()"
+                        [renderer]="RendererTools.lineRenderer()"
+                        (selectEvent)="setLine(1, $event)"></app-select>
+          </div>
+        </div>
+
+        <div class="jams2-blockers">
+          @for (blocker of editor.blockers; track blocker.area) {
+            <app-jams2-skater-tile [class]="'jbk-' + blocker.area"
+                                   [skater]="blocker.skater" size="sm"
+                                   [icon]="blocker.isPivot ? 'pivot' : ''"
+                                   [iconSide]="blocker.teamIndex === 0 ? 'left' : 'right'"
+                                   [showPenalties]="true" [penalties]="blocker.penalties"
+                                   [editable]="canEditJams$()"
+                                   [values]="blockerValues(blocker)" [moreValues]="blockerMore(blocker)"
+                                   [placeholder]="blocker.isPivot ? 'Pivot' : 'Blocker'"
+                                   (selectEvent)="setBlocker(blocker.teamIndex, blocker.blockerIndex, $event)"
+                                   (penaltyChange)="changeSkaterPenalty($safeNavigationMigration(blocker.skater?.id), $event)"></app-jams2-skater-tile>
+          }
+        </div>
+
+        <div class="jams2-divider"></div>
+
+        <div class="jams2-navigation">
+          <button class="button-secondary jams2-navigation-button"
+                  [disabled]="!previousJam(editor)"
+                  (click)="goToPreviousJam(editor)">
+            <app-icon name="arrow_backward"></app-icon>
+            <span>Previous Jam</span>
+          </button>
+          <button class="button-secondary jams2-navigation-button"
+                  [disabled]="editor.isLastJamInPeriod && !canEditJams$()"
+                  (click)="goToNextJam(editor)">
+            <span>{{ editor.isLastJamInPeriod ? 'Add New Jam' : 'Next Jam' }}</span>
+            <app-icon name="arrow_forward"></app-icon>
+          </button>
+        </div>
+
+        </div>
+      } @else {
+        <div class="jams2-editor-empty">Select a jam to edit.</div>
+      }
+    </div>
+  </div>
+
+</div>

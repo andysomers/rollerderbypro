@@ -1,0 +1,15 @@
+export interface Game {
+  id: number;
+  startDate?: Date;
+  location: string;
+  teamId1: number;
+  teamColor1: string;
+  teamId2: number;
+  teamColor2: string;
+  isLive: boolean;
+  isFinished: boolean;
+  liveStreamUrl: string;
+  score1?: number;
+  score2?: number;
+  tenantIds: number[];
+}

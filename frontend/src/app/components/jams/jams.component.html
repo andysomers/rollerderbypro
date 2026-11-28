@@ -1,0 +1,395 @@
+<div class="jams-page">
+  <div class="jams-content">
+    @for (periodIndex of periodIndices; track periodIndex) {
+      <div class="jam-list" #jamList>
+        <div class="list-group">
+          Period {{ periodIndex + 1 }}
+        </div>
+        <div class="jam-list-header">
+          <div>#</div>
+          <div class="jam-list-header-clickable" [style.border-color]="backgroundColors$()[0]"
+               (click)="toggleShowPivot(0)">
+            {{ showPivot$()[0] ? 'Pivot' : 'Line' }}
+          </div>
+          <div [style.border-color]="backgroundColors$()[0]">
+            Jammer
+          </div>
+          <div [style.border-color]="backgroundColors$()[0]">
+            P#
+          </div>
+          <div [style.border-color]="backgroundColors$()[0]">
+            SP
+          </div>
+          <div [style.border-color]="backgroundColors$()[0]">
+            Score
+          </div>
+          <div>Lead</div>
+          <div [style.border-color]="backgroundColors$()[1]">
+            Score
+          </div>
+          <div [style.border-color]="backgroundColors$()[1]">
+            SP
+          </div>
+          <div [style.border-color]="backgroundColors$()[1]">
+            P#
+          </div>
+          <div [style.border-color]="backgroundColors$()[1]">
+            Jammer
+          </div>
+          <div class="jam-list-header-clickable" [style.border-color]="backgroundColors$()[1]"
+               (click)="toggleShowPivot(1)">
+            {{ showPivot$()[1] ? 'Pivot' : 'Line' }}
+          </div>
+          <div>&nbsp;</div>
+        </div>
+        @for (jam of periodJamData$()[periodIndex]; track jam.jamIndex) {
+          <div class="jam-list-row"
+               [class.jam-list-row-selected]="jam.isExpanded">
+            <div>{{ jam.jamIndex + 1 }}</div>
+            <div class="jam-list-row-field"
+                 [class.div-disabled]="!canEditJams$()">
+              @if (showPivot$()[0]) {
+                <app-select title="Select Pivot"
+                            [transparent]="true"
+                            [selection]="jam.blockers[0][0]"
+                            [renderer]="RendererTools.skaterRenderer()"
+                            (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 0, 0, $event)"
+                            [values]="pivotOptions$()[0]"
+                            [moreValues]="blockerOptions$()[0]"
+                            [highlights]="skaterHighlights$()[0][1]"></app-select>
+              } @else {
+                <app-select title="Select Line"
+                            [transparent]="true"
+                            [selection]="jam.team1Line"
+                            [renderer]="RendererTools.lineRenderer()"
+                            (selectEvent)="withTeam1Line(periodIndex, jam.jamIndex, $event)"
+                            [values]="lineOptions$()[0]"
+                            [highlights]="lineHighlight$()[0]"></app-select>
+              }
+            </div>
+            <div class="jam-list-row-field"
+                 [class.div-disabled]="!canEditJams$()">
+              <app-select title="Select Jammer"
+                          [transparent]="true"
+                          [selection]="jam.team1Jammer"
+                          [renderer]="RendererTools.skaterRenderer()"
+                          (selectEvent)="withTeam1Jammer(periodIndex, jam.jamIndex, $event)"
+                          [values]="jammerOptions$()[0]"
+                          [moreValues]="blockerOptions$()[0]"
+                          [highlights]="skaterHighlights$()[0][0]"></app-select>
+            </div>
+            <div class="jam-list-row-field"
+                 [class.div-disabled]="!canEditJams$()">
+              <app-select title="Select Penalty Count"
+                          [includeEmpty]="false"
+                          [transparent]="true"
+                          [selection]="jam.team1Penalties"
+                          (selectEvent)="withJammerPenaltyCount(periodIndex, jam.jamIndex, 0, $event)"
+                          [values]="penaltyCounts"></app-select>
+            </div>
+            <div
+              [class.div-disabled]="!canEditJams$()">
+              <app-checkbox [checked]="jam.team1StarPass"
+                            (checked)="withTeam1StarPass(periodIndex, jam.jamIndex, $event)"></app-checkbox>
+            </div>
+            <div class="score-container"
+                 [class.div-disabled]="!canEditJams$()">
+              @if (canEditJams$()) {
+                <button class="score-button" (click)="decreaseTeam1Score(periodIndex, jam.jamIndex)">
+                  <app-icon name="remove"></app-icon>
+                </button>
+              }
+              <input type="text" class="score-field"
+                     [value]="jam.team1Score"
+                     (input)="withTeam1Score(periodIndex, jam.jamIndex, $event)"/>
+              @if (canEditJams$()) {
+                <button class="score-button" (click)="increaseTeam1Score(periodIndex, jam.jamIndex)">
+                  <app-icon name="add"></app-icon>
+                </button>
+              }
+            </div>
+            <div class="lead-container"
+                 [class.div-disabled]="!canEditJams$()">
+              @if (canEditJams$() || jam.lead === 1) {
+                <button class="lead-button"
+                        [class.lead-button-selected]="jam.lead === 1"
+                        (click)="withLead(periodIndex, jam.jamIndex, 1)">
+                  <app-icon name="arrow_backward"></app-icon>
+                </button>
+              }
+              @if (canEditJams$() || jam.lead === 0) {
+                <button class="lead-button"
+                        [class.lead-button-selected]="jam.lead === 0"
+                        (click)="withLead(periodIndex, jam.jamIndex, 0)">
+                  <app-icon name="close"></app-icon>
+                </button>
+              }
+              @if (canEditJams$() || jam.lead === 2) {
+                <button class="lead-button"
+                        [class.lead-button-selected]="jam.lead === 2"
+                        (click)="withLead(periodIndex, jam.jamIndex, 2)">
+                  <app-icon name="arrow_forward"></app-icon>
+                </button>
+              }
+            </div>
+            <div [class.div-disabled]="!canEditJams$()">
+              @if (canEditJams$()) {
+                <button class="score-button" (click)="decreaseTeam2Score(periodIndex, jam.jamIndex)">
+                  <app-icon name="remove"></app-icon>
+                </button>
+              }
+              <input type="text" class="score-field"
+                     [value]="jam.team2Score"
+                     (input)="withTeam2Score(periodIndex, jam.jamIndex, $event)"/>
+              @if (canEditJams$()) {
+                <button class="score-button" (click)="increaseTeam2Score(periodIndex, jam.jamIndex)">
+                  <app-icon name="add"></app-icon>
+                </button>
+              }
+            </div>
+            <div [class.div-disabled]="!canEditJams$()">
+              <app-checkbox [checked]="jam.team2StarPass"
+                            (checked)="withTeam2StarPass(periodIndex, jam.jamIndex, $event)"></app-checkbox>
+            </div>
+            <div class="jam-list-row-field"
+                 [class.div-disabled]="!canEditJams$()">
+              <app-select title="Select Penalty Count"
+                          [transparent]="true"
+                          [includeEmpty]="false"
+                          [selection]="jam.team2Penalties"
+                          (selectEvent)="withJammerPenaltyCount(periodIndex, jam.jamIndex, 1, $event)"
+                          [values]="penaltyCounts"></app-select>
+            </div>
+            <div class="jam-list-row-field"
+                 [class.div-disabled]="!canEditJams$()">
+              <app-select title="Select Jammer"
+                          [transparent]="true"
+                          [selection]="jam.team2Jammer"
+                          [renderer]="RendererTools.skaterRenderer()"
+                          (selectEvent)="withTeam2Jammer(periodIndex, jam.jamIndex, $event)"
+                          [values]="jammerOptions$()[1]"
+                          [moreValues]="blockerOptions$()[1]"
+                          [highlights]="skaterHighlights$()[1][0]"></app-select>
+            </div>
+            <div class="jam-list-row-field"
+                 [class.div-disabled]="!canEditJams$()">
+              @if (showPivot$()[1]) {
+                <app-select title="Select Pivot"
+                            [transparent]="true"
+                            [selection]="jam.blockers[1][0]"
+                            [renderer]="RendererTools.skaterRenderer()"
+                            (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 1, 0, $event)"
+                            [values]="pivotOptions$()[1]"
+                            [moreValues]="blockerOptions$()[1]"
+                            [highlights]="skaterHighlights$()[1][1]"></app-select>
+              } @else {
+                <app-select title="Select Line"
+                            [transparent]="true"
+                            [selection]="jam.team2Line"
+                            [renderer]="RendererTools.lineRenderer()"
+                            (selectEvent)="withTeam2Line(periodIndex, jam.jamIndex, $event)"
+                            [values]="lineOptions$()[1]"
+                            [highlights]="lineHighlight$()[1]"></app-select>
+              }
+            </div>
+            <div>
+              <button class="button-more" (click)="withMore(periodIndex, jam.jamIndex)">
+                <app-icon
+                  [name]="jam.isExpanded ? 'arrow_down' : 'arrow_left'"></app-icon>
+              </button>
+            </div>
+          </div>
+          @if (jam.isExpanded) {
+            <div class="jam-actions" (click)="$event.stopPropagation()"
+                 [class.div-disabled]="!canEditJams$()">
+              <div class="jam-actions-lineup">
+                <div>
+                  <div class="jam-actions-label">Jammer</div>
+                  <app-select title="Select Jammer"
+                              [transparent]="true"
+                              [selection]="jam.team1Jammer"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withTeam1Jammer(periodIndex, jam.jamIndex, $event)"
+                              [values]="jammerOptions$()[0]"
+                              [moreValues]="blockerOptions$()[0]"
+                              [highlights]="skaterHighlights$()[0][0]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label">Blocker 1 (Pivot)</div>
+                  <app-select title="Select Pivot"
+                              [transparent]="true"
+                              [selection]="jam.blockers[0][0]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 0, 0, $event)"
+                              [values]="pivotOptions$()[0]"
+                              [moreValues]="blockerOptions$()[0]"
+                              [highlights]="skaterHighlights$()[0][1]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label">Blocker 2</div>
+                  <app-select title="Select Blocker"
+                              [transparent]="true"
+                              [selection]="jam.blockers[0][1]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 0, 1, $event)"
+                              [values]="blockerOptions$()[0]"
+                              [highlights]="skaterHighlights$()[0][2]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label">Blocker 3</div>
+                  <app-select title="Select Blocker"
+                              [transparent]="true"
+                              [selection]="jam.blockers[0][2]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 0, 2, $event)"
+                              [values]="blockerOptions$()[0]"
+                              [highlights]="skaterHighlights$()[0][3]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label">Blocker 4</div>
+                  <app-select title="Select Blocker"
+                              [transparent]="true"
+                              [selection]="jam.blockers[0][3]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 0, 3, $event)"
+                              [values]="blockerOptions$()[0]"
+                              [highlights]="skaterHighlights$()[0][4]"></app-select>
+                </div>
+              </div>
+              <div class="jam-actions-content">
+                <app-track [editable]="getHeatMapEditable(periodIndex, jam.jamIndex, 0)"
+                           [mainColor]="getTeamColor(0)"
+                           [trackWidth]="trackWidth$()"
+                           [lapInfos]="getLapInfos(periodIndex, jam.jamIndex, 0)"
+                           (clickEvent)="withLap(periodIndex, jam.jamIndex, 0, $event)"
+                           (undoEvent)="undoLap(periodIndex, jam.jamIndex, 0)"
+                ></app-track>
+              </div>
+              <div class="jam-actions-plus-four">
+                @if (canEditJams$()) {
+                  <button class="score-plus-four-button"
+                          (click)="increaseTeam1Score(periodIndex, jam.jamIndex, 4)">+4
+                  </button>
+                  <button class="score-plus-four-button"
+                          (click)="increaseTeam2Score(periodIndex, jam.jamIndex, 4)">+4
+                  </button>
+                }
+              </div>
+              <div class="jam-actions-content">
+                <app-track [editable]="getHeatMapEditable(periodIndex, jam.jamIndex, 1)"
+                           [mainColor]="getTeamColor(1)"
+                           [trackWidth]="trackWidth$()"
+                           [lapInfos]="getLapInfos(periodIndex, jam.jamIndex, 1)"
+                           (clickEvent)="withLap(periodIndex, jam.jamIndex, 1, $event)"
+                           (undoEvent)="undoLap(periodIndex, jam.jamIndex, 1)"
+                ></app-track>
+              </div>
+              <div class="jam-actions-lineup">
+                <div>
+                  <div class="jam-actions-label-right">Jammer</div>
+                  <app-select title="Select Jammer"
+                              [transparent]="true"
+                              [selection]="jam.team2Jammer"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withTeam2Jammer(periodIndex, jam.jamIndex, $event)"
+                              [values]="jammerOptions$()[1]"
+                              [moreValues]="blockerOptions$()[1]"
+                              [highlights]="skaterHighlights$()[1][0]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label-right">Blocker 1 (Pivot)</div>
+                  <app-select title="Select Pivot"
+                              [transparent]="true"
+                              [selection]="jam.blockers[1][0]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 1, 0, $event)"
+                              [values]="pivotOptions$()[1]"
+                              [moreValues]="blockerOptions$()[1]"
+                              [highlights]="skaterHighlights$()[1][1]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label-right">Blocker 2</div>
+                  <app-select title="Select Blocker"
+                              [transparent]="true"
+                              [selection]="jam.blockers[1][1]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 1, 1, $event)"
+                              [values]="blockerOptions$()[1]"
+                              [highlights]="skaterHighlights$()[1][2]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label-right">Blocker 3</div>
+                  <app-select title="Select Blocker"
+                              [transparent]="true"
+                              [selection]="jam.blockers[1][2]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 1, 2, $event)"
+                              [values]="blockerOptions$()[1]"
+                              [highlights]="skaterHighlights$()[1][3]"></app-select>
+                </div>
+                <div>
+                  <div class="jam-actions-label-right">Blocker 4</div>
+                  <app-select title="Select Blocker"
+                              [transparent]="true"
+                              [selection]="jam.blockers[1][3]"
+                              [renderer]="RendererTools.skaterRenderer()"
+                              (selectEvent)="withBlocker(periodIndex, jam.jamIndex, 1, 3, $event)"
+                              [values]="blockerOptions$()[1]"
+                              [highlights]="skaterHighlights$()[1][3]"></app-select>
+                </div>
+              </div>
+            </div>
+          }
+        }
+        <div class="jam-list-footer">
+          <div class="jam-list-footer-delete">
+            @if (canEditJams$()) {
+              <button class="button-secondary" (click)="deleteLastJam(periodIndex)">
+                <app-icon name="delete"></app-icon>
+                Last Jam
+              </button>
+            }
+          </div>
+          @if (periodIndex === 0) {
+            <div class="jam-list-footer-score">
+              {{ periodScores$()[0][0] }}
+            </div>
+          } @else {
+            <div class="jam-list-footer-score">
+              {{ totalScores$()[0] }}
+              <div>({{ periodScores$()[0][1] }})</div>
+            </div>
+          }
+          <div class="jam-list-footer-actions">
+            @if (canEditJams$()) {
+              <button class="button-secondary" (click)="newJam(periodIndex)">
+                <app-icon name="add"></app-icon>
+              </button>
+            }
+          </div>
+          @if (periodIndex === 0) {
+            <div class="jam-list-footer-score">
+              {{ periodScores$()[1][0] }}
+            </div>
+          } @else {
+            <div class="jam-list-footer-score">
+              {{ totalScores$()[1] }}
+              <div>({{ periodScores$()[1][1] }})</div>
+            </div>
+          }
+          <div class="jam-list-footer-finish">
+            @if (periodIndex === 1) {
+              <button class="button-secondary"
+                      [class.button-secondary]="!isFinished$()"
+                      [class.button-primary]="isFinished$()"
+                      [disabled]="!canEdit$()"
+                      (click)="toggleGameFinished()">
+                {{ isFinished$() ? 'Game Finished' : 'Game Ongoing ...' }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>

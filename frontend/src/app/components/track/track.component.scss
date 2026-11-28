@@ -1,0 +1,20 @@
+.track-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+}
+
+.track {
+  display: flex;
+  flex-direction: row;
+}
+
+.action-container {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}

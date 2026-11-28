@@ -1,0 +1,90 @@
+@use "variables";
+@use "buttons";
+
+.tabs-container {
+  position: relative;
+  height: variables.$tab-height;
+  min-height: variables.$tab-height;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 1px solid variables.$tab-border-color;
+  width: 100%;
+  flex: 1;
+  background-color: variables.$tab-background-color;
+}
+
+.tabs-center {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: variables.$tab-gap;
+  width: variables.$card-width;
+}
+
+.tabs-center-with-back {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.tabs {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: variables.$tab-gap;
+}
+
+.tab {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  border-top: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  min-width: variables.$tab-min-width;
+  transition: color 0.5s, border-color 0.5s;
+  padding: variables.$tab-padding-top variables.$tab-padding variables.$tab-padding variables.$tab-padding;
+  height: variables.$tab-height;
+
+  &:hover {
+    color: variables.$tab-hover-color;
+  }
+}
+
+.tab-selected {
+  @extend .tab;
+
+  font-weight: bold;
+  color: variables.$tab-selected-color;
+  border-bottom: 2px solid variables.$tab-selected-border-color;
+  cursor: default;
+}
+
+.tab-disabled {
+  @extend .tab;
+
+  color: variables.$button-secondary-disabled-color;
+  cursor: default;
+
+  &:hover {
+    color: variables.$button-secondary-disabled-color;
+  }
+}
+
+.tab-back {
+  @extend .button-icon-secondary;
+}
+
+@media (max-width: variables.$small) {
+  .tabs-center {
+    gap: 0;
+  }
+
+  .tabs {
+    gap: 0;
+  }
+}

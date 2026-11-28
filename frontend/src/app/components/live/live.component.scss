@@ -1,0 +1,466 @@
+@use "buttons";
+@use "colors";
+@use "containers";
+@use "list";
+@use "tabs";
+@use "text";
+@use "variables";
+
+$live-font-size: 12px;
+$live-card-border-size: variables.$list-border-size;
+$live-card-border-color: transparent;
+$live-card-background-color: variables.$field-background-color;
+$live-card-border-radius: variables.$list-border-radius;
+
+$live-list-border-color: colors.$secondary-800;
+$live-list-border-color-faded: rgba(colors.$secondary-800, 0.2);
+
+//
+// PageState
+//
+
+.live-page {
+  @extend .page;
+
+  align-items: center;
+  user-select: none;
+}
+
+@media (max-width: variables.$large) {
+  .live-page {
+    justify-content: center;
+    align-items: center;
+  }
+}
+
+//
+// Title
+//
+
+.live-title {
+  @extend .title;
+
+  position: relative;
+  justify-content: center;
+  flex-direction: row;
+  width: variables.$large;
+}
+
+.live-back {
+  @extend .button-icon-secondary;
+  position: absolute;
+  left: 0;
+}
+
+
+@media (max-width: variables.$large) {
+  .live-title {
+    width: 100%;
+  }
+}
+
+@media (max-width: variables.$small) {
+  .live-title {
+    text-align: center;
+  }
+
+  .live-back {
+    flex: 0;
+    position: inherit;
+  }
+}
+
+//
+// Card
+//
+
+.live-card {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$card-gap;
+}
+
+@media (max-width: variables.$small) {
+  .live-card {
+    width: 100%;
+  }
+}
+
+//
+// Score
+//
+
+.live-jam {
+  @extend .list;
+
+  display: flex;
+  flex-direction: column;
+  padding: variables.$card-gap;
+  gap: variables.$list-item-gap;
+  background-color: variables.$list-item-secondary-background-color;
+  min-width: variables.$small;
+
+  .live-jam-score {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+
+    font-size: variables.$title-font-size-large;
+    font-family: variables.$title-font;
+
+    .live-jam-score-value {
+      text-align: center;
+    }
+
+    .live-jam-score-separator {
+      @extend .text-faded-secondary;
+    }
+  }
+
+  .live-jam-jammers {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: variables.$card-gap;
+
+    .live-jam-jammer {
+      @extend .ellipsis;
+
+      text-align: center;
+
+      & > *:first-child {
+        margin-right: 4px;
+      }
+    }
+  }
+}
+
+@media (max-width: variables.$small) {
+  .live-jam {
+    width: 100%;
+    min-width: auto;
+  }
+}
+
+//
+// Columns-50-50 & Column
+//
+
+.live-columns-50-50 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: variables.$cards-gap;
+}
+
+.live-column {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$cards-gap;
+}
+
+.live-delta-columns {
+  @extend .live-columns-50-50;
+}
+
+@media (max-width: variables.$large) {
+  .live-columns-50-50 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: variables.$medium) {
+  .live-columns-50-50 {
+    gap: variables.$cards-gap-medium;
+  }
+
+  .live-column {
+    gap: variables.$cards-gap-medium;
+  }
+}
+
+@media (max-width: variables.$small) {
+  .live-columns-50-50 {
+    gap: variables.$cards-gap-small;
+    width: 100%;
+  }
+
+  .live-column {
+    gap: variables.$cards-gap-small;
+  }
+}
+
+//
+// List
+//
+
+.live-list {
+  @extend .list;
+
+  gap: 0;
+  max-width: variables.$small;
+  width: variables.$small;
+  background-color: $live-card-background-color;
+}
+
+@media (max-width: variables.$small) {
+  .live-list {
+    width: inherit;
+    max-width: inherit;
+  }
+}
+
+//
+// Actions
+//
+
+.live-tabs {
+  @extend .tabs;
+
+  background-color: variables.$list-group-background-color;
+  border-bottom: 1px solid variables.$tab-border-color;
+}
+
+.live-tab-base {
+  flex: 1;
+  padding: 0;
+  height: variables.$button-height;
+  font-size: $live-font-size;
+}
+
+.live-tab {
+  @extend .tab;
+  @extend .live-tab-base;
+}
+
+.live-tab-selected {
+  @extend .tab-selected;
+  @extend .live-tab-base;
+}
+
+//
+// Tracks
+//
+
+
+.live-tracks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.live-track-container {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$card-gap;
+  padding: variables.$card-gap;
+}
+
+.live-tracks-per-skater {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+
+  & > *  {
+    //flex: 1;
+  }
+}
+
+.live-track-container-small {
+  padding: variables.$card-gap;
+}
+
+.live-track-name {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.live-list-separator {
+  height: 0;
+  border-bottom: 1px solid $live-list-border-color;
+}
+
+.live-list-separator-faded {
+  height: 0;
+  border-bottom: 1px solid $live-list-border-color-faded;
+}
+
+.live-list-row {
+  display: grid;
+  grid-template-columns: 1fr 0.3fr 0.3fr 0.3fr 0.5fr 0.5fr 0.3fr;
+  background-color: $live-card-background-color;
+  min-height: 24px;
+  font-size: $live-font-size;
+}
+
+.live-list-row-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-color: $live-list-border-color;
+  padding: 0 4px 0 2px;
+}
+
+.live-list-row-cell-left {
+  @extend .live-list-row-cell;
+
+  position: inherit;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow-x: hidden;
+
+  justify-content: left;
+}
+
+.live-list-row-left {
+  @extend .live-list-row-cell;
+
+  justify-content: flex-start;
+  color: colors.$secondary;
+}
+
+.live-list-row-score-negative {
+  @extend .live-list-row-cell;
+
+  justify-content: flex-end;
+}
+
+.live-list-row-score-positive {
+  @extend .live-list-row-cell;
+
+  padding-left: 4px;
+  justify-content: flex-start;
+}
+
+.live-list-row-name {
+  @extend .live-list-row-cell;
+  @extend .ellipsis;
+
+  padding-left: 4px;
+  justify-content: flex-start;
+
+  & > span {
+    color: colors.$secondary;
+  }
+}
+
+.live-skater-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.live-skater-number {
+  flex: 0 0 auto;
+  margin-right: 4px;
+  color: inherit !important;
+  font-weight: bold;
+}
+
+.live-skater-name {
+  min-width: 0;
+  overflow: hidden;
+  color: colors.$secondary !important;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.live-list-row-border-right {
+  border-right: 1px solid $live-list-border-color;
+}
+
+.live-color-icon {
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+}
+
+.live-list-row-separator {
+  height: 1px;
+  background-color: $live-list-border-color;
+}
+
+.live-list-header {
+  @extend .live-list-row;
+
+  grid-template-columns: 1fr 0.3fr 0.3fr 0.3fr 1fr 0.3fr;
+  color: colors.$secondary;
+  font-weight: bold;
+
+  & > div {
+    justify-content: center;
+  }
+}
+
+.live-list-header-single {
+  grid-template-columns: 1fr;
+}
+
+.live-list-row-cell-lead {
+  font-weight: bold;
+}
+
+//
+// Jams
+//
+
+.live-lead-icon {
+  color: colors.$secondary;
+  width: 12px;
+  height: 12px;
+}
+
+//
+// Score
+//
+
+.live-score-bar {
+  position: absolute;
+  height: 12.5px;
+  top: 5px;
+  background-color: rgba(colors.$secondary, 0.5);
+}
+
+.live-score-bar-negative {
+  @extend .live-score-bar;
+
+  right: 0;
+}
+
+.live-score-bar-positive {
+  @extend .live-score-bar;
+}
+
+.compare-list-header {
+  @extend .live-list-header;
+
+  justify-content: flex-start;
+}
+
+.compare-list-row {
+  @extend .live-list-row;
+}
+
+.compare-list-row-cell {
+  @extend .live-list-row-cell;
+  @extend .ellipsis;
+
+  &-faded {
+    color: colors.$secondary-900;
+  }
+}
+
+.compare-list-row-header {
+  @extend .compare-list-row-cell;
+
+  justify-content: flex-start;
+  color: colors.$secondary;
+  font-weight: bold;
+}
+
+.live-border-bottom {
+  border-bottom: 1px solid $live-list-border-color;
+}
+
+.live-border-right {
+  border-right: 1px solid $live-list-border-color;
+}

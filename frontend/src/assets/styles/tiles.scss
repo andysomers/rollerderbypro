@@ -1,0 +1,138 @@
+@use "variables";
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: variables.$tiles-gap;
+}
+
+@media (max-width: variables.$medium) {
+  .tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: variables.$small) {
+  .tiles {
+    gap: variables.$tiles-gap-small;
+    grid-template-columns: 1fr;
+  }
+}
+
+.tile-base {
+  height: auto;
+  min-height: variables.$tile-height;
+  border-radius: variables.$tile-border-radius;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 0.5s, border 0.5s;
+  overflow: hidden;
+
+  .tile-top {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    flex: 1;
+    gap: 4px;
+    padding: variables.$tile-top-padding;
+    min-width: 50%;
+
+    & > app-icon {
+      width: variables.$tile-image-size;
+      height: variables.$tile-image-size;
+    }
+  }
+
+  .tile-bottom {
+    text-align: center;
+    align-content: center;
+    width: 100%;
+    transition: background-color 0.5s, border 0.5s;
+    min-height: variables.$tile-bottom-height;
+    height: auto;
+    padding: variables.$tile-bottom-padding;
+    border-top: 1px solid transparent;
+  }
+}
+
+.tile-primary {
+  @extend .tile-base;
+
+  background-color: variables.$tile-primary-background-color;
+  border: 1px solid variables.$tile-primary-border-color;
+
+  &:hover {
+    background-color: variables.$tile-primary-hover-background-color;
+    border-color: variables.$tile-primary-hover-border-color;
+
+    & .tile-bottom {
+      background-color: variables.$tile-primary-bottom-hover-background-color;
+    }
+  }
+
+  .tile-top {
+    color: variables.$tile-primary-top-color;
+  }
+
+  .tile-bottom {
+    background-color: variables.$tile-primary-bottom-background-color;
+    color: variables.$tile-primary-bottom-color;
+    border-color: variables.$tile-primary-bottom-border-color;
+  }
+}
+
+.tile-secondary {
+  @extend .tile-base;
+
+  background-color: variables.$tile-secondary-background-color;
+  border: 1px solid variables.$tile-secondary-border-color;
+
+  &:hover {
+    background-color: variables.$tile-secondary-hover-background-color;
+    border-color: variables.$tile-secondary-hover-border-color;
+
+    & .tile-bottom {
+      background-color: variables.$tile-secondary-bottom-hover-background-color;
+    }
+  }
+
+  .tile-top {
+    color: variables.$tile-secondary-top-color;
+  }
+
+  .tile-bottom {
+    background-color: variables.$tile-secondary-bottom-background-color;
+    color: variables.$tile-secondary-bottom-color;
+    border-color: variables.$tile-secondary-bottom-border-color;
+  }
+}
+
+.tile-more {
+  @extend .tile-base;
+
+  background-color: variables.$tile-more-background-color;
+  border: 1px solid variables.$tile-more-border-color;
+
+  &:hover {
+    background-color: variables.$tile-more-hover-background-color;
+    border-color: variables.$tile-more-hover-border-color;
+
+    & .tile-bottom {
+      background-color: variables.$tile-more-bottom-hover-background-color;
+    }
+  }
+
+  .tile-top {
+    color: variables.$tile-more-top-color;
+  }
+
+  .tile-bottom {
+    background-color: variables.$tile-more-bottom-background-color;
+    color: variables.$tile-more-bottom-color;
+    border-color: variables.$tile-more-bottom-border-color;
+  }
+}
+

@@ -1,0 +1,239 @@
+@use "colors";
+@use "variables";
+@use "buttons";
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: variables.$form-gap;
+  padding: 4px 0;
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field-columns-50-50 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.field-label {
+  color: variables.$subtitle-color;
+  font-size: 12px;
+}
+
+.field-group {
+  font-size: 14px;
+  padding: 6px;
+}
+
+.field-error {
+  color: variables.$field-error-color;
+  font-size: 12px;
+  background-color: variables.$field-error-background-color;
+  border: 1px solid variables.$field-error-border-color;
+  border-radius: variables.$field-border-radius;
+  padding: 4px;
+}
+
+.field-info {
+  color: variables.$field-info-color;
+  font-size: 12px;
+  background-color: variables.$field-info-background-color;
+  border: 1px solid variables.$field-info-border-color;
+  border-radius: variables.$field-border-radius;
+  padding: 4px;
+}
+
+.field-text {
+  background: variables.$field-background-color;
+  color: variables.$field-color;
+  height: variables.$field-height;
+  width: 100%;
+  padding: 0 6px;
+  border: 1px solid variables.$field-border-color;
+  border-radius: variables.$field-border-radius;
+  outline: none;
+  box-shadow: none;
+
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  &[type=number] {
+    -moz-appearance: textfield;
+  }
+
+  &:hover {
+    box-shadow: none;
+    outline: none;
+    background-color: variables.$field-hover-background-color;
+    border-color: variables.$field-hover-border-color;
+  }
+
+  &:active {
+    box-shadow: none;
+    outline: none;
+  }
+
+  &:disabled {
+    background-color: variables.$field-disabled-background-color;
+  }
+
+  &::placeholder {
+    color: var(--secondary-700, #{colors.$secondary-700});
+  }
+}
+
+.field-text-primary {
+  background: variables.$field-primary-background-color;
+  color: variables.$field-primary-color;
+  height: variables.$field-height;
+  width: 100%;
+  padding: 0 6px;
+  border: 1px solid variables.$field-primary-border-color;
+  border-radius: variables.$field-border-radius;
+  outline: none;
+  box-shadow: none;
+
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  &[type=number] {
+    -moz-appearance: textfield;
+  }
+
+  &:hover {
+    box-shadow: none;
+    outline: none;
+    background-color: variables.$field-primary-hover-background-color;
+    border-color: variables.$field-primary-hover-border-color;
+  }
+
+  &:active {
+    box-shadow: none;
+    outline: none;
+  }
+
+  &:disabled {
+    background-color: variables.$field-primary-disabled-background-color;
+  }
+
+  &::placeholder {
+    color: var(--primary-400, #{colors.$primary-400});
+  }
+}
+
+.field-text-with-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+
+  & > *:first-child {
+    width: 100%;
+  }
+
+  & > *:last-child:not(:first-child) {
+    flex: 0;
+  }
+}
+
+.field-file {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+
+  input[type="file"] {
+    display: none;
+  }
+}
+
+.field-file-placeholder {
+  color: var(--secondary-700, #{colors.$secondary-700});
+}
+
+textarea.field-text {
+  min-height: variables.$field-height;
+  resize: vertical;
+  padding: 17px 6px;
+  height: calc(#{variables.$field-height} - 12px);
+}
+
+.field-message {
+  background: variables.$field-background-color;
+  color: variables.$subtitle-color;
+  height: variables.$field-height;
+  width: 100%;
+  padding: 0 6px;
+  border: 1px solid variables.$field-border-color;
+  border-radius: variables.$field-border-radius;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.field-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  gap: variables.$field-actions-padding;
+  padding-top: variables.$form-gap;
+}
+
+.field-action {
+}
+
+.field-action-secondary {
+  @extend .field-action;
+  @extend .button-secondary;
+}
+
+.field-action-primary {
+  @extend .field-action;
+  @extend .button-primary;
+}
+
+@media (max-width: variables.$medium) {
+
+  .field-actions {
+    padding: variables.$field-actions-padding;
+    position: fixed;
+    height: variables.$field-actions-height;
+    width: 100vw;
+    bottom: 0;
+    left: 0;
+    justify-content: inherit;
+    align-items: center;
+    border-top: 1px solid variables.$menu-border-color;
+    background-color: variables.$menu-background-color;
+    z-index: variables.$z-index-toolbar;
+  }
+
+  .field-action {
+    flex: 1;
+    min-width: 0;
+  }
+}

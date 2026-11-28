@@ -1,0 +1,24 @@
+{
+  "realm": "rollerderbypro",
+  "users": [
+    {
+      "username": "admin@rollerderby.pro",
+      "email": "admin@rollerderby.pro",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Admin",
+      "lastName": "User",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "administrator",
+        "default-roles-rollerderbypro"
+      ]
+    }
+  ]
+}

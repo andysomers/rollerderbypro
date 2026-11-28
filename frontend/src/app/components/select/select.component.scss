@@ -1,0 +1,112 @@
+@use "colors";
+@use "fields";
+@use "list";
+@use "text";
+@use "variables";
+
+$select-item-height: 42px;
+
+.select {
+  @extend .field-text;
+  height: variables.$field-height;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0 6px 6px;
+  user-select: none;
+
+  &:hover {
+    cursor: pointer;
+  }
+}
+
+.select-transparent {
+  border-color: transparent;
+  background: transparent;
+}
+
+.select-disabled {
+  cursor: default !important;
+
+  &:hover {
+    background: variables.$field-background-color;
+  }
+}
+
+.select-text-container {
+  @extend .ellipsis;
+
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.select-text {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+
+  & > div {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+    position: absolute;
+  }
+}
+.list-item-base {
+  min-height: $select-item-height;
+}
+
+.list-text-base {
+  position: relative;
+  flex-direction: row;
+  justify-content: left;
+  align-items: center;
+}
+
+.select-text-item {
+
+  flex: inherit;
+
+  &:not(:first-child) {
+    color: colors.$secondary-400;
+  }
+}
+
+.list-text-empty {
+  font-style: italic;
+}
+
+.list-text-secondary-empty {
+  @extend .list-text-secondary;
+  @extend .list-text-empty;
+  color: colors.$secondary-200;
+}
+
+.list-text-primary-empty {
+  @extend .list-text-primary;
+  @extend .list-text-empty;
+  color: colors.$primary-200;
+}
+
+.list {
+  user-select: none;
+}
+
+.list-item-separator {
+  height: 4px;
+  background: transparent;
+}
+
+.select-highlight {
+  position: absolute;
+  right: calc(($select-item-height - 20px) / 2);
+  top: calc(($select-item-height - 20px) / 2);
+  height: 20px;
+  width: 20px;
+  color: colors.$secondary;
+}

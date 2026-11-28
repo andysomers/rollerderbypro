@@ -1,0 +1,311 @@
+@use "colors";
+@use "variables";
+
+.buttons {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  margin-top: 16px;
+  align-self: end;
+
+  & > .button-base {
+    width: 120px;
+  }
+}
+
+.button-base {
+  min-width: 100px;
+  height: variables.$button-height;
+  padding: variables.$button-padding-top variables.$button-padding-left;
+  font: inherit;
+  cursor: pointer;
+  outline: inherit;
+  user-select: none;
+  border: none;
+  border-radius: variables.$button-border-radius;
+  transition: background-color 0.5s, border 0.5s, color 0.5s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: variables.$button-gap;
+  touch-action: manipulation;
+
+  &:disabled {
+    cursor: default;
+  }
+
+  & > app-icon {
+    transition: color 0.5s;
+  }
+}
+
+.button-primary {
+
+  @extend .button-base;
+
+  color: variables.$button-primary-color;
+  background-color: variables.$button-primary-background-color;
+  border: 1px solid variables.$button-primary-border-color;
+
+  & app-icon {
+    width: variables.$icon-size;
+    height: variables.$icon-size;
+    color: variables.$button-primary-color;
+  }
+
+  &:hover {
+    color: variables.$button-primary-hover-color;
+    background-color: variables.$button-primary-hover-background-color;
+
+    & app-icon {
+      color: variables.$button-primary-hover-color;
+    }
+  }
+
+  &:disabled {
+    color: variables.$button-primary-disabled-color;
+    border-color: variables.$button-primary-disabled-border-color;
+    background-color: variables.$button-primary-disabled-background-color;
+
+    & app-icon {
+      color: variables.$button-primary-disabled-color;
+    }
+  }
+}
+
+.button-primary-inverted {
+
+  @extend .button-base;
+
+  color: variables.$button-primary-inverted-color;
+  background-color: variables.$button-primary-inverted-background-color;
+  border: 1px solid variables.$button-primary-inverted-border-color;
+
+  & app-icon {
+    width: variables.$icon-size;
+    height: variables.$icon-size;
+    color: variables.$button-primary-inverted-color;
+  }
+
+  &:hover {
+    color: variables.$button-primary-inverted-hover-color;
+    background-color: variables.$button-primary-inverted-hover-background-color;
+    border-color: variables.$button-primary-inverted-hover-border-color;
+
+    & app-icon {
+      color: variables.$button-primary-inverted-hover-color;
+    }
+  }
+
+  &:disabled {
+    color: variables.$button-primary-inverted-disabled-color;
+    border-color: variables.$button-primary-inverted-disabled-border-color;
+    background-color: variables.$button-primary-inverted-disabled-background-color;
+
+    & app-icon {
+      color: variables.$button-primary-inverted-disabled-color;
+    }
+  }
+}
+
+.button-secondary {
+
+  @extend .button-base;
+
+  color: variables.$button-secondary-color;
+  background-color: variables.$button-secondary-background-color;
+  border: 1px solid variables.$button-secondary-border-color;
+
+  &:hover {
+    color: variables.$button-secondary-hover-color;
+    background-color: variables.$button-secondary-hover-background-color;
+  }
+
+  &:disabled {
+    color: variables.$button-secondary-disabled-color;
+    background-color: variables.$button-secondary-disabled-background-color;
+    border-color: variables.$button-secondary-disabled-border-color;
+  }
+}
+
+.button-secondary-inverted {
+
+  @extend .button-base;
+
+  color: variables.$button-secondary-inverted-color;
+  background-color: variables.$button-secondary-inverted-background-color;
+  border: 1px solid variables.$button-secondary-inverted-border-color;
+
+  &:hover {
+    color: variables.$button-secondary-inverted-hover-color;
+    background-color: variables.$button-secondary-inverted-hover-background-color;
+    border-color: variables.$button-secondary-inverted-hover-border-color;
+  }
+
+  &:disabled {
+    color: variables.$button-secondary-inverted-disabled-color;
+    background-color: variables.$button-secondary-inverted-disabled-background-color;
+    border-color: variables.$button-secondary-inverted-disabled-border-color;
+  }
+}
+
+.button-danger {
+
+  @extend .button-base;
+
+  background-color: transparent;
+  border: 1px solid colors.$danger-1100;
+  color: variables.$text-danger;
+
+  & app-icon {
+    width: variables.$icon-size;
+    height: variables.$icon-size;
+    color: colors.$danger-100;
+  }
+
+  &:hover {
+    background-color: colors.$danger-1000;
+  }
+
+  &:disabled {
+    color: colors.$danger-1000;
+    background-color: transparent;
+
+    & app-icon {
+      color: colors.$danger-900;
+    }
+  }
+}
+
+.button-icon-base {
+  min-width: variables.$field-height;
+  width: variables.$field-height;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+}
+
+.button-icon-primary {
+  @extend .button-primary;
+  @extend .button-icon-base;
+}
+
+.button-icon-primary-inverted {
+  @extend .button-primary-inverted;
+  @extend .button-icon-base;
+}
+
+.button-icon-secondary {
+  @extend .button-secondary-inverted;
+  @extend .button-icon-base;
+}
+
+.button-icon-danger {
+  @extend .button-danger;
+  @extend .button-icon-base;
+}
+
+.button-more {
+  @extend .button-icon-secondary;
+
+  border: none;
+  min-width: 30px;
+  width: 30px;
+
+  & > app-icon {
+    transition: color 0.5s;
+    color: var(--secondary-600, #{colors.$secondary});
+  }
+
+  &:hover {
+    background-color: transparent;
+
+    & > app-icon {
+      color: var(--secondary-200, #{colors.$secondary-200});
+    }
+  }
+}
+
+//
+// Large buttons: a bigger, tactile variant for primary calls-to-action (start a
+// training, resume, quit a game, …). Reuses the standard colour variants and
+// adds size + a subtle press animation. Reusable across the app.
+//
+
+.button-large-base {
+  height: 48px;
+  min-width: 160px;
+  padding: 0 22px;
+  font-size: 16px;
+  font-weight: 500;
+  border-radius: 10px;
+  transition: background-color 0.4s, border 0.4s, color 0.4s, transform 0.12s ease;
+
+  & > app-icon {
+    width: 22px;
+    height: 22px;
+  }
+
+  &:not(:disabled):active {
+    transform: scale(0.97);
+  }
+}
+
+.button-large-primary {
+  @extend .button-primary;
+  @extend .button-large-base;
+}
+
+.button-large-secondary {
+  @extend .button-secondary;
+  @extend .button-large-base;
+}
+
+.button-large-danger {
+  @extend .button-danger;
+  @extend .button-large-base;
+}
+
+//
+// Button group (segmented control): a row of joined buttons where one option is
+// selected. Built on the standard button classes so it inherits their look.
+//
+
+.button-group {
+  display: flex;
+  flex-direction: row;
+}
+
+.button-group-item-base {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 0;
+
+  &:not(:first-child) {
+    margin-left: -1px;
+  }
+
+  &:first-child {
+    border-top-left-radius: variables.$button-border-radius;
+    border-bottom-left-radius: variables.$button-border-radius;
+  }
+
+  &:last-child {
+    border-top-right-radius: variables.$button-border-radius;
+    border-bottom-right-radius: variables.$button-border-radius;
+  }
+}
+
+.button-group-item {
+  @extend .button-secondary;
+  @extend .button-group-item-base;
+}
+
+.button-group-item-selected {
+  @extend .button-primary;
+  @extend .button-group-item-base;
+
+  // Keep the selected item's border above its neighbours.
+  z-index: 1;
+}

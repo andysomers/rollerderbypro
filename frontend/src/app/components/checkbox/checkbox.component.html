@@ -1,0 +1,9 @@
+<div class="checkbox" [class.checkbox-disabled]="disabled" (click)="toggle()">
+  <div class="checkbox-icon" [class.checkbox-icon-disabled]="disabled">
+    <app-icon [name]="'checkbox' + (checked ? '_checked' : '')"></app-icon>
+  </div>
+  <div class="checkbox-text" *ngIf="text">
+    {{ text }}
+    <span class="checkbox-text-faded" *ngIf="!!textFaded">({{ textFaded }})</span>
+  </div>
+</div>

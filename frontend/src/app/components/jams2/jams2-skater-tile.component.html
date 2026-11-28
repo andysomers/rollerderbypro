@@ -1,0 +1,41 @@
+<div class="skater-tile"
+     [class.skater-tile-sm]="size === 'sm'"
+     [class.skater-tile-disabled]="!editable"
+     [style.border-color]="accentColor">
+
+  <button class="skater-tile-body" [disabled]="!editable" (click)="openSelect()">
+    @if (icon) {
+      <app-icon class="skater-tile-badge"
+                [class.skater-tile-badge-right]="iconSide === 'right'"
+                [name]="icon"></app-icon>
+    }
+    @if (skater) {
+      <div class="skater-tile-number">{{ skater.derbyNumber }}</div>
+      <div class="skater-tile-name">{{ skater.derbyName }}</div>
+    } @else {
+      <div class="skater-tile-placeholder">{{ placeholder }}</div>
+    }
+  </button>
+
+  @if (showPenalties) {
+    <div class="skater-tile-footer" [style.border-top-color]="accentColor">
+      <button class="skater-tile-penalty-button" [disabled]="!editable" (click)="penaltyChange.emit(-1)">
+        <app-icon name="remove"></app-icon>
+      </button>
+      <div class="skater-tile-penalty">
+        <div class="skater-tile-penalty-count">{{ penalties }}</div>
+        <app-icon class="skater-tile-penalty-icon" name="whistle"></app-icon>
+      </div>
+      <button class="skater-tile-penalty-button" [disabled]="!editable" (click)="penaltyChange.emit(1)">
+        <app-icon name="add"></app-icon>
+      </button>
+    </div>
+  }
+
+  <app-select #select [hiddenTrigger]="true" [title]="title"
+              [selection]="skater"
+              [values]="values"
+              [moreValues]="moreValues"
+              [renderer]="RendererTools.skaterRenderer()"
+              (selectEvent)="selectEvent.emit($event)"></app-select>
+</div>

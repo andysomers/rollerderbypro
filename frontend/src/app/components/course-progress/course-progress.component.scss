@@ -1,0 +1,67 @@
+@use "sass:color";
+@use "colors";
+@use "variables";
+
+$size: 36px;
+$thickness: 4px;
+$progress: 0.5; // fallback, gets overridden inline
+$background-color: color-mix(in srgb, #{variables.$button-secondary-border-color} 50%, black);
+$circle-background-color: color-mix(in srgb, #{variables.$title-color} 20%, transparent);
+$progress-color: color-mix(in srgb, #{variables.$title-color} 100%, black);
+
+.progress-container {
+  height: variables.$list-item-min-height;
+  width: variables.$list-item-min-height;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.progress-circle {
+  --size: #{$size};
+
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background:
+    conic-gradient(
+        $circle-background-color calc(1turn),
+        transparent 0
+    );
+}
+
+.progress-ring {
+  --size: #{$size};
+  --thickness: #{$thickness};
+  --progress: #{$progress};
+
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background:
+    conic-gradient(
+        $progress-color calc(var(--progress) * 1turn),
+        transparent 0
+    );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    width: calc(var(--size) - 2 * var(--thickness));
+    height: calc(var(--size) - 2 * var(--thickness));
+    background: $background-color; // Todo: this cannot be transparent
+    border-radius: 50%;
+    z-index: 1;
+  }
+
+  .progress-content {
+    position: relative;
+    z-index: 2;
+    font-weight: bold;
+    font-size: 1.2rem;
+  }
+}

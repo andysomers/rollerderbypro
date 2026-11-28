@@ -1,0 +1,38 @@
+@use "variables";
+
+.progress-container {
+  display: flex;
+  flex-direction: row;
+}
+
+.progress-base {
+  width: 50px;
+  height: variables.$button-height;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid variables.$button-primary-border-color;
+}
+
+.progress-left {
+  @extend .progress-base;
+
+  border-top-left-radius: variables.$button-border-radius;
+  border-bottom-left-radius: variables.$button-border-radius;
+  border-right: none;
+}
+
+.progress-middle {
+  @extend .progress-base;
+
+  background-color: color-mix(in srgb, #{variables.$button-primary-background-color} 50%, transparent);
+  border-left: none;
+}
+
+.progress-right {
+  @extend .progress-base;
+
+  background-color: variables.$button-primary-background-color;
+  border-top-right-radius: variables.$button-border-radius;
+  border-bottom-right-radius: variables.$button-border-radius;
+}

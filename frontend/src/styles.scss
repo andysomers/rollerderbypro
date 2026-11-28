@@ -1,0 +1,69 @@
+@use "theme";
+
+//
+// Fonts
+//
+
+@font-face {
+  font-family: 'logofont';
+  src: url('/assets/fonts/teko.ttf');
+}
+
+//
+// Global changes
+//
+
+html, body {
+  background-color: theme.$page-background-color;
+  padding: 0;
+  margin: 0;
+  font-family: 'Roboto', sans-serif;
+  font-size: theme.$page-font-size;
+}
+
+textarea {
+  font-family: 'Roboto', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+img, svg {
+  user-select: none;
+  pointer-events: none;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+}
+
+//
+// Scrollbars: thin and subtle for dark mode (Firefox + WebKit/Blink).
+//
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--secondary-1000, #{theme.$secondary-1000}) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--secondary-1000, #{theme.$secondary-1000});
+  border-radius: 8px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--secondary-900, #{theme.$secondary-900});
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}

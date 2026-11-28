@@ -1,0 +1,28 @@
+export interface Jam {
+  id?: number;
+  gameId: number;
+  period: number;
+  jamNumber: number;
+
+  lead?: number;
+  team1JammerId?: any;
+  team1PivotId?: number;
+  team1Blocker1Id?: number;
+  team1Blocker2Id?: number;
+  team1Blocker3Id?: number;
+  team1LineId?: number;
+  team1StarPass?: boolean;
+  team1Score?: number;
+  team2JammerId?: number;
+  team2PivotId?: number;
+  team2Blocker1Id?: number;
+  team2Blocker2Id?: number;
+  team2Blocker3Id?: number;
+  team2LineId?: number;
+  team2StarPass?: boolean;
+  team2Score?: number;
+  extraData?: string;
+
+  createdOn?: Date;
+  updatedOn?: Date;
+}

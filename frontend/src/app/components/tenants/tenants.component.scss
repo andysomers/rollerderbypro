@@ -1,0 +1,7 @@
+@use "list";
+
+.list-items-tenants {
+  @extend .list-item-secondary;
+
+  grid-template-columns: 40% 60%;
+}

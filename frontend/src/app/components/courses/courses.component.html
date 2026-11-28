@@ -1,0 +1,38 @@
+<div class="page">
+  <div class="card" *ngIf="!(state$ | async)!.data.loading">
+    <div class="list">
+      <ng-container *ngFor="let info of (state$ | async)!.data.filteredCourseInfos">
+        <ng-container *ngIf="!!info.group">
+          <div class="list-group">
+            {{ Objects.stripSortPrefix(info.group) }}
+          </div>
+        </ng-container>
+
+        <div class="list-item-secondary"
+             (click)="goToCourse(info.course)">
+          <div class="list-text-secondary">
+            <div>{{ Objects.stripSortPrefix(info.course.displayName) }}</div>
+            <div>{{ info.course.description }}</div>
+          </div>
+          <app-course-progress [progress]="info.progress" />
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="(state$ | async)! as state">
+        <div class="list-item-secondary" *ngIf="state.inactiveCourses.length > 0 && !state.data.showInactiveCourses"
+             (click)="withShowInactiveCourses(true)">
+          <div class="list-text-more">
+            Show {{ state.inactiveCourses.length }} inactive course(s) ...
+          </div>
+        </div>
+      </ng-container>
+
+      <div class="list-item-secondary" *ngIf="(state$ | async)!.data.filteredCourseInfos.length === 0">
+        <div class="list-text-message">
+          No courses found
+        </div>
+      </div>
+    </div>
+  </div>
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+</div>

@@ -1,3 +1,4 @@
+from django.db import transaction
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -26,12 +27,34 @@ def has_scope(user, scope):
     return scope in get_scopes_for_user(user)
 
 
+def clean_derby_numbers(user, derby_numbers):
+    """Validate derby numbers by tenant id. Returns (derby numbers, error message)."""
+    if not isinstance(derby_numbers, dict):
+        return {}, 'Derby numbers must be given by tenant id'
+
+    # JSON object keys are always strings
+    tenant_ids = {str(tenant_id) for tenant_id in user.tenants.values_list('id', flat=True)}
+    max_length = UserTenant._meta.get_field('derby_number').max_length
+    cleaned = {}
+    for tenant_id, derby_number in derby_numbers.items():
+        if tenant_id not in tenant_ids:
+            return {}, 'Derby numbers can only be set for your own tenants'
+        if not isinstance(derby_number, str):
+            return {}, 'Derby number must be text'
+        derby_number = derby_number.strip()
+        if len(derby_number) > max_length:
+            return {}, f'Derby number should be at most {max_length} characters'
+        cleaned[int(tenant_id)] = derby_number
+    return cleaned, None
+
+
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def current_user(request):
     """
     GET: Return the current authenticated user's details.
-    POST: Update the current user's profile (display name, pronouns, current tenant).
+    POST: Update the current user's profile (display name, pronouns, current tenant,
+    derby numbers by tenant id).
     The username belongs to Keycloak and is not editable here.
     """
     user = request.user
@@ -74,10 +97,21 @@ def current_user(request):
                     else:
                         user.current_tenant_id = current_tenant_id
 
+        derby_numbers = data.get('derbyNumbers')
+        if derby_numbers is None:
+            derby_numbers = {}
+        else:
+            derby_numbers, derby_numbers_error = clean_derby_numbers(user, derby_numbers)
+            if derby_numbers_error:
+                errors['derbyNumbers'] = derby_numbers_error
+
         if errors:
             return Response(errors, status=status.HTTP_400_BAD_REQUEST)
 
-        user.save()
+        with transaction.atomic():
+            user.save()
+            for tenant_id, derby_number in derby_numbers.items():
+                user.user_tenants.filter(tenant_id=tenant_id).update(derby_number=derby_number)
         serializer = CurrentUserSerializer(user)
         return Response(serializer.data)
 

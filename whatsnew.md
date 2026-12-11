@@ -8,3 +8,9 @@
 - Color names must be unique.
 - Administrators can add, change and delete colors under **Administration > Colors**. Games keep the colors they already have.
 - Black, charcoal and other dark colors are lightened where they are drawn, so everything stays readable. Two teams in (nearly) the same color are drawn in different shades.
+
+## 2026-12-11: Derby number per league
+
+- You can now set your derby number in your profile, separately for each league you belong to.
+- "Update for all tenants" is checked by default, so one change sets the same number everywhere. If your numbers already differ between leagues, it starts unchecked.
+- The dashboard shows your derby number for the league you are in.

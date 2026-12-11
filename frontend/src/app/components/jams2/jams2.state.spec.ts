@@ -1,16 +1,21 @@
-import {Jams2State} from './jams2.state';
-import {Team} from '../../models/team';
-import {Skater} from '../../models/skater';
-import {TeamLine} from '../../models/team-line';
-import {Jam} from '../../models/jam';
-import {Action} from '../../models/action';
-import {Game} from '../../models/game';
+import { Jams2State } from './jams2.state';
+import { Team } from '../../models/team';
+import { Skater } from '../../models/skater';
+import { TeamLine } from '../../models/team-line';
+import { Jam } from '../../models/jam';
+import { Action } from '../../models/action';
+import { Game } from '../../models/game';
 
 function team(id: number, displayName: string): Team {
-  return {id, leagueId: 1, displayName};
+  return { id, leagueId: 1, displayName };
 }
 
-function skater(id: number, teamId: number, derbyName: string, opts: Partial<Skater> = {}): Skater {
+function skater(
+  id: number,
+  teamId: number,
+  derbyName: string,
+  opts: Partial<Skater> = {},
+): Skater {
   return {
     id,
     teamId,
@@ -25,7 +30,7 @@ function skater(id: number, teamId: number, derbyName: string, opts: Partial<Ska
 }
 
 function line(id: number, teamId: number, displayName: string): TeamLine {
-  return {id, teamId, displayName, isActive: true};
+  return { id, teamId, displayName, isActive: true };
 }
 
 function game(overrides: Partial<Game> = {}): Game {
@@ -82,15 +87,17 @@ function jam(jamNumber: number, opts: JamOpts = {}): Jam {
   };
 }
 
-function buildState(opts: {
-  game?: Game;
-  skaters1?: Skater[];
-  skaters2?: Skater[];
-  lines1?: TeamLine[];
-  lines2?: TeamLine[];
-  jams?: Jam[];
-  actions?: Action[];
-} = {}): Jams2State {
+function buildState(
+  opts: {
+    game?: Game;
+    skaters1?: Skater[];
+    skaters2?: Skater[];
+    lines1?: TeamLine[];
+    lines2?: TeamLine[];
+    jams?: Jam[];
+    actions?: Action[];
+  } = {},
+): Jams2State {
   return Jams2State.create().refresh(
     team(1, 'Team Alpha'),
     team(2, 'Team Bravo'),
@@ -105,50 +112,62 @@ function buildState(opts: {
 }
 
 describe('Jams2State', () => {
-
   it('sorts jams, builds period rail items, and selects the latest jam by default', () => {
     const state = buildState({
-      skaters1: [skater(10, 1, 'Alpha', {derbyNumber: '010'})],
-      skaters2: [skater(20, 2, 'Beta', {derbyNumber: '020'})],
+      skaters1: [skater(10, 1, 'Alpha', { derbyNumber: '010' })],
+      skaters2: [skater(20, 2, 'Beta', { derbyNumber: '020' })],
       jams: [
-        jam(2, {period: 1, team1Score: 3, team2Score: 1}),
-        jam(1, {period: 2, team1JammerId: 10, team2JammerId: 20, team1Score: 5, team2Score: 4, lead: 2}),
-        jam(1, {period: 1, team1Score: 1, team2Score: 0}),
+        jam(2, { period: 1, team1Score: 3, team2Score: 1 }),
+        jam(1, {
+          period: 2,
+          team1JammerId: 10,
+          team2JammerId: 20,
+          team1Score: 5,
+          team2Score: 4,
+          lead: 2,
+        }),
+        jam(1, { period: 1, team1Score: 1, team2Score: 0 }),
       ],
     });
 
-    expect(state.data.jams.map(j => `${j.period}.${j.jamNumber}`)).toEqual(['1.1', '1.2', '2.1']);
+    expect(state.data.jams.map((j) => `${j.period}.${j.jamNumber}`)).toEqual([
+      '1.1',
+      '1.2',
+      '2.1',
+    ]);
     expect(state.railPeriod).toBe(2);
     expect(state.data.selectedPeriod).toBe(2);
     expect(state.data.selectedJamNumber).toBe(1);
     expect(state.railItems.length).toBe(1);
-    expect(state.railItems[0]).toEqual(jasmine.objectContaining({
-      period: 2,
-      jamNumber: 1,
-      team1JammerNumber: '010',
-      team2JammerNumber: '020',
-      team1Lead: false,
-      team2Lead: true,
-      selected: true,
-    }));
+    expect(state.railItems[0]).toEqual(
+      expect.objectContaining({
+        period: 2,
+        jamNumber: 1,
+        team1JammerNumber: '010',
+        team2JammerNumber: '020',
+        team1Lead: false,
+        team2Lead: true,
+        selected: true,
+      }),
+    );
   });
 
   it('derives selected editor details, penalties, blockers, lines and laps', () => {
     const extraData = JSON.stringify({
-      penalties: [{skaterId: 10}, {skaterId: 10}, {skaterId: 21}],
+      penalties: [{ skaterId: 10 }, { skaterId: 10 }, { skaterId: 21 }],
       laps: [
-        {skaterId: 10, segment: 1, lane: 1},
-        {skaterId: 20, segment: 2, lane: 1},
-        {skaterId: 999, segment: 3, lane: 1},
+        { skaterId: 10, segment: 1, lane: 1 },
+        { skaterId: 20, segment: 2, lane: 1 },
+        { skaterId: 999, segment: 3, lane: 1 },
       ],
     });
     const state = buildState({
       skaters1: [
-        skater(10, 1, 'Alpha', {isJammer: true}),
-        skater(11, 1, 'Pivot One', {isPivot: true}),
+        skater(10, 1, 'Alpha', { isJammer: true }),
+        skater(11, 1, 'Pivot One', { isPivot: true }),
       ],
       skaters2: [
-        skater(20, 2, 'Beta', {isJammer: true}),
+        skater(20, 2, 'Beta', { isJammer: true }),
         skater(21, 2, 'Blocker Two'),
       ],
       lines1: [line(100, 1, 'Line A')],
@@ -177,18 +196,22 @@ describe('Jams2State', () => {
     expect(editor.team1Line?.displayName).toBe('Line A');
     expect(editor.team2Line?.displayName).toBe('Line B');
     expect(editor.team1Pivot?.id).toBe(11);
-    expect(editor.blockers.find(b => b.area === 'b1p')?.skater?.id).toBe(11);
-    expect(editor.blockers.find(b => b.area === 'b21')?.penalties).toBe(1);
-    expect(state.selectedLaps(0).map(l => l.skaterId)).toEqual([10]);
-    expect(state.selectedLaps(1).map(l => l.skaterId)).toEqual([20]);
+    expect(editor.blockers.find((b) => b.area === 'b1p')?.skater?.id).toBe(11);
+    expect(editor.blockers.find((b) => b.area === 'b21')?.penalties).toBe(1);
+    expect(state.selectedLaps(0).map((l) => l.skaterId)).toEqual([10]);
+    expect(state.selectedLaps(1).map((l) => l.skaterId)).toEqual([20]);
   });
 
   it('keeps an existing selection across refreshes and falls back after deleting it', () => {
     const selected = buildState({
-      jams: [jam(1, {period: 1}), jam(2, {period: 1}), jam(1, {period: 2})],
+      jams: [
+        jam(1, { period: 1 }),
+        jam(2, { period: 1 }),
+        jam(1, { period: 2 }),
+      ],
     }).withSelection(1, 2);
 
-    const refreshed = selected.refreshJam(jam(1, {period: 2, team1Score: 9}));
+    const refreshed = selected.refreshJam(jam(1, { period: 2, team1Score: 9 }));
     expect(refreshed.data.selectedPeriod).toBe(1);
     expect(refreshed.data.selectedJamNumber).toBe(2);
     expect(refreshed.selectedItem?.jamNumber).toBe(2);
@@ -196,22 +219,32 @@ describe('Jams2State', () => {
     const deleted = refreshed.deleteJam(1, 2);
     expect(deleted.data.selectedPeriod).toBe(2);
     expect(deleted.data.selectedJamNumber).toBe(1);
-    expect(deleted.selectedItem).toEqual(jasmine.objectContaining({period: 2, jamNumber: 1}));
+    expect(deleted.selectedItem).toEqual(
+      expect.objectContaining({ period: 2, jamNumber: 1 }),
+    );
   });
 
   it('adds new jams to the rail and calculates the next jam number for the visible period', () => {
     const state = buildState({
-      jams: [jam(1, {period: 1}), jam(1, {period: 2})],
-    }).withRailPeriod(1).refreshJam(jam(2, {period: 1, team1Score: 4}));
+      jams: [jam(1, { period: 1 }), jam(1, { period: 2 })],
+    })
+      .withRailPeriod(1)
+      .refreshJam(jam(2, { period: 1, team1Score: 4 }));
 
     expect(state.railPeriod).toBe(1);
-    expect(state.railItems.map(item => item.jamNumber)).toEqual([1, 2]);
+    expect(state.railItems.map((item) => item.jamNumber)).toEqual([1, 2]);
     expect(state.nextJamNumber(1)).toBe(3);
   });
 
   it('disables jam editing without edit action or after the game is finished', () => {
-    expect(buildState({actions: []}).canEditJams).toBeFalse();
-    expect(buildState({game: game({isFinished: true}), actions: [Action.EDIT]}).canEditJams).toBeFalse();
-    expect(buildState({game: game({isFinished: false}), actions: [Action.EDIT]}).canEditJams).toBeTrue();
+    expect(buildState({ actions: [] }).canEditJams).toBe(false);
+    expect(
+      buildState({ game: game({ isFinished: true }), actions: [Action.EDIT] })
+        .canEditJams,
+    ).toBe(false);
+    expect(
+      buildState({ game: game({ isFinished: false }), actions: [Action.EDIT] })
+        .canEditJams,
+    ).toBe(true);
   });
 });

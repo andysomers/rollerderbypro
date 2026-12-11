@@ -1,20 +1,21 @@
-import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {CommonModule} from '@angular/common';
-import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {of, throwError} from 'rxjs';
-import {ColorSelectComponent} from './color-select.component';
-import {ColorDialogComponent} from '../color-dialog/color-dialog.component';
-import {SelectComponent} from '../select/select.component';
-import {ColorService} from '../../services/color.service';
-import {NotificationService} from '../../services/notification.service';
+import type { Mock } from 'vitest';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { CommonModule } from '@angular/common';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { of, throwError } from 'rxjs';
+import { ColorSelectComponent } from './color-select.component';
+import { ColorDialogComponent } from '../color-dialog/color-dialog.component';
+import { SelectComponent } from '../select/select.component';
+import { ColorService } from '../../services/color.service';
+import { NotificationService } from '../../services/notification.service';
 
-const PINK = {id: 1, code: 'pink', name: 'Pink', hex: '#ff77cc'};
-const TEAL = {id: 2, code: 'custom-1', name: 'Teal', hex: '#008080'};
+const PINK = { id: 1, code: 'pink', name: 'Pink', hex: '#ff77cc' };
+const TEAL = { id: 2, code: 'custom-1', name: 'Teal', hex: '#008080' };
 
 describe('ColorSelectComponent', () => {
   let fixture: ComponentFixture<ColorSelectComponent>;
   let colorService: any, notificationService: any;
-  let selected: jasmine.Spy;
+  let selected: Mock;
 
   function element(selector: string): any {
     fixture.detectChanges();
@@ -23,12 +24,18 @@ describe('ColorSelectComponent', () => {
 
   function options(): HTMLElement[] {
     fixture.detectChanges();
-    return Array.from(fixture.nativeElement.querySelectorAll('.list-text-secondary, .list-text-primary'));
+    return Array.from(
+      fixture.nativeElement.querySelectorAll(
+        '.list-text-secondary, .list-text-primary',
+      ),
+    );
   }
 
   function openForm(): void {
     element('.select').click();
-    options().find(option => option.textContent!.trim() === 'Add new color...')!.click();
+    options()
+      .find((option) => option.textContent!.trim() === 'Add new color...')!
+      .click();
     fixture.detectChanges();
   }
 
@@ -40,46 +47,63 @@ describe('ColorSelectComponent', () => {
   }
 
   beforeEach(() => {
-    colorService = jasmine.createSpyObj('ColorService', ['create']);
-    colorService.create.and.returnValue(of(TEAL));
-    notificationService = jasmine.createSpyObj('NotificationService', ['show']);
+    colorService = {
+      create: vi.fn().mockName('ColorService.create'),
+    };
+    colorService.create.mockReturnValue(of(TEAL));
+    notificationService = {
+      show: vi.fn().mockName('NotificationService.show'),
+    };
     TestBed.configureTestingModule({
       imports: [CommonModule],
-      declarations: [ColorSelectComponent, ColorDialogComponent, SelectComponent],
+      declarations: [
+        ColorSelectComponent,
+        ColorDialogComponent,
+        SelectComponent,
+      ],
       providers: [
-        {provide: ColorService, useValue: colorService},
-        {provide: NotificationService, useValue: notificationService},
+        { provide: ColorService, useValue: colorService },
+        { provide: NotificationService, useValue: notificationService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     });
     fixture = TestBed.createComponent(ColorSelectComponent);
     fixture.componentRef.setInput('colors', [PINK]);
-    selected = jasmine.createSpy('selected');
+    selected = vi.fn().mockName('selected');
     fixture.componentInstance.selectEvent.subscribe(selected);
   });
 
   it('offers the colors, ending with the option to add one', () => {
     element('.select').click();
-    const texts = options().map(option => option.textContent!.trim());
+    const texts = options().map((option) => option.textContent!.trim());
     expect(texts).toEqual(['Pink', 'Add new color...']);
   });
 
   it('still selects an existing color', () => {
     element('.select').click();
-    options().find(option => option.textContent!.trim() === 'Pink')!.click();
-    expect(selected).toHaveBeenCalledOnceWith(PINK);
+    options()
+      .find((option) => option.textContent!.trim() === 'Pink')!
+      .click();
+    expect(selected).toHaveBeenCalledTimes(1);
+    expect(selected).toHaveBeenCalledWith(PINK);
     expect(colorService.create).not.toHaveBeenCalled();
   });
 
   it('adds a color and selects it', () => {
     openForm();
-    expect(element('button[type=submit]').disabled).toBeTrue();
+    expect(element('button[type=submit]').disabled).toBe(true);
     fill('input[type=text]', ' Teal ');
     fill('input[type=color]', '#008080');
     element('button[type=submit]').click();
 
-    expect(colorService.create).toHaveBeenCalledOnceWith({name: 'Teal', hex: '#008080'});
-    expect(selected).toHaveBeenCalledOnceWith(TEAL);
+    expect(colorService.create).toHaveBeenCalledTimes(1);
+
+    expect(colorService.create).toHaveBeenCalledWith({
+      name: 'Teal',
+      hex: '#008080',
+    });
+    expect(selected).toHaveBeenCalledTimes(1);
+    expect(selected).toHaveBeenCalledWith(TEAL);
     expect(element('form')).toBeNull();
   });
 
@@ -92,7 +116,7 @@ describe('ColorSelectComponent', () => {
   });
 
   it('keeps the form open when adding fails', () => {
-    colorService.create.and.returnValue(throwError(() => new Error()));
+    colorService.create.mockReturnValue(throwError(() => new Error()));
     openForm();
     fill('input[type=text]', 'Teal');
     element('button[type=submit]').click();

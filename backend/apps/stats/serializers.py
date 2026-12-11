@@ -7,7 +7,7 @@ from rest_framework import serializers
 
 from apps.users.models import Tenant
 
-from .models import League, Team, Skater, Game, TeamLine, Jam
+from .models import League, Team, Skater, TeamColor, Game, TeamLine, Jam
 
 
 class LeagueSerializer(serializers.ModelSerializer):
@@ -57,6 +57,14 @@ class SkaterSerializer(serializers.ModelSerializer):
             'id', 'teamId', 'derbyName', 'derbyNumber',
             'isActive', 'isJammer', 'isCaptain', 'isPivot'
         ]
+
+
+class TeamColorSerializer(serializers.ModelSerializer):
+    """Serializer for TeamColor model."""
+
+    class Meta:
+        model = TeamColor
+        fields = ['code', 'name', 'hex']
 
 
 class GameSerializer(serializers.ModelSerializer):

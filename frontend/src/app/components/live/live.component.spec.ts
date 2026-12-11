@@ -4,6 +4,7 @@ import {LiveComponent} from './live.component';
 import {TeamService} from '../../services/team.service';
 import {SkaterService} from '../../services/skater.service';
 import {GameService} from '../../services/game.service';
+import {ColorService} from '../../services/color.service';
 import {JamService} from '../../services/jam.service';
 import {TeamLineService} from '../../services/team-line.service';
 import {PageService} from '../../services/page.service';
@@ -47,6 +48,7 @@ describe('LiveComponent polling', () => {
         {provide: SkaterService, useValue: skaterService},
         {provide: TeamLineService, useValue: teamLineService},
         {provide: GameService, useValue: gameService},
+        {provide: ColorService, useValue: {loadWith: (source: unknown) => source}},
         {provide: JamService, useValue: jamService},
         {provide: PageService, useValue: pageService},
         {provide: ActivatedRoute, useValue: {}},

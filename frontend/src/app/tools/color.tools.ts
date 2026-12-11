@@ -15,13 +15,33 @@ export class ColorTools {
     {code: 'yellow', name: 'Yellow', hex: '#eeee00'},
   ].sort((a, b) => a.name.localeCompare(b.name));
 
+  // Built-in colors plus the ones users added. Only replaced when those change, never modified.
+  private static colors: Color[] = ColorTools.COLORS;
+
   public static getColors(): Color[] {
+    return ColorTools.colors;
+  }
+
+  public static getBuiltInColors(): Color[] {
     return ColorTools.COLORS;
+  }
+
+  public static find(code: string | undefined): Color | undefined {
+    return ColorTools.colors.find(color => color.code === code);
+  }
+
+  public static setCustomColors(customColors: Color[]): void {
+    ColorTools.colors = [...ColorTools.COLORS, ...customColors].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  public static addCustomColor(color: Color): void {
+    const customColors = ColorTools.colors.filter(candidate => !ColorTools.COLORS.includes(candidate));
+    ColorTools.setCustomColors([...customColors, color]);
   }
 
   public static toHex(color: string | undefined, blackToWhite: boolean = false): string {
     color = blackToWhite && color === 'black' ? 'white' : color;
-    const hex = ColorTools.COLORS.find(candidate => candidate.code === color)?.hex;
+    const hex = ColorTools.find(color)?.hex;
     return !hex ? ColorTools.toHex('white') : hex;
   }
 

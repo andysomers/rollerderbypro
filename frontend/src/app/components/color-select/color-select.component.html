@@ -1,0 +1,42 @@
+<app-select title="Select Color"
+            addText="Add new color..."
+            [disabled]="disabled"
+            [selection]="selection"
+            [renderer]="renderer"
+            [values]="colors"
+            (selectEvent)="selectEvent.emit($event)"
+            (addEvent)="showDialog()"></app-select>
+
+<div class="dialog-glass-pane" #glassPane *ngIf="dialogVisible">
+  <form class="dialog" (submit)="$event.preventDefault(); save()">
+    <div class="dialog-header">
+      New Color
+      <div class="dialog-close">
+        <button type="button" class="button-icon-secondary" (click)="closeDialog()">
+          <app-icon name="close"></app-icon>
+        </button>
+      </div>
+    </div>
+    <div class="dialog-content">
+      <div class="color-fields">
+        <div class="field">
+          <label class="field-label">Color</label>
+          <input type="color" class="color-input" aria-label="Color"
+                 [value]="hex"
+                 (input)="withHex($event)"/>
+        </div>
+        <div class="field color-name">
+          <label class="field-label">Name</label>
+          <input type="text" class="field-text" aria-label="Name" maxlength="50" #nameInput
+                 [value]="name"
+                 (input)="withName($event)"/>
+        </div>
+      </div>
+      <div class="field-error color-error" *ngIf="error">{{ error }}</div>
+    </div>
+    <div class="dialog-actions">
+      <button type="submit" class="button-primary" [disabled]="!name.trim() || saving">Add</button>
+      <button type="button" class="button-secondary" (click)="closeDialog()">Cancel</button>
+    </div>
+  </form>
+</div>

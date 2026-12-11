@@ -16,7 +16,6 @@ export interface GameData {
   skaters: Skater[];
   jams: Jam[];
   actions: Action[];
-  colors: Color[];
   startDate?: Date;
   startDateError: string;
   location: string;
@@ -57,7 +56,6 @@ export class GameState {
       skaters: [],
       jams: [],
       actions: [],
-      colors: ColorTools.getColors(),
       startDate: undefined,
       startDateError: '',
       location: '',
@@ -88,8 +86,8 @@ export class GameState {
     const team2 = teams.find(team => team.id === game?.teamId2);
     const league1 = !team1 ? undefined : leagues.find(league => league.id === team1.leagueId);
     const league2 = !team2 ? undefined : leagues.find(league => league.id === team2.leagueId);
-    const color1 = !game?.teamColor1 ? undefined : this.data.colors.find(color => color.code === game.teamColor1);
-    const color2 = !game?.teamColor2 ? undefined : this.data.colors.find(color => color.code === game.teamColor2);
+    const color1 = ColorTools.find(game?.teamColor1);
+    const color2 = ColorTools.find(game?.teamColor2);
     const hasDefaultTenant = this.data.defaultTenantId !== null && this.data.defaultTenantId !== undefined;
     const defaultTenantIds = !game && hasDefaultTenant
       ? [this.data.defaultTenantId!]

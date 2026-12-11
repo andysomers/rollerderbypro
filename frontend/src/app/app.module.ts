@@ -29,6 +29,7 @@ import {TrackComponent} from "./components/track/track.component";
 import {AccessDeniedComponent} from "./components/access-denied/access-denied.component";
 import {TeamLineComponent} from "./components/team-line/team-line.component";
 import {UserComponent} from "./components/user/user.component";
+import {ColorSelectComponent} from "./components/color-select/color-select.component";
 import {SelectComponent} from "./components/select/select.component";
 import {DialogComponent} from "./components/dialog/dialog.component";
 import {SearchComponent} from "./components/search/search.component";
@@ -65,6 +66,7 @@ import {MarkdownPipe} from "./pipes/markdown.pipe";
     AutoResizeDirective,
     ChartComponent,
     CheckboxComponent,
+    ColorSelectComponent,
     CourseComponent,
     CourseParticipantComponent,
     CourseParticipantsComponent,

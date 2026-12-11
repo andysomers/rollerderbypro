@@ -1,6 +1,7 @@
 import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {GameState} from "./game.state";
 import {GameService} from "../../services/game.service";
+import {ColorService} from "../../services/color.service";
 import {ActivatedRoute, Router} from "@angular/router";
 import {StateSubject} from "../../tools/state.subject";
 import {forkJoin, of} from "rxjs";
@@ -43,6 +44,7 @@ export class GameComponent implements OnInit {
               private teamService: TeamService,
               private skaterService: SkaterService,
               private gameService: GameService,
+              private colorService: ColorService,
               private jamService: JamService,
               private tenantService: TenantService,
               private sessionService: SessionService,
@@ -99,7 +101,7 @@ export class GameComponent implements OnInit {
       this.leagueService.getLeagues(),
       this.teamService.getTeams(),
       this.skaterService.getSkaters(),
-      gameId ? this.gameService.oneById(gameId) : of(undefined),
+      this.colorService.loadWith(gameId ? this.gameService.oneById(gameId) : of(undefined)),
       gameId ? this.jamService.getJamByGameId(gameId) : of([]),
       this.gameService.getActions(gameId),
     ]).subscribe({

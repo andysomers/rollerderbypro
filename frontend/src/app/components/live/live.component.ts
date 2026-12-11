@@ -4,6 +4,7 @@ import {LiveMode, LiveState, VersusMode} from "./live.state";
 import {TeamService} from "../../services/team.service";
 import {SkaterService} from "../../services/skater.service";
 import {GameService} from "../../services/game.service";
+import {ColorService} from "../../services/color.service";
 import {JamService} from "../../services/jam.service";
 import {forkJoin, Observable} from "rxjs";
 import {TeamLineService} from "../../services/team-line.service";
@@ -55,6 +56,7 @@ export class LiveComponent implements OnInit, OnDestroy {
               private teamLineService: TeamLineService,
               private skaterService: SkaterService,
               private gameService: GameService,
+              private colorService: ColorService,
               private jamService: JamService,
               private pageService: PageService,
               private route: ActivatedRoute,
@@ -131,9 +133,9 @@ export class LiveComponent implements OnInit, OnDestroy {
 
     const gameId = this.state$.getValue().data.gameId;
     if (Objects.isNull(gameId)) {
-      this.gameService.oneByLiveIsTrue().subscribe(gameObserver);
+      this.colorService.loadWith(this.gameService.oneByLiveIsTrue()).subscribe(gameObserver);
     } else {
-      this.gameService.oneById(gameId!).subscribe(gameObserver);
+      this.colorService.loadWith(this.gameService.oneById(gameId!)).subscribe(gameObserver);
     }
   }
 

@@ -8,7 +8,7 @@ from rest_framework.test import APITestCase
 
 from apps.users.models import Tenant, User
 
-from .models import Game, Jam, League, Skater, Team, TeamLine
+from .models import Game, Jam, League, Skater, Team, TeamColor, TeamLine
 
 
 class LeagueModelTest(TestCase):
@@ -123,6 +123,57 @@ class StatsCatalogueTenantTest(StatsAPITestCase):
         self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(wrong_side.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(ok.status_code, status.HTTP_201_CREATED)
+
+
+class TeamColorAPITest(StatsAPITestCase):
+    url = '/api/stats/colors/'
+
+    def add(self, name='Teal', hex='#008080'):
+        return self.client.post(self.url, {'name': name, 'hex': hex}, format='json')
+
+    def test_added_color_is_listed_in_its_own_tenant_only(self):
+        response = self.add()
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        color = TeamColor.objects.get()
+        expected = {'code': f'custom-{color.id}', 'name': 'Teal', 'hex': '#008080'}
+        self.assertEqual(response.data, expected)
+        self.assertEqual(color.tenant, self.tenant_home)
+        self.assertEqual(self.client.get(self.url).data, [expected])
+
+        self.user.current_tenant = self.tenant_away
+        self.user.save(update_fields=['current_tenant'])
+        self.assertEqual(self.client.get(self.url).data, [])
+
+    def test_color_of_a_shared_game_is_listed_in_the_other_tenant(self):
+        color = TeamColor.objects.create(tenant=self.tenant_away, name='Teal', hex='#008080')
+        game = Game.objects.create(start_date='2024-01-01T10:00:00Z', team_color_1='custom-x', team_color_2=color.code)
+        game.tenants.add(self.tenant_away)
+        self.assertEqual(self.client.get(self.url).data, [])
+        game.tenants.add(self.tenant_home)
+        self.assertEqual([c['code'] for c in self.client.get(self.url).data], [color.code])
+
+    def test_invalid_colors_are_refused(self):
+        self.add()
+        for name, hex in (('teal', '#008081'), ('', '#008080'), ('x' * 51, '#008080'),
+                          ('Lime', 'lime'), ('Lime', '#0f0'), ('Lime', '#00ff0g')):
+            with self.subTest(name=name, hex=hex):
+                self.assertEqual(self.add(name, hex).status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(TeamColor.objects.count(), 1)
+
+    def test_same_name_is_allowed_in_another_tenant(self):
+        TeamColor.objects.create(tenant=self.tenant_away, name='Teal', hex='#008080')
+        self.assertEqual(self.add().status_code, status.HTTP_201_CREATED)
+
+    def test_only_game_editors_with_a_tenant_can_add(self):
+        self.set_token_for(self.readonly_user)
+        self.assertEqual(self.add().status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get(self.url).status_code, status.HTTP_200_OK)
+
+        self.set_token_for(self.user)
+        self.user.current_tenant = None
+        self.user.save(update_fields=['current_tenant'])
+        self.assertEqual(self.add().status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.get(self.url).data, [])
 
 
 class GameTenantAPITest(StatsAPITestCase):

@@ -17,6 +17,7 @@ import {JamMerge} from "../../tools/jam-merge";
 import {TeamService} from "../../services/team.service";
 import {SkaterService} from "../../services/skater.service";
 import {GameService} from "../../services/game.service";
+import {ColorService} from "../../services/color.service";
 import {JamService} from "../../services/jam.service";
 import {NotificationService} from "../../services/notification.service";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -92,6 +93,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
               private teamLineService: TeamLineService,
               private skaterService: SkaterService,
               private gameService: GameService,
+              private colorService: ColorService,
               private jamService: JamService,
               private notificationService: NotificationService,
               private dialogService: DialogService,
@@ -291,7 +293,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.gameService.oneById(gameId).subscribe({
+    this.colorService.loadWith(this.gameService.oneById(gameId)).subscribe({
       next: game => {
         this.state$.invoke(state => state.refreshGame(game));
         this.loadStaticThenRefresh(game);

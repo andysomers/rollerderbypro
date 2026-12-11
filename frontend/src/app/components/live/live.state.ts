@@ -143,7 +143,7 @@ export class LiveState {
       lines: [[], []],
       jams: [],
       jamExtraDatas: [],
-      colors: ColorTools.getColors(),
+      colors: ColorTools.getBuiltInColors(),
       backgroundColors: ['white', 'black'],
       periodScores: [[], []],
       totalScores: [0, 0],

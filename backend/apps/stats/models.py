@@ -1,8 +1,9 @@
 """
 Stats models for roller derby statistics tracking.
 
-Includes: League, Team, Skater, Game, Jam, TeamLine
+Includes: League, Team, Skater, TeamColor, Game, Jam, TeamLine
 """
+from django.core.validators import RegexValidator
 from django.db import models
 from apps.users.models import Tenant
 
@@ -77,6 +78,35 @@ class Skater(models.Model):
 
     def __str__(self):
         return f"{self.derby_name} ({self.derby_number})"
+
+
+class TeamColor(models.Model):
+    """A team color that a tenant added to the ones built into the web app.
+
+    Games refer to it by its code, next to the codes of the built-in colors ('black', 'pink'...).
+    """
+    CODE_PREFIX = 'custom-'
+
+    tenant = models.ForeignKey(
+        Tenant,
+        on_delete=models.CASCADE,
+        related_name='team_colors',
+        db_column='tenantId',
+    )
+    name = models.CharField(max_length=50)
+    hex = models.CharField(max_length=7, validators=[RegexValidator(r'^#[0-9a-fA-F]{6}\Z')])
+
+    class Meta:
+        db_table = 'teamColor'
+        unique_together = ['tenant', 'name']
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def code(self):
+        return f'{self.CODE_PREFIX}{self.id}'
 
 
 class Game(models.Model):

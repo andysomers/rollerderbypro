@@ -1,0 +1,24 @@
+@use "variables";
+
+.color-fields {
+  display: flex;
+  gap: 8px;
+}
+
+.color-name {
+  flex: 1;
+}
+
+.color-error {
+  margin-top: 8px;
+}
+
+.color-input {
+  width: 64px;
+  height: variables.$field-height;
+  padding: 2px;
+  background: variables.$field-background-color;
+  border: 1px solid variables.$field-border-color;
+  border-radius: variables.$field-border-radius;
+  cursor: pointer;
+}

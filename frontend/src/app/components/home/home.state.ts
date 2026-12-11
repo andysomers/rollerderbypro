@@ -156,6 +156,12 @@ export class HomeState {
     return 'In progress';
   }
 
+  /** The user's derby number in the current tenant. */
+  public get derbyNumber(): string {
+    const tenantId = this.data.currentTenant?.id;
+    return (tenantId && this.data.session?.derbyNumbers[tenantId]) || '';
+  }
+
   public withLoading(loading: boolean): HomeState {
     return new HomeState({
       ...this.data,

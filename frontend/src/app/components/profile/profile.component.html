@@ -23,6 +23,21 @@
             {{(state$ | async)!.data.displayNameError}}
           </div>
         </div>
+        <div class="field" *ngIf="(state$ | async)!.showDerbyNumber">
+          <label class="field-label" for="derbyNumber">Derby Number</label>
+          <div [class.field-columns-50-50]="(state$ | async)!.showDerbyNumberForAll">
+            <input type="text" class="field-text" id="derbyNumber" maxlength="20"
+                   [value]="(state$ | async)!.derbyNumber"
+                   (input)="withDerbyNumber($event)"/>
+            <app-checkbox *ngIf="(state$ | async)!.showDerbyNumberForAll"
+                          text="Update for all tenants"
+                          [checked]="(state$ | async)!.data.derbyNumberForAll"
+                          (checked)="withDerbyNumberForAll($event)"></app-checkbox>
+          </div>
+          <div class="field-info" *ngIf="(state$ | async)!.showDerbyNumberForAll">
+            Uncheck this if you have a different derby number per league
+          </div>
+        </div>
         <div class="field">
           <label class="field-label" for="pronouns">Pronouns</label>
           <input type="text" class="field-text" id="pronouns"

@@ -4,10 +4,6 @@ A web app for running a roller derby league: training courses and skill sign-off
 rules tests and flash cards, and game statistics (leagues, teams, line-ups, jam-by-jam
 scoring and live stats). Several leagues can share one installation.
 
-> **This repository is not maintained.** It is published once, as a starting point.
-> Issues and pull requests will not be answered. **Fork it** and make it your own:
-> you are responsible for keeping your copy and its dependencies up to date.
-
 ## What's inside
 
 | Part | Technology | Folder |
@@ -160,8 +156,8 @@ npm start                     # http://localhost:4200, proxies /api and /auth to
 The demo already accepts sign-ins from `localhost:4200`. If you run the demo on another
 `WEB_PORT`, change the targets in `frontend/proxy.conf.json` too.
 
-Frontend unit tests: `npm test` (needs Chrome or Chromium; set `CHROME_BIN` if it is not on
-your `PATH`).
+Frontend unit tests: `npm test` (Vitest with jsdom, no browser needed; add `--watch=false`
+for a single run).
 
 After changing a model, create a migration:
 

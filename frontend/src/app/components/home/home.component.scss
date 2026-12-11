@@ -145,6 +145,19 @@
   gap: 4px;
 }
 
+.home-tenant-number {
+  max-width: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+
+  .home-tenant-name {
+    overflow-wrap: anywhere;
+  }
+}
+
 .home-tenant-actions {
   display: flex;
   align-items: center;
@@ -199,6 +212,16 @@
 
   .home-tenant-body {
     gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .home-tenant-info {
+    flex-basis: 100%;
+  }
+
+  .home-tenant-number {
+    align-items: flex-start;
+    text-align: left;
   }
 
   .home-tenant-logo {
@@ -209,6 +232,7 @@
   .home-tenant-actions {
     justify-content: flex-start;
     flex-wrap: wrap;
+    margin-left: auto;
   }
 
 }

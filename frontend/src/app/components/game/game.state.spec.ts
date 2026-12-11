@@ -62,12 +62,19 @@ describe('GameState colors', () => {
 });
 
 describe('GameState name cues', () => {
-  const TEAM1 = {id: 1, leagueId: 1, displayName: 'Toaster City', nameCues: [{name: 'Toaster', pronunciation: 'TOH-ster'}]};
-  const TEAM2 = {id: 2, leagueId: 1, displayName: 'Street Cats'};
-  const GAME = {teamId1: 1, teamId2: 2, nameCue1: 'Toaster'} as Game;
+  const TEAM1 = {
+    id: 1,
+    leagueId: 1,
+    displayName: 'Toaster City',
+    nameCues: [{ name: 'Toaster', pronunciation: 'TOH-ster' }],
+  };
+  const TEAM2 = { id: 2, leagueId: 1, displayName: 'Street Cats' };
+  const GAME = { teamId1: 1, teamId2: 2, nameCue1: 'Toaster' } as Game;
 
   function load(): GameState {
-    return GameState.create().withColors([PINK]).refresh([], [TEAM1, TEAM2], [], GAME, [], []);
+    return GameState.create()
+      .withColors([PINK])
+      .refresh([], [TEAM1, TEAM2], [], GAME, [], []);
   }
 
   it('shows the name cues in the title', () => {
@@ -75,14 +82,14 @@ describe('GameState name cues', () => {
   });
 
   it('does not save numbers or twice the same name cue', () => {
-    expect(load().withNameCue2('Cats').canSave).toBeTrue();
-    expect(load().withNameCue2('Cats 2').canSave).toBeFalse();
-    expect(load().withNameCue2(' toaster').canSave).toBeFalse();
+    expect(load().withNameCue2('Cats').canSave).toBe(true);
+    expect(load().withNameCue2('Cats 2').canSave).toBe(false);
+    expect(load().withNameCue2(' toaster').canSave).toBe(false);
   });
 
   it('only warns about colors', () => {
     const state = load().withNameCue2('Pink Cats');
-    expect(state.canSave).toBeTrue();
+    expect(state.canSave).toBe(true);
     expect(state.nameCueWarning('Pink Cats')).toContain('Pink');
     expect(state.nameCueWarning('Cats')).toBe('');
   });

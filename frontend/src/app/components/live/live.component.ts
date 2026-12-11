@@ -7,6 +7,7 @@ import {GameService} from "../../services/game.service";
 import {JamService} from "../../services/jam.service";
 import {forkJoin, Observable} from "rxjs";
 import {TeamLineService} from "../../services/team-line.service";
+import {StatsBookService} from "../../services/statsbook.service";
 import {RouterTools} from "../../tools/router.tools";
 import {ActivatedRoute, Router} from "@angular/router";
 import {Objects} from "../../tools/objects";
@@ -56,6 +57,7 @@ export class LiveComponent implements OnInit, OnDestroy {
               private skaterService: SkaterService,
               private gameService: GameService,
               private jamService: JamService,
+              private statsBookService: StatsBookService,
               private pageService: PageService,
               private route: ActivatedRoute,
               private router: Router) {
@@ -63,6 +65,7 @@ export class LiveComponent implements OnInit, OnDestroy {
     this.state$.subscribe(state => {
       this.pageService.invoke(page => page.reset(state.teamName(0) + ' vs ' + state.teamName(1))
         .withBackButton(() => this.goToGames())
+        .withContentFill(state.showStatsBook)
         .withTabs(Tabs.of([
           Tab.of('Info', true, () => this.goToGame()),
           Tab.of('Jams', true, () => this.goToGameJams()),
@@ -96,6 +99,15 @@ export class LiveComponent implements OnInit, OnDestroy {
             primary: false,
             active: state.data.mode === LiveMode.ESCAPES,
             onClick: () => this.goTo(LiveMode.ESCAPES)
+          },
+          {
+            text: 'Statsbook',
+            icon: 'table',
+            visible: true,
+            enabled: state.statsBookAvailable(),
+            primary: false,
+            active: state.data.mode === LiveMode.STATSBOOK,
+            onClick: () => this.goTo(LiveMode.STATSBOOK)
           }
         ])
       )
@@ -123,6 +135,7 @@ export class LiveComponent implements OnInit, OnDestroy {
       next: (game: Game | undefined) => {
         this.state$.invoke(state => state.refreshGame(game));
         this.loadStaticThenPoll(game);
+        this.loadStatsBook(game);
       },
       error: () => {
         this.state$.invoke(state => state.refreshGame(undefined));
@@ -172,6 +185,21 @@ export class LiveComponent implements OnInit, OnDestroy {
       },
       error: () => {
         console.error(`Failed to load game data`);
+      }
+    });
+  }
+
+  // The StatsBook is of a finished game, so there is no need to poll it.
+  private loadStatsBook(game: Game | undefined): void {
+    if (!game) {
+      return;
+    }
+    this.statsBookService.jamsByGameId(game.id).subscribe({
+      next: jams => {
+        this.state$.invoke(state => state.withStatsBookJams(jams ?? []));
+      },
+      error: () => {
+        console.error(`Failed to load StatsBook`);
       }
     });
   }

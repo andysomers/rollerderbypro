@@ -162,6 +162,7 @@ class StatsBookAPITest(StatsAPITestCase):
         # The StatsBook's home team is team 2 of the game
         self.game = self.create_game(self.nantes, self.antwerp)
         self.url = f'/api/stats/statsbooks/?gameId={self.game.id}'
+        self.jams_url = f'/api/stats/statsbooks/jams/?gameId={self.game.id}'
 
     def create_game(self, team_1, team_2, tenant=None, is_finished=True):
         game = Game.objects.create(
@@ -278,3 +279,65 @@ class StatsBookAPITest(StatsAPITestCase):
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
                 self.assertEqual(self.upload(url=url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_jams(self):
+        self.upload()
+        response = self.client.get(self.jams_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        jam_1, jam_2, jam_3 = response.data
+        self.assertEqual(jam_1, {
+            'period': 1, 'jamNumber': 1, 'lead': 2,
+            # The StatsBook's home team is team 2
+            'team1': {
+                'score': 4, 'isStarPass': False, 'otherPenalties': [],
+                'jammer': {'derbyNumber': '1', 'derbyName': 'Away Jammer', 'penalties': []},
+                'blockers': [{'derbyNumber': '5', 'derbyName': 'Away Pivot', 'penalties': [], 'isPivot': True}],
+            },
+            'team2': {
+                'score': 7, 'isStarPass': False, 'otherPenalties': [],
+                'jammer': {'derbyNumber': '1', 'derbyName': 'Home Jammer', 'penalties': []},
+                'blockers': [
+                    {'derbyNumber': '02', 'derbyName': 'Home Pivot', 'penalties': [], 'isPivot': True},
+                    {'derbyNumber': '3', 'derbyName': 'Home Blocker', 'penalties': ['B'], 'isPivot': False}],
+            },
+        })
+        # After a star pass the original jammer stays the jammer; lead counts even when it is lost
+        self.assertEqual((jam_2['lead'], jam_2['team1']['isStarPass'], jam_2['team2']['isStarPass']),
+                         (1, False, True))
+        self.assertEqual(jam_2['team2']['jammer']['derbyNumber'], '1')
+        # No lead, a fourth blocker for a pivot, and a penalty for somebody not in the line-up
+        self.assertEqual((jam_3['period'], jam_3['jamNumber'], jam_3['lead']), (2, 1, 0))
+        self.assertEqual([(b['derbyNumber'], b['isPivot'], b['penalties']) for b in jam_3['team2']['blockers']],
+                         [('3', False, ['X'])])
+        self.assertEqual([(s['derbyNumber'], s['penalties']) for s in jam_3['team1']['otherPenalties']],
+                         [('1', ['C'])])
+
+    def test_jams_list_all_penalties_of_a_skater_in_order(self):
+        self.upload({'Penalties': {'C4': 'X', 'C5': 1, 'D4': 'P', 'D5': 1}})
+        blockers = self.client.get(self.jams_url).data[0]['team2']['blockers']
+        self.assertEqual(blockers[1]['penalties'], ['B', 'X', 'P'])
+
+    def test_jams_without_scores_have_a_jammer_but_no_known_lead(self):
+        self.upload({'Lineups': {'AA7': 3, 'AC7': '1'}})
+        jam = self.client.get(self.jams_url).data[2]
+        self.assertEqual((jam['jamNumber'], jam['lead']), (3, None))
+        self.assertEqual(jam['team1']['jammer']['derbyNumber'], '1')
+        self.assertIsNone(jam['team2']['jammer'])
+
+    def test_jams_take_few_queries(self):
+        self.upload()
+        with self.assertNumQueries(9):
+            self.client.get(self.jams_url)
+
+    def test_jams_access(self):
+        self.assertEqual(self.client.get(self.jams_url).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.get('/api/stats/statsbooks/jams/').status_code, status.HTTP_400_BAD_REQUEST)
+        self.upload()
+        other = self.create_game(self.nantes, self.antwerp, tenant=self.tenant_away)
+        StatsBook.objects.create(game=other, file_name='other.xlsx')
+        for game_id in (other.id, 'x'):
+            response = self.client.get(f'/api/stats/statsbooks/jams/?gameId={game_id}')
+            self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.post(self.jams_url).status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        self.set_token_for(self.readonly_user)
+        self.assertEqual(self.client.get(self.jams_url).status_code, status.HTTP_200_OK)

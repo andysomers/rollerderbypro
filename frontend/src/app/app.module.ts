@@ -20,6 +20,7 @@ import {GamesComponent} from "./components/games/games.component";
 import {GameComponent} from "./components/game/game.component";
 import {SkaterComponent} from "./components/skater/skater.component";
 import {LiveComponent} from "./components/live/live.component";
+import {StatsBookComponent} from "./components/statsbook/statsbook.component";
 import {CheckboxComponent} from "./components/checkbox/checkbox.component";
 import {DateComponent} from "./components/date/date.component";
 import {JamsComponent} from "./components/jams/jams.component";
@@ -84,6 +85,7 @@ import {MarkdownPipe} from "./pipes/markdown.pipe";
     LeagueComponent,
     LeaguesComponent,
     LiveComponent,
+    StatsBookComponent,
     LoadingComponent,
     MarkdownPipe,
     NotificationsComponent,

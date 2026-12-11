@@ -12,6 +12,7 @@ import {PredictionTools} from "../../tools/predictionTools";
 import {Objects} from "../../tools/objects";
 import {LiveChart} from "../../models/live-chart";
 import {LiveChartDataset} from "../../models/live-chart-dataset";
+import {StatsBookJam} from "../../models/statsbook";
 
 export interface PerformanceInfo {
   jamsPlayed: number;
@@ -73,7 +74,8 @@ export class LiveMode {
   public static JAMS = new LiveMode("jams");
   public static SKATER_PERFORMANCE = new LiveMode("performance");
   public static ESCAPES = new LiveMode("escapes");
-  public static VALUES = [LiveMode.SKATER_PERFORMANCE, LiveMode.JAMS, LiveMode.ESCAPES];
+  public static STATSBOOK = new LiveMode("statsbook");
+  public static VALUES = [LiveMode.SKATER_PERFORMANCE, LiveMode.JAMS, LiveMode.ESCAPES, LiveMode.STATSBOOK];
 
   constructor(public readonly code: string) {
   }
@@ -91,6 +93,7 @@ export interface LiveData {
   lines: TeamLine[][];
   jams: Jam[];
   jamExtraDatas: JamExtraData[];
+  statsBookJams: StatsBookJam[]; // From the uploaded StatsBook, if any
   colors: Color[];
   backgroundColors: string[];
 
@@ -143,6 +146,7 @@ export class LiveState {
       lines: [[], []],
       jams: [],
       jamExtraDatas: [],
+      statsBookJams: [],
       colors: ColorTools.getColors(),
       backgroundColors: ['white', 'black'],
       periodScores: [[], []],
@@ -176,6 +180,14 @@ export class LiveState {
   }
 
   public get showData(): boolean {
+    return this.data.mode !== LiveMode.STATSBOOK && this.recordedDataAvailable();
+  }
+
+  public get showNoData(): boolean {
+    return this.data.mode === LiveMode.STATSBOOK ? !this.showStatsBook : !this.recordedDataAvailable();
+  }
+
+  private recordedDataAvailable(): boolean {
     return this.jamsAvailable()
       || this.escapesAvailable()
       || this.skaterPerformanceAvailable();
@@ -308,6 +320,14 @@ export class LiveState {
     return this.data.mode === LiveMode.ESCAPES && this.escapesPerPivotAvailable();
   }
 
+  public statsBookAvailable(): boolean {
+    return this.data.statsBookJams.length > 0;
+  }
+
+  public get showStatsBook(): boolean {
+    return this.data.mode === LiveMode.STATSBOOK && this.statsBookAvailable();
+  }
+
   public get hasJamsInBothPeriods(): boolean {
     return this.data.jams.some(j => j.period === 1) && this.data.jams.some(j => j.period === 2);
   }
@@ -316,6 +336,13 @@ export class LiveState {
     return new LiveState({
       ...this.data,
       game: game,
+    });
+  }
+
+  public withStatsBookJams(statsBookJams: StatsBookJam[]): LiveState {
+    return new LiveState({
+      ...this.data,
+      statsBookJams: statsBookJams,
     });
   }
 

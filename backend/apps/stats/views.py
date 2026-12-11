@@ -23,6 +23,7 @@ from .serializers import (
     GameSerializer, TeamLineSerializer, JamSerializer, StatsBookSerializer
 )
 from .statsbook_import import SidesUnclearError, import_statsbook
+from .statsbook_jams import serialize_jams
 from .statsbook_parser import AWAY, HOME, MAX_FILE_SIZE, StatsBookError, parse_statsbook
 
 
@@ -950,6 +951,25 @@ def statsbooks(request):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     return Response(StatsBookSerializer(statsbook).data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def statsbook_jams(request):
+    """The jams in the StatsBook of a game (?gameId=): scores, line-ups and penalties."""
+    if not has_scope(request.user, Scope.GAMES_READ):
+        return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+
+    game_id = request.query_params.get('gameId')
+    if not game_id:
+        return Response({'error': 'gameId parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        game = scoped_games(request.user).get(id=game_id)
+        statsbook = StatsBook.objects.get(game=game)
+    except (Game.DoesNotExist, StatsBook.DoesNotExist, ValueError):
+        return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+    return Response(serialize_jams(statsbook))
 
 
 def upload_statsbook(request, game):

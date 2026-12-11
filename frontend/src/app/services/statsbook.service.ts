@@ -2,7 +2,7 @@ import {Injectable} from "@angular/core";
 import {HttpClient} from "@angular/common/http";
 import {catchError, Observable, of} from "rxjs";
 import {environment} from "../../environment";
-import {StatsBook} from "../models/statsbook";
+import {StatsBook, StatsBookJam} from "../models/statsbook";
 import {Url} from "../models/url";
 
 @Injectable({
@@ -16,15 +16,12 @@ export class StatsBookService {
   }
 
   public oneByGameId(gameId: number): Observable<StatsBook | undefined> {
-    return this.http.get<StatsBook>(this.path(gameId))
-      .pipe(
-        catchError(err => {
-          if (err.status === 404) {
-            return of(undefined);
-          }
-          throw err;
-        })
-      );
+    return this.getIfExists<StatsBook>(this.path(gameId));
+  }
+
+  /** The jams in the StatsBook, or undefined when the game has no StatsBook. */
+  public jamsByGameId(gameId: number): Observable<StatsBookJam[] | undefined> {
+    return this.getIfExists<StatsBookJam[]>(`${this.statsBooks.path}jams/?gameId=${gameId}`);
   }
 
   /**
@@ -41,6 +38,18 @@ export class StatsBookService {
 
   public delete(gameId: number): Observable<void> {
     return this.http.delete<void>(this.path(gameId));
+  }
+
+  private getIfExists<T>(path: string): Observable<T | undefined> {
+    return this.http.get<T>(path)
+      .pipe(
+        catchError(err => {
+          if (err.status === 404) {
+            return of(undefined);
+          }
+          throw err;
+        })
+      );
   }
 
   private path(gameId: number): string {

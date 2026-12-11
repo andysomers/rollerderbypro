@@ -17,3 +17,31 @@ export interface StatsBookTeams {
   homeTeam: string;
   awayTeam: string;
 }
+
+/** A skater in a jam of a StatsBook, with the codes of the penalties they got in that jam. */
+export interface StatsBookSkater {
+  derbyNumber: string;
+  derbyName: string;
+  penalties: string[];
+}
+
+export interface StatsBookBlocker extends StatsBookSkater {
+  isPivot: boolean;
+}
+
+export interface StatsBookJamTeam {
+  score: number;
+  isStarPass: boolean;
+  jammer: StatsBookSkater | null;
+  blockers: StatsBookBlocker[]; // The pivot first
+  otherPenalties: StatsBookSkater[]; // Skaters with a penalty in this jam who are not in the line-up
+}
+
+/** A jam in a StatsBook. Teams 1 and 2 are those of the game. */
+export interface StatsBookJam {
+  period: number;
+  jamNumber: number;
+  lead: number | null; // 1 or 2 for the team with lead, 0 for no lead
+  team1: StatsBookJamTeam;
+  team2: StatsBookJamTeam;
+}

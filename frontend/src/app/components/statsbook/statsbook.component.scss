@@ -1,0 +1,63 @@
+// On top of the styles of the jams2 component, which this page shares.
+
+@use "colors";
+@use "variables";
+
+// Looks like the buttons of the jams page, but is not clickable.
+.statsbook-read-only {
+  pointer-events: none;
+  user-select: none;
+}
+
+.statsbook-lead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: variables.$button-height;
+  min-width: variables.$button-height;
+  height: variables.$button-height;
+  padding: 0;
+}
+
+.jbar-sp {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+// The line-ups of both teams, side by side: pivots on the outside.
+.statsbook-lineups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: variables.$card-gap;
+}
+
+.statsbook-lineup {
+  display: flex;
+  flex-direction: row;
+  gap: variables.$card-gap;
+  min-width: 0;
+  padding-top: variables.$card-gap;
+  border-top: 2px solid transparent;
+
+  app-jams2-skater-tile {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}
+
+.statsbook-lineup-mirrored {
+  flex-direction: row-reverse;
+}
+
+.statsbook-other {
+  font-size: 12px;
+  color: colors.$secondary;
+}
+
+@media (max-width: variables.$medium) {
+  .statsbook-lineup {
+    flex-direction: column;
+  }
+}

@@ -33,4 +33,5 @@ urlpatterns = [
 
     # StatsBooks
     path('statsbooks/', views.statsbooks, name='statsbooks'),
+    path('statsbooks/jams/', views.statsbook_jams, name='statsbook-jams'),
 ]

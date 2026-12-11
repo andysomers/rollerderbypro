@@ -32,6 +32,15 @@ describe('StatsBookService', () => {
     expect(status).toBe(500);
   });
 
+  it('loads the jams in a StatsBook, or undefined without one', () => {
+    const received: unknown[] = [];
+    service.jamsByGameId(71).subscribe(jams => received.push(jams));
+    httpMock.expectOne('/api/stats/statsbooks/jams/?gameId=71').flush([]);
+    service.jamsByGameId(71).subscribe(jams => received.push(jams));
+    httpMock.expectOne('/api/stats/statsbooks/jams/?gameId=71').flush({}, {status: 404, statusText: 'Not Found'});
+    expect(received).toEqual([[], undefined]);
+  });
+
   it('uploads the file as form data, with the home team only when it is known', () => {
     const file = new File(['x'], 'statsbook.xlsx');
     service.upload(71, file).subscribe();

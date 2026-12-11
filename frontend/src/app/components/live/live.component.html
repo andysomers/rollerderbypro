@@ -1,6 +1,11 @@
-<div class="live-page">
+<app-statsbook *ngIf="(state$ | async)!.showStatsBook"
+               [jams]="(state$ | async)!.data.statsBookJams"
+               [teamNames]="[(state$ | async)!.teamName(0), (state$ | async)!.teamName(1)]"
+               [teamColors]="(backgroundColors$ | async)!"></app-statsbook>
 
-  <div class="card" *ngIf="!(state$ | async)!.showData">
+<div class="live-page" *ngIf="!(state$ | async)!.showStatsBook">
+
+  <div class="card" *ngIf="(state$ | async)!.showNoData">
     <div class="list">
       <div class="list-item-secondary">
         <div class="list-text-message">

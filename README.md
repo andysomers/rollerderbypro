@@ -156,8 +156,8 @@ npm start                     # http://localhost:4200, proxies /api and /auth to
 The demo already accepts sign-ins from `localhost:4200`. If you run the demo on another
 `WEB_PORT`, change the targets in `frontend/proxy.conf.json` too.
 
-Frontend unit tests: `npm test` (needs Chrome or Chromium; set `CHROME_BIN` if it is not on
-your `PATH`).
+Frontend unit tests: `npm test` (Vitest with jsdom, no browser needed; add `--watch=false`
+for a single run).
 
 After changing a model, create a migration:
 

@@ -71,6 +71,8 @@ class UserTenant(models.Model):
         related_name='user_tenants',
         db_column='tenantId',
     )
+    # A skater can have a different number in each league.
+    derby_number = models.CharField(max_length=20, blank=True, default='', db_column='derbyNumber')
 
     class Meta:
         db_table = 'userTenant'

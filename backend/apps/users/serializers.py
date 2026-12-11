@@ -110,6 +110,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
     scopes = serializers.SerializerMethodField()
     tenantIds = serializers.SerializerMethodField()
     currentTenantId = serializers.IntegerField(source='current_tenant_id', allow_null=True, read_only=True)
+    derbyNumbers = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -126,6 +127,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
             'scopes',
             'tenantIds',
             'currentTenantId',
+            'derbyNumbers',
         ]
 
     def get_scopes(self, obj):
@@ -133,6 +135,10 @@ class CurrentUserSerializer(serializers.ModelSerializer):
 
     def get_tenantIds(self, obj):
         return list(obj.tenants.values_list('id', flat=True))
+
+    def get_derbyNumbers(self, obj):
+        """The user's derby number in each of their tenants, by tenant id."""
+        return dict(obj.user_tenants.values_list('tenant_id', 'derby_number'))
 
 
 class AdminUserSerializer(serializers.ModelSerializer):

@@ -10,6 +10,7 @@ export interface UserSession {
   scopes: string[];
   tenantIds: number[];
   currentTenantId: number | null;
+  derbyNumbers: Record<number, string>; // By tenant id
 }
 
 // Response from GET /api/auth/session/
@@ -26,4 +27,5 @@ export interface SessionResponse {
   scopes: string[];
   tenantIds: number[];
   currentTenantId: number | null;
+  derbyNumbers: Record<number, string>; // By tenant id
 }

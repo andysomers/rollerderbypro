@@ -10,4 +10,5 @@ export interface User {
   bench: boolean;
   tenantIds?: number[];
   currentTenantId?: number | null;
+  derbyNumbers?: Record<number, string>; // By tenant id; only for the current user
 }

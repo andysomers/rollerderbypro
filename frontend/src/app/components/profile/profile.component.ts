@@ -112,6 +112,7 @@ export class ProfileComponent implements OnInit {
       displayName: state.data.displayName,
       pronouns: state.data.pronouns,
       currentTenantId: tenantChanged ? state.data.currentTenantId : undefined,
+      derbyNumbers: state.changedDerbyNumbers,
     };
     this.userService.postCurrentUser(user).subscribe({
       next: user => {
@@ -130,6 +131,14 @@ export class ProfileComponent implements OnInit {
 
   public withPronouns(event: any): void {
     this.state$.invoke(state => state.withPronouns(event.target.value));
+  }
+
+  public withDerbyNumber(event: any): void {
+    this.state$.invoke(state => state.withDerbyNumber(event.target.value));
+  }
+
+  public withDerbyNumberForAll(checked: boolean): void {
+    this.state$.invoke(state => state.withDerbyNumberForAll(checked));
   }
 
   public withCurrentTenant(tenantId: any): void {

@@ -26,6 +26,10 @@
               <div class="home-tenant-name">{{ tenant.name }}</div>
               <div class="home-tenant-description" *ngIf="tenant.description">{{ tenant.description }}</div>
             </div>
+            <div class="home-tenant-number" *ngIf="state.derbyNumber" data-testid="home-derby-number">
+              <div class="home-tenant-caption">Derby number</div>
+              <div class="home-tenant-name">{{ state.derbyNumber }}</div>
+            </div>
             <div class="home-tenant-actions" *ngIf="availableTenants.length > 1">
               <button class="button-secondary-inverted home-tenant-change-button"
                       type="button"

@@ -154,6 +154,7 @@ export class SessionService {
           scopes: response.scopes,
           tenantIds: response.tenantIds || [],
           currentTenantId: response.currentTenantId ?? null,
+          derbyNumbers: response.derbyNumbers || {},
         };
         this._session$.next(session);
         return session;

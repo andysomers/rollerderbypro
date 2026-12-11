@@ -219,6 +219,87 @@ class UserTenantManagementTests(APITestCase):
         self.assertIn('currentTenantId', response.data)
 
 
+class DerbyNumberTests(APITestCase):
+    """Users set their own derby number, which can differ between tenants."""
+
+    def setUp(self):
+        self.home = Tenant.objects.get(name='Home League')
+        self.away = Tenant.objects.create(name='Away League', description='Second league')
+        self.other = Tenant.objects.create(name='Other League', description='Not a member')
+        self.user = User.objects.create_user(username='member', display_name='Member', is_skater=True)
+        self.user.tenants.set([self.home, self.away])
+        self.user.current_tenant = self.home
+        self.user.save()
+        self.client.force_authenticate(user=self.user)
+
+    def save(self, derby_numbers, **data):
+        return self.client.post('/api/user/current/', {'derbyNumbers': derby_numbers, **data}, format='json')
+
+    def stored(self):
+        numbers = self.client.get('/api/user/current/').json()['derbyNumbers']
+        return numbers[str(self.home.id)], numbers[str(self.away.id)]
+
+    def test_numbers_are_empty_at_first(self):
+        self.assertEqual(self.stored(), ('', ''))
+
+    def test_can_set_the_number_for_one_tenant(self):
+        response = self.save({self.home.id: ' 007 '})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.json()['derbyNumbers'], {str(self.home.id): '007', str(self.away.id): ''})
+        self.assertEqual(self.stored(), ('007', ''))
+
+    def test_can_set_the_number_for_all_tenants_and_clear_it(self):
+        self.save({self.home.id: '42', self.away.id: '42'})
+        self.assertEqual(self.stored(), ('42', '42'))
+
+        self.save({self.away.id: ''})
+        self.assertEqual(self.stored(), ('42', ''))
+
+    def test_profile_updates_without_numbers_keep_them(self):
+        self.save({self.home.id: '42'})
+        self.client.post('/api/user/current/', {'displayName': 'New Name'}, format='json')
+        self.assertEqual(self.stored(), ('42', ''))
+
+    def test_other_members_keep_their_number(self):
+        teammate = User.objects.create_user(username='teammate')
+        teammate.tenants.add(self.home, through_defaults={'derby_number': '13'})
+
+        self.save({self.home.id: '42'})
+
+        self.assertEqual(teammate.user_tenants.get().derby_number, '13')
+
+    def test_admin_changing_memberships_keeps_the_number(self):
+        self.save({self.home.id: '42'})
+        admin = User.objects.create_user(username='admin', is_administrator=True)
+        self.client.force_authenticate(user=admin)
+
+        self.client.put(f'/api/user/users/?id={self.user.id}', {
+            'tenantIds': [self.home.id, self.other.id],
+        }, format='json')
+
+        self.assertEqual(self.user.user_tenants.get(tenant=self.home).derby_number, '42')
+
+    def test_invalid_numbers_are_refused_and_nothing_is_saved(self):
+        for derby_numbers in (
+            {self.home.id: '1', self.other.id: '1'},
+            {self.home.id: '1', 'x': '1'},
+            {self.home.id: 'x' * 21},
+            {self.home.id: 1},
+            {self.home.id: None},
+            ['1'],
+            '1',
+        ):
+            with self.subTest(derby_numbers=derby_numbers):
+                response = self.save(derby_numbers, displayName='Changed')
+
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertIn('derbyNumbers', response.data)
+                self.assertEqual(self.stored(), ('', ''))
+                self.user.refresh_from_db()
+                self.assertEqual(self.user.display_name, 'Member')
+
+
 class UserVisibilityTests(APITestCase):
     """Trainers see only people in their active tenant; accounts come from Keycloak sign-in."""
 

@@ -17,7 +17,6 @@ import {JamMerge} from "../../tools/jam-merge";
 import {TeamService} from "../../services/team.service";
 import {SkaterService} from "../../services/skater.service";
 import {GameService} from "../../services/game.service";
-import {ColorService} from "../../services/color.service";
 import {JamService} from "../../services/jam.service";
 import {NotificationService} from "../../services/notification.service";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -93,7 +92,6 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
               private teamLineService: TeamLineService,
               private skaterService: SkaterService,
               private gameService: GameService,
-              private colorService: ColorService,
               private jamService: JamService,
               private notificationService: NotificationService,
               private dialogService: DialogService,
@@ -164,11 +162,8 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     // Static options - computed once when skaters/lines change
-    this.backgroundColors$ = this.state$.getSignal(state => state.data.game, game => {
-      const color1 = game?.teamColor1;
-      const color2 = game?.teamColor2;
-      return [ColorTools.toHex(color1), ColorTools.toHex(color2)];
-    });
+    this.backgroundColors$ = this.state$.getSignal(state => state.data.game, game =>
+      ColorTools.teamColors(game?.teamColorHex1, game?.teamColorHex2));
     this.lineOptions$ = this.state$.signal(state => [state.data.lines1, state.data.lines2]);
     this.jammerOptions$ = this.state$.getSignal(state => ({
       skaters1: state.data.skaters1,
@@ -293,7 +288,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    this.colorService.loadWith(this.gameService.oneById(gameId)).subscribe({
+    this.gameService.oneById(gameId).subscribe({
       next: game => {
         this.state$.invoke(state => state.refreshGame(game));
         this.loadStaticThenRefresh(game);

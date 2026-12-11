@@ -2,7 +2,6 @@ import {Game} from "../../models/game";
 import {Team} from "../../models/team";
 import {Skater} from "../../models/skater";
 import {Jam} from "../../models/jam";
-import {Color} from "../../models/color";
 import {ColorTools} from "../../tools/color.tools";
 import {JamExtraData} from "../../models/jam-extra-data";
 import {LapInfo} from "../../models/lapInfo";
@@ -43,7 +42,6 @@ export interface JamsData {
   jams: Jam[];
   jamExtraDatas: JamExtraData[];
   actions: Action[];
-  colors: Color[];
   heatMapVisible: boolean;
   selectedPeriodIndex: number | undefined;
   selectedJamIndex: number | undefined;
@@ -84,7 +82,6 @@ export class JamsState {
       jams: [],
       jamExtraDatas: [],
       actions: [],
-      colors: ColorTools.getColors(),
       heatMapVisible: false,
       selectedPeriodIndex: undefined,
       selectedJamIndex: undefined,
@@ -159,8 +156,7 @@ export class JamsState {
   }
 
   public getTeamColor(teamIndex: number): string {
-    const colorCode = teamIndex === 0 ? this.data.game?.teamColor1 : this.data.game?.teamColor2;
-    return ColorTools.toHex(colorCode);
+    return ColorTools.teamColors(this.data.game?.teamColorHex1, this.data.game?.teamColorHex2)[teamIndex];
   }
 
   public getHeatMapEditable(periodIndex: number, jamIndex: number, teamIndex: number): boolean {

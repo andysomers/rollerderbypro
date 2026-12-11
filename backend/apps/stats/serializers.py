@@ -64,7 +64,8 @@ class TeamColorSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TeamColor
-        fields = ['code', 'name', 'hex']
+        fields = ['id', 'code', 'name', 'hex']
+        read_only_fields = ['code']
 
 
 class GameSerializer(serializers.ModelSerializer):
@@ -77,6 +78,10 @@ class GameSerializer(serializers.ModelSerializer):
         required=False
     )
     teamColor1 = serializers.CharField(source='team_color_1', allow_blank=True, required=False)
+    teamColorName1 = serializers.CharField(
+        source='team_color_name_1', allow_blank=True, required=False, max_length=50)
+    teamColorHex1 = serializers.RegexField(
+        r'^#[0-9a-fA-F]{6}\Z', source='team_color_hex_1', allow_blank=True, required=False)
     teamId2 = serializers.PrimaryKeyRelatedField(
         source='team_2',
         queryset=Team.objects.all(),
@@ -84,6 +89,10 @@ class GameSerializer(serializers.ModelSerializer):
         required=False
     )
     teamColor2 = serializers.CharField(source='team_color_2', allow_blank=True, required=False)
+    teamColorName2 = serializers.CharField(
+        source='team_color_name_2', allow_blank=True, required=False, max_length=50)
+    teamColorHex2 = serializers.RegexField(
+        r'^#[0-9a-fA-F]{6}\Z', source='team_color_hex_2', allow_blank=True, required=False)
     isLive = serializers.BooleanField(source='is_live')
     isFinished = serializers.BooleanField(source='is_finished')
     liveStreamUrl = serializers.CharField(source='live_stream_url', allow_blank=True, required=False)
@@ -100,7 +109,8 @@ class GameSerializer(serializers.ModelSerializer):
         model = Game
         fields = [
             'id', 'startDate', 'location',
-            'teamId1', 'teamColor1', 'teamId2', 'teamColor2',
+            'teamId1', 'teamColor1', 'teamColorName1', 'teamColorHex1',
+            'teamId2', 'teamColor2', 'teamColorName2', 'teamColorHex2',
             'isLive', 'isFinished', 'liveStreamUrl',
             'score1', 'score2', 'tenantIds'
         ]

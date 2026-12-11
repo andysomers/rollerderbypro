@@ -44,12 +44,14 @@
           <label class="field-label">Team 1 Color</label>
           <app-color-select [disabled]="!(state$ | async)!.canEdit"
                             [selection]="(state$ | async)!.data.color1"
+                            [colors]="(state$ | async)!.data.colors"
                             (selectEvent)="withColor1($event)"></app-color-select>
         </div>
         <div class="field">
           <label class="field-label">Team 2 Color</label>
           <app-color-select [disabled]="!(state$ | async)!.canEdit"
                             [selection]="(state$ | async)!.data.color2"
+                            [colors]="(state$ | async)!.data.colors"
                             (selectEvent)="withColor2($event)"></app-color-select>
         </div>
       </div>

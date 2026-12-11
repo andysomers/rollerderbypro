@@ -81,32 +81,21 @@ class Skater(models.Model):
 
 
 class TeamColor(models.Model):
-    """A team color that a tenant added to the ones built into the web app.
+    """A color to choose from for teams. All tenants share one list.
 
-    Games refer to it by its code, next to the codes of the built-in colors ('black', 'pink'...).
+    Games keep a copy of the colors chosen for them, so changing or deleting a color here
+    leaves existing games as they are.
     """
-    CODE_PREFIX = 'custom-'
-
-    tenant = models.ForeignKey(
-        Tenant,
-        on_delete=models.CASCADE,
-        related_name='team_colors',
-        db_column='tenantId',
-    )
-    name = models.CharField(max_length=50)
+    code = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=50, unique=True)
     hex = models.CharField(max_length=7, validators=[RegexValidator(r'^#[0-9a-fA-F]{6}\Z')])
 
     class Meta:
         db_table = 'teamColor'
-        unique_together = ['tenant', 'name']
-        ordering = ['name']
+        ordering = ['id']
 
     def __str__(self):
         return self.name
-
-    @property
-    def code(self):
-        return f'{self.CODE_PREFIX}{self.id}'
 
 
 class Game(models.Model):
@@ -121,7 +110,12 @@ class Game(models.Model):
         null=True,
         blank=True
     )
+    # The code of the color that was chosen, and a copy of what it looked like (see TeamColor).
     team_color_1 = models.CharField(max_length=50, blank=True, default='', db_column='teamColor1')
+    team_color_name_1 = models.CharField(
+        max_length=50, blank=True, default='', db_default='', db_column='teamColorName1')
+    team_color_hex_1 = models.CharField(
+        max_length=7, blank=True, default='', db_default='', db_column='teamColorHex1')
     team_2 = models.ForeignKey(
         Team,
         on_delete=models.CASCADE,
@@ -131,6 +125,10 @@ class Game(models.Model):
         blank=True
     )
     team_color_2 = models.CharField(max_length=50, blank=True, default='', db_column='teamColor2')
+    team_color_name_2 = models.CharField(
+        max_length=50, blank=True, default='', db_default='', db_column='teamColorName2')
+    team_color_hex_2 = models.CharField(
+        max_length=7, blank=True, default='', db_default='', db_column='teamColorHex2')
     is_live = models.BooleanField(default=False, db_column='isLive')
     is_finished = models.BooleanField(default=False, db_column='isFinished')
     live_stream_url = models.CharField(max_length=500, blank=True, default='', db_column='liveStreamUrl')

@@ -4,8 +4,10 @@ Views for stats module.
 Implements CRUD operations for League, Team, Skater, Game, TeamLine, and Jam.
 Uses query parameters for filtering.
 """
+import uuid
+
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Sum
 from django.db.models.functions import Coalesce
 from django.utils.dateparse import parse_datetime
 from rest_framework import status
@@ -52,19 +54,6 @@ def scoped_skaters(user):
 
 def scoped_lines(user):
     return TeamLine.objects.filter(team__in=scoped_teams(user))
-
-
-def scoped_team_colors(user):
-    """Colors added in the active tenant, plus the ones used in games other tenants share with it."""
-    if not user.current_tenant_id:
-        return TeamColor.objects.none()
-    prefix = TeamColor.CODE_PREFIX
-    used_ids = set()
-    for field in ('team_color_1', 'team_color_2'):
-        codes = scoped_games(user).filter(**{f'{field}__startswith': prefix}).values_list(field, flat=True)
-        used_ids.update(code.removeprefix(prefix) for code in codes)
-    used_ids = [color_id for color_id in used_ids if color_id.isdecimal()]
-    return TeamColor.objects.filter(Q(tenant_id=user.current_tenant_id) | Q(id__in=used_ids))
 
 
 def validate_home_marker(user, serializer):
@@ -533,32 +522,46 @@ def skater_actions(request):
 # Team Color Views
 # =============================================================================
 
-@api_view(['GET', 'POST'])
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def team_colors(request):
-    """List the team colors users added, or add one."""
+    """Handle CRUD operations of the team colors, which all tenants share."""
     if request.method == 'GET':
         if not has_scope(request.user, Scope.GAMES_READ):
             return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
-        return Response(TeamColorSerializer(scoped_team_colors(request.user), many=True).data)
+        return Response(TeamColorSerializer(TeamColor.objects.all(), many=True).data)
 
-    # Colors are added while editing a game.
-    if not has_scope(request.user, Scope.GAMES_WRITE):
-        return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+    if request.method == 'POST':
+        # Colors are also added while editing a game.
+        if not (has_scope(request.user, Scope.GAMES_WRITE) or has_scope(request.user, Scope.COLORS_WRITE)):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        color = None
+    else:
+        if not has_scope(request.user, Scope.COLORS_WRITE):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        color_id = request.query_params.get('id')
+        if not color_id:
+            return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            color = TeamColor.objects.get(id=color_id)
+        except (TeamColor.DoesNotExist, ValueError):
+            return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
 
-    tenant_error = write_requires_current_tenant(request.user)
-    if tenant_error:
-        return tenant_error
+    if request.method == 'DELETE':
+        color.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
-    serializer = TeamColorSerializer(data=request.data)
+    serializer = TeamColorSerializer(color, data=request.data, partial=color is not None)
     if not serializer.is_valid():
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-    tenant_id = request.user.current_tenant_id
-    if TeamColor.objects.filter(tenant_id=tenant_id, name__iexact=serializer.validated_data['name']).exists():
+    name = serializer.validated_data.get('name')
+    if name and TeamColor.objects.filter(name__iexact=name).exclude(id=color.id if color else 0).exists():
         return Response({'name': 'There is already a color with this name'}, status=status.HTTP_400_BAD_REQUEST)
 
-    color = serializer.save(tenant_id=tenant_id)
+    if color:
+        return Response(TeamColorSerializer(serializer.save()).data)
+    color = serializer.save(code=uuid.uuid4().hex)
     return Response(TeamColorSerializer(color).data, status=status.HTTP_201_CREATED)
 
 

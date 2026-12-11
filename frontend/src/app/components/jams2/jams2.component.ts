@@ -13,7 +13,6 @@ import {TeamService} from "../../services/team.service";
 import {TeamLineService} from "../../services/team-line.service";
 import {SkaterService} from "../../services/skater.service";
 import {GameService} from "../../services/game.service";
-import {ColorService} from "../../services/color.service";
 import {JamService} from "../../services/jam.service";
 import {NotificationService} from "../../services/notification.service";
 import {DialogService} from "../../services/dialog.service";
@@ -119,7 +118,6 @@ export class Jams2Component implements OnInit, OnDestroy {
               private teamLineService: TeamLineService,
               private skaterService: SkaterService,
               private gameService: GameService,
-              private colorService: ColorService,
               private jamService: JamService,
               private notificationService: NotificationService,
               private dialogService: DialogService,
@@ -145,9 +143,11 @@ export class Jams2Component implements OnInit, OnDestroy {
     // (the original jams bound a method call, which only refreshed on next event).
     this.lapInfos1$ = this.state$.signal(state => state.selectedLaps(0));
     this.lapInfos2$ = this.state$.signal(state => state.selectedLaps(1));
-    // Team accent colours (black is mapped to white so it stays visible).
-    this.team1Color$ = this.state$.signal(state => ColorTools.toHex(state.data.game?.teamColor1, true));
-    this.team2Color$ = this.state$.signal(state => ColorTools.toHex(state.data.game?.teamColor2, true));
+    // Team accent colours (dark colors are lightened so they stay visible).
+    this.team1Color$ = this.state$.signal(state => 
+      ColorTools.teamColors(state.data.game?.teamColorHex1, state.data.game?.teamColorHex2)[0]);
+    this.team2Color$ = this.state$.signal(state => 
+      ColorTools.teamColors(state.data.game?.teamColorHex1, state.data.game?.teamColorHex2)[1]);
 
     // Keep the page header (title, back button, tabs, actions) in sync.
     this.state$.get(state => ({
@@ -388,7 +388,7 @@ export class Jams2Component implements OnInit, OnDestroy {
       return;
     }
 
-    this.colorService.loadWith(this.gameService.oneById(gameId)).subscribe({
+    this.gameService.oneById(gameId).subscribe({
       next: game => {
         this.state$.invoke(state => state.refreshGame(game));
         this.loadStaticThenRefresh(game);

@@ -131,49 +131,91 @@ class TeamColorAPITest(StatsAPITestCase):
     def add(self, name='Teal', hex='#008080'):
         return self.client.post(self.url, {'name': name, 'hex': hex}, format='json')
 
-    def test_added_color_is_listed_in_its_own_tenant_only(self):
+    def test_list_starts_with_the_original_colors(self):
+        colors = self.client.get(self.url).data
+        self.assertEqual(len(colors), 10)
+        self.assertEqual({k: colors[0][k] for k in ('code', 'name', 'hex')},
+                         {'code': 'black', 'name': 'Black', 'hex': '#000000'})
+
+    def test_added_color_is_listed_in_every_tenant(self):
         response = self.add()
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        color = TeamColor.objects.get()
-        expected = {'code': f'custom-{color.id}', 'name': 'Teal', 'hex': '#008080'}
-        self.assertEqual(response.data, expected)
-        self.assertEqual(color.tenant, self.tenant_home)
-        self.assertEqual(self.client.get(self.url).data, [expected])
+        self.assertEqual((response.data['name'], response.data['hex']), ('Teal', '#008080'))
 
         self.user.current_tenant = self.tenant_away
         self.user.save(update_fields=['current_tenant'])
-        self.assertEqual(self.client.get(self.url).data, [])
+        self.assertIn(response.data, self.client.get(self.url).data)
 
-    def test_color_of_a_shared_game_is_listed_in_the_other_tenant(self):
-        color = TeamColor.objects.create(tenant=self.tenant_away, name='Teal', hex='#008080')
-        game = Game.objects.create(start_date='2024-01-01T10:00:00Z', team_color_1='custom-x', team_color_2=color.code)
-        game.tenants.add(self.tenant_away)
-        self.assertEqual(self.client.get(self.url).data, [])
+    def set_administrator(self):
+        self.user.is_administrator = True
+
+    def test_games_keep_their_colors_when_the_list_changes(self):
+        color = self.add().data
+        game = {
+            'startDate': '2024-01-01T10:00:00Z', 'isLive': False, 'isFinished': False,
+            'teamColor1': color['code'], 'teamColorName1': 'Teal', 'teamColorHex1': '#008080',
+            'teamColor2': 'black', 'teamColorName2': 'Black', 'teamColorHex2': '#000000',
+        }
+        created = self.client.post('/api/stats/games/', game, format='json')
+        self.assertEqual(created.status_code, status.HTTP_201_CREATED)
+
+        self.set_administrator()
+        black = TeamColor.objects.get(code='black')
+        deleted = self.client.delete(f"{self.url}?id={color['id']}")
+        self.assertEqual(deleted.status_code, status.HTTP_204_NO_CONTENT)
+        edited = self.client.put(f'{self.url}?id={black.id}', {'name': 'Onyx', 'hex': '#111111'}, format='json')
+        self.assertEqual(edited.status_code, status.HTTP_200_OK)
+        self.client.put(f"/api/stats/games/?id={created.data['id']}", {'location': 'Hall'}, format='json')
+
+        saved = self.client.get(f"/api/stats/games/?id={created.data['id']}").data
+        self.assertEqual({key: saved[key] for key in game if key.startswith('teamColor')},
+                         {key: game[key] for key in game if key.startswith('teamColor')})
+
+    def test_game_colors_must_be_rgb_codes(self):
+        game = Game.objects.create(start_date='2024-01-01T10:00:00Z')
         game.tenants.add(self.tenant_home)
-        self.assertEqual([c['code'] for c in self.client.get(self.url).data], [color.code])
+        response = self.client.put(f'/api/stats/games/?id={game.id}', {'teamColorHex1': 'red'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_administrators_can_edit_colors(self):
+        color = self.add().data
+        self.set_administrator()
+        url = f"{self.url}?id={color['id']}"
+        response = self.client.put(url, {'name': 'TEAL', 'hex': '#009090'}, format='json')
+        self.assertEqual(response.data, {**color, 'name': 'TEAL', 'hex': '#009090'})
+        taken = self.client.put(url, {'name': 'black'}, format='json')
+        self.assertEqual(taken.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_administrators_can_delete_colors(self):
+        color = self.add().data
+        self.set_administrator()
+        url = f"{self.url}?id={color['id']}"
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(self.client.delete(self.url).status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.client.delete(f'{self.url}?id=x').status_code, status.HTTP_404_NOT_FOUND)
+        self.assertNotIn('Teal', [c['name'] for c in self.client.get(self.url).data])
+
+    def test_only_administrators_can_edit_and_delete(self):
+        color = self.add().data
+        url = f"{self.url}?id={color['id']}"
+        self.assertEqual(self.client.put(url, {'name': 'X'}, format='json').status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(TeamColor.objects.filter(id=color['id']).exists())
 
     def test_invalid_colors_are_refused(self):
         self.add()
-        for name, hex in (('teal', '#008081'), ('', '#008080'), ('x' * 51, '#008080'),
-                          ('Lime', 'lime'), ('Lime', '#0f0'), ('Lime', '#00ff0g')):
+        count = TeamColor.objects.count()
+        for name, hex in (('teal', '#008081'), ('Teal', '#008081'), ('BLACK', '#000000'), ('', '#008080'),
+                          ('x' * 51, '#008080'), ('Lime', 'lime'), ('Lime', '#0f0'), ('Lime', '#00ff0g')):
             with self.subTest(name=name, hex=hex):
                 self.assertEqual(self.add(name, hex).status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(TeamColor.objects.count(), 1)
+        self.assertEqual(TeamColor.objects.count(), count)
 
-    def test_same_name_is_allowed_in_another_tenant(self):
-        TeamColor.objects.create(tenant=self.tenant_away, name='Teal', hex='#008080')
-        self.assertEqual(self.add().status_code, status.HTTP_201_CREATED)
-
-    def test_only_game_editors_with_a_tenant_can_add(self):
+    def test_only_game_editors_can_add(self):
         self.set_token_for(self.readonly_user)
         self.assertEqual(self.add().status_code, status.HTTP_403_FORBIDDEN)
         self.assertEqual(self.client.get(self.url).status_code, status.HTTP_200_OK)
-
-        self.set_token_for(self.user)
-        self.user.current_tenant = None
-        self.user.save(update_fields=['current_tenant'])
-        self.assertEqual(self.add().status_code, status.HTTP_403_FORBIDDEN)
-        self.assertEqual(self.client.get(self.url).data, [])
 
 
 class GameTenantAPITest(StatsAPITestCase):

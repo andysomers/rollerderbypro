@@ -3,11 +3,13 @@ import {CommonModule} from '@angular/common';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {of, throwError} from 'rxjs';
 import {ColorSelectComponent} from './color-select.component';
+import {ColorDialogComponent} from '../color-dialog/color-dialog.component';
 import {SelectComponent} from '../select/select.component';
 import {ColorService} from '../../services/color.service';
 import {NotificationService} from '../../services/notification.service';
 
-const TEAL = {code: 'custom-1', name: 'Teal', hex: '#008080'};
+const PINK = {id: 1, code: 'pink', name: 'Pink', hex: '#ff77cc'};
+const TEAL = {id: 2, code: 'custom-1', name: 'Teal', hex: '#008080'};
 
 describe('ColorSelectComponent', () => {
   let fixture: ComponentFixture<ColorSelectComponent>;
@@ -43,7 +45,7 @@ describe('ColorSelectComponent', () => {
     notificationService = jasmine.createSpyObj('NotificationService', ['show']);
     TestBed.configureTestingModule({
       imports: [CommonModule],
-      declarations: [ColorSelectComponent, SelectComponent],
+      declarations: [ColorSelectComponent, ColorDialogComponent, SelectComponent],
       providers: [
         {provide: ColorService, useValue: colorService},
         {provide: NotificationService, useValue: notificationService},
@@ -51,6 +53,7 @@ describe('ColorSelectComponent', () => {
       schemas: [NO_ERRORS_SCHEMA],
     });
     fixture = TestBed.createComponent(ColorSelectComponent);
+    fixture.componentRef.setInput('colors', [PINK]);
     selected = jasmine.createSpy('selected');
     fixture.componentInstance.selectEvent.subscribe(selected);
   });
@@ -58,14 +61,13 @@ describe('ColorSelectComponent', () => {
   it('offers the colors, ending with the option to add one', () => {
     element('.select').click();
     const texts = options().map(option => option.textContent!.trim());
-    expect(texts).toContain('Pink');
-    expect(texts[texts.length - 1]).toBe('Add new color...');
+    expect(texts).toEqual(['Pink', 'Add new color...']);
   });
 
   it('still selects an existing color', () => {
     element('.select').click();
     options().find(option => option.textContent!.trim() === 'Pink')!.click();
-    expect(selected).toHaveBeenCalledOnceWith(jasmine.objectContaining({code: 'pink'}));
+    expect(selected).toHaveBeenCalledOnceWith(PINK);
     expect(colorService.create).not.toHaveBeenCalled();
   });
 

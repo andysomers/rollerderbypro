@@ -1,0 +1,17 @@
+@use "colors";
+@use "variables";
+
+.color-row {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+// The border keeps dark colors visible.
+.color-swatch {
+  width: 24px;
+  height: 24px;
+  border: 1px solid colors.$secondary;
+  border-radius: variables.$field-border-radius;
+}

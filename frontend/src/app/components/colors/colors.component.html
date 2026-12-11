@@ -1,0 +1,29 @@
+<div class="page">
+  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
+  <div class="cards" *ngIf="!(state$ | async)!.data.loading">
+    <div class="card">
+      <div class="list">
+        <div class="list-item-secondary" *ngFor="let color of (state$ | async)!.data.filteredColors"
+             (click)="showDialog(color)">
+          <div class="list-text-secondary color-row">
+            <span class="color-swatch" [style.background-color]="color.hex"></span>
+            <span>{{ color.name }}</span>
+          </div>
+          <div class="list-text-secondary">{{ color.hex }}</div>
+        </div>
+        <div class="list-item-secondary" *ngIf="(state$ | async)!.data.filteredColors.length === 0">
+          <div class="list-text-message">
+            No colors found
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-color-dialog *ngIf="dialogVisible"
+                  [color]="editedColor"
+                  [colors]="(state$ | async)!.data.colors"
+                  (saveEvent)="onSaved()"
+                  (deleteEvent)="delete(editedColor!)"
+                  (closeEvent)="closeDialog()"></app-color-dialog>

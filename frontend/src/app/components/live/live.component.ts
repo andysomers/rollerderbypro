@@ -6,7 +6,7 @@ import {SkaterService} from "../../services/skater.service";
 import {GameService} from "../../services/game.service";
 import {ColorService} from "../../services/color.service";
 import {JamService} from "../../services/jam.service";
-import {forkJoin, Observable} from "rxjs";
+import {catchError, forkJoin, Observable, of} from "rxjs";
 import {TeamLineService} from "../../services/team-line.service";
 import {RouterTools} from "../../tools/router.tools";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -133,9 +133,9 @@ export class LiveComponent implements OnInit, OnDestroy {
 
     const gameId = this.state$.getValue().data.gameId;
     if (Objects.isNull(gameId)) {
-      this.colorService.loadWith(this.gameService.oneByLiveIsTrue()).subscribe(gameObserver);
+      this.gameService.oneByLiveIsTrue().subscribe(gameObserver);
     } else {
-      this.colorService.loadWith(this.gameService.oneById(gameId!)).subscribe(gameObserver);
+      this.gameService.oneById(gameId!).subscribe(gameObserver);
     }
   }
 
@@ -159,8 +159,11 @@ export class LiveComponent implements OnInit, OnDestroy {
       this.teamLineService.getTeamLinesByTeamId(game.teamId1),
       this.teamLineService.getTeamLinesByTeamId(game.teamId2),
       this.jamService.getJamByGameId(game.id),
+      // Only used to tell chart bars apart, so the page also works without.
+      this.colorService.getColors().pipe(catchError(() => of([]))),
     ]).subscribe({
-      next: ([team1, team2, skaters1, skaters2, lines1, lines2, jams]) => {
+      next: ([team1, team2, skaters1, skaters2, lines1, lines2, jams, colors]) => {
+        this.state$.invoke(state => state.withColors(colors));
         this.team1 = team1;
         this.team2 = team2;
         this.skaters1 = skaters1;

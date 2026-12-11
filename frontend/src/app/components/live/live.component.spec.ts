@@ -48,7 +48,7 @@ describe('LiveComponent polling', () => {
         {provide: SkaterService, useValue: skaterService},
         {provide: TeamLineService, useValue: teamLineService},
         {provide: GameService, useValue: gameService},
-        {provide: ColorService, useValue: {loadWith: (source: unknown) => source}},
+        {provide: ColorService, useValue: {getColors: () => of([])}},
         {provide: JamService, useValue: jamService},
         {provide: PageService, useValue: pageService},
         {provide: ActivatedRoute, useValue: {}},

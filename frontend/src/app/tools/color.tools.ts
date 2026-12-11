@@ -1,48 +1,96 @@
-import {Color} from "../models/color";
-
 export class ColorTools {
 
-  private static readonly COLORS: Color[] = [
-    {code: 'black', name: 'Black', hex: '#000000'},
-    {code: 'blue', name: 'Blue', hex: '#3333ff'},
-    {code: 'brown', name: 'Brown', hex: '#aa5500'},
-    {code: 'green', name: 'Green', hex: '#55aa00'},
-    {code: 'orange', name: 'Orange', hex: '#FFA500'},
-    {code: 'pink', name: 'Pink', hex: '#FF77cc'},
-    {code: 'purple', name: 'Purple', hex: '#990099'},
-    {code: 'red', name: 'Red', hex: '#cc0000'},
-    {code: 'white', name: 'White', hex: '#FFFFFF'},
-    {code: 'yellow', name: 'Yellow', hex: '#eeee00'},
-  ].sort((a, b) => a.name.localeCompare(b.name));
+  private static readonly WHITE = '#ffffff';
+  private static readonly BLACK = '#000000';
 
-  // Built-in colors plus the ones users added. Only replaced when those change, never modified.
-  private static colors: Color[] = ColorTools.COLORS;
+  // What team colors are drawn on: the surface of lists and fields (secondary-1200).
+  private static readonly SURFACE = '#1f252a';
 
-  public static getColors(): Color[] {
-    return ColorTools.colors;
+  // Minimum contrasts from the accessibility guidelines (WCAG AA), for shapes and for text.
+  public static readonly SHAPE_CONTRAST = 3;
+  public static readonly TEXT_CONTRAST = 4.5;
+
+  // RGB distance below which two colors are hard to tell apart.
+  private static readonly SIMILAR = 60;
+
+  /**
+   * Lightens a color just enough to stand out from the dark background. Colors that already do, are kept.
+   */
+  public static readable(hex: string | undefined, contrast?: number): string {
+    hex = hex || ColorTools.WHITE;
+    contrast ??= ColorTools.isGray(hex) ? ColorTools.TEXT_CONTRAST : ColorTools.SHAPE_CONTRAST;
+    let result = hex;
+    for (let step = 1; step <= 20 && ColorTools.contrast(result, ColorTools.SURFACE) < contrast; step++) {
+      result = ColorTools.mixHexColors(hex, ColorTools.WHITE, step / 20);
+    }
+    return result;
   }
 
-  public static getBuiltInColors(): Color[] {
-    return ColorTools.COLORS;
+  /**
+   * The colors to draw two opposing teams in: readable, and different from each other.
+   */
+  public static teamColors(hex1: string | undefined, hex2: string | undefined): [string, string] {
+    const color1 = ColorTools.readable(hex1);
+    const color2 = ColorTools.readable(hex2);
+    if (!ColorTools.isSimilar(color1, color2)) {
+      return [color1, color2];
+    }
+    const isLight = ColorTools.contrastingText(color2) === ColorTools.BLACK
+      && ColorTools.isSimilar(color2, ColorTools.mixHexColors(color2, ColorTools.WHITE, 0.5));
+    return [color1, ColorTools.readable(ColorTools.mixHexColors(color2, isLight ? ColorTools.BLACK : ColorTools.WHITE, 0.5))];
   }
 
-  public static find(code: string | undefined): Color | undefined {
-    return ColorTools.colors.find(color => color.code === code);
+  /**
+   * Readable colors that can be told apart from each other and from the given color.
+   */
+  public static palette(hexes: string[], except: string): string[] {
+    const result: string[] = [];
+    for (const hex of hexes.map(hex => ColorTools.readable(hex))) {
+      if (![except, ...result].some(other => ColorTools.isSimilar(hex, other))) {
+        result.push(hex);
+      }
+    }
+    return result;
   }
 
-  public static setCustomColors(customColors: Color[]): void {
-    ColorTools.colors = [...ColorTools.COLORS, ...customColors].sort((a, b) => a.name.localeCompare(b.name));
+  /**
+   * Black or white, whichever reads best on the background.
+   */
+  public static contrastingText(background: string): string {
+    return ColorTools.contrast(background, ColorTools.BLACK) >= ColorTools.contrast(background, ColorTools.WHITE)
+      ? ColorTools.BLACK : ColorTools.WHITE;
   }
 
-  public static addCustomColor(color: Color): void {
-    const customColors = ColorTools.colors.filter(candidate => !ColorTools.COLORS.includes(candidate));
-    ColorTools.setCustomColors([...customColors, color]);
+  /**
+   * Contrast ratio between two colors (WCAG): from 1 (none) to 21 (black on white).
+   */
+  public static contrast(hex1: string, hex2: string): number {
+    const luminance1 = ColorTools.luminance(hex1);
+    const luminance2 = ColorTools.luminance(hex2);
+    return (Math.max(luminance1, luminance2) + 0.05) / (Math.min(luminance1, luminance2) + 0.05);
   }
 
-  public static toHex(color: string | undefined, blackToWhite: boolean = false): string {
-    color = blackToWhite && color === 'black' ? 'white' : color;
-    const hex = ColorTools.find(color)?.hex;
-    return !hex ? ColorTools.toHex('white') : hex;
+  public static isSimilar(hex1: string, hex2: string): boolean {
+    const rgb1 = ColorTools.toRgb(hex1);
+    const rgb2 = ColorTools.toRgb(hex2);
+    return Math.hypot(...rgb1.map((value, i) => value - rgb2[i])) < ColorTools.SIMILAR;
+  }
+
+  // Without a hue of their own (black, charcoal), colors blend in with grid lines and borders.
+  private static isGray(hex: string): boolean {
+    const rgb = ColorTools.toRgb(hex);
+    return Math.max(...rgb) - Math.min(...rgb) < 40;
+  }
+
+  private static luminance(hex: string): number {
+    const [r, g, b] = ColorTools.toRgb(hex)
+      .map(value => value / 255)
+      .map(value => value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  private static toRgb(hex: string): number[] {
+    return [1, 3, 5].map(i => parseInt(hex.substring(i, i + 2), 16));
   }
 
   public static mixHexColors(color1: string, color2: string, factor: number): string {

@@ -1,7 +1,8 @@
 """
 Views for stats module.
 
-Implements CRUD operations for League, Team, Skater, Game, TeamLine, and Jam.
+Implements CRUD operations for League, Team, Skater, Game, TeamLine, and Jam,
+and StatsBook uploads.
 Uses query parameters for filtering.
 """
 from django.db import transaction
@@ -16,11 +17,13 @@ from apps.users.models import Tenant
 from rest_framework.permissions import IsAuthenticated
 from apps.users.scopes import Scope, get_scopes_for_user
 
-from .models import League, Team, Skater, Game, TeamLine, Jam
+from .models import League, Team, Skater, Game, TeamLine, Jam, StatsBook
 from .serializers import (
     LeagueSerializer, TeamSerializer, SkaterSerializer,
-    GameSerializer, TeamLineSerializer, JamSerializer
+    GameSerializer, TeamLineSerializer, JamSerializer, StatsBookSerializer
 )
+from .statsbook_import import SidesUnclearError, import_statsbook
+from .statsbook_parser import AWAY, HOME, MAX_FILE_SIZE, StatsBookError, parse_statsbook
 
 
 def has_scope(user, scope):
@@ -906,3 +909,81 @@ def jam_actions(request):
                 actions.append('delete')
 
     return Response(actions)
+
+
+# =============================================================================
+# StatsBook Views
+# =============================================================================
+
+@api_view(['GET', 'POST', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def statsbooks(request):
+    """Summarize, upload or remove the StatsBook of a game (?gameId=)."""
+    scope = Scope.GAMES_READ if request.method == 'GET' else Scope.GAMES_WRITE
+    if not has_scope(request.user, scope):
+        return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+
+    if request.method != 'GET':
+        tenant_error = write_requires_current_tenant(request.user)
+        if tenant_error:
+            return tenant_error
+
+    game_id = request.query_params.get('gameId')
+    if not game_id:
+        return Response({'error': 'gameId parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        game = scoped_games(request.user).get(id=game_id)
+    except (Game.DoesNotExist, ValueError):
+        return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'POST':
+        return upload_statsbook(request, game)
+
+    try:
+        statsbook = StatsBook.objects.get(game=game)
+    except StatsBook.DoesNotExist:
+        return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'DELETE':
+        statsbook.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    return Response(StatsBookSerializer(statsbook).data)
+
+
+def upload_statsbook(request, game):
+    """Parse the uploaded file and store it with the game, replacing an earlier upload.
+
+    The StatsBook's home team can be either team of the game. When the names don't tell
+    which, the answer is a 409: the client asks the user and sends homeTeam (1 or 2).
+    """
+    if not game.is_finished:
+        return Response({'error': 'The game is not finished'}, status=status.HTTP_400_BAD_REQUEST)
+    if not game.team_1_id or not game.team_2_id:
+        return Response({'error': 'Select both teams of the game first'}, status=status.HTTP_400_BAD_REQUEST)
+
+    file = request.FILES.get('file')
+    if file is None:
+        return Response({'error': 'file required'}, status=status.HTTP_400_BAD_REQUEST)
+    if file.size > MAX_FILE_SIZE:
+        return Response({'error': 'This file is too large to be a StatsBook'}, status=status.HTTP_400_BAD_REQUEST)
+
+    home_team = request.data.get('homeTeam')
+    if home_team not in (None, '1', '2'):
+        return Response({'error': 'homeTeam must be 1 or 2'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        book = parse_statsbook(file)
+    except StatsBookError as error:
+        return Response({'error': str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        statsbook = import_statsbook(book, game, file.name, int(home_team) if home_team else None)
+    except SidesUnclearError:
+        return Response({
+            'error': 'The teams in the StatsBook do not match the teams of this game',
+            'homeTeam': str(book.teams[HOME]),
+            'awayTeam': str(book.teams[AWAY]),
+        }, status=status.HTTP_409_CONFLICT)
+    return Response(StatsBookSerializer(statsbook).data, status=status.HTTP_201_CREATED)

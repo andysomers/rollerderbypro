@@ -1,7 +1,7 @@
 """
 Stats models for roller derby statistics tracking.
 
-Includes: League, Team, Skater, Game, Jam, TeamLine
+Includes: League, Team, Skater, Game, Jam, TeamLine, and the StatsBook tables
 """
 from django.db import models
 from apps.users.models import Tenant
@@ -293,3 +293,166 @@ class Jam(models.Model):
 
     def __str__(self):
         return f"Period {self.period} Jam {self.jam_number}"
+
+
+class StatsBook(models.Model):
+    """An uploaded WFTDA StatsBook: the official statistics of a finished game.
+
+    Kept apart from the jams we record ourselves, so the two can be compared.
+    """
+    game = models.OneToOneField(
+        Game,
+        on_delete=models.CASCADE,
+        related_name='statsbook',
+        db_column='gameId'
+    )
+    file_name = models.CharField(max_length=255, db_column='fileName')
+    # Things in the file that look wrong, for the person who uploaded it
+    warnings = models.JSONField(default=list)
+    uploaded_on = models.DateTimeField(auto_now_add=True, db_column='uploadedOn')
+
+    class Meta:
+        db_table = 'statsbook'
+
+    def __str__(self):
+        return f"StatsBook of game {self.game_id}"
+
+
+class StatsBookSkater(models.Model):
+    """A skater on a StatsBook roster."""
+    statsbook = models.ForeignKey(
+        StatsBook,
+        on_delete=models.CASCADE,
+        related_name='skaters',
+        db_column='statsbookId'
+    )
+    team = models.IntegerField()  # 1 or 2: the game's team_1 or team_2
+    # The same person in our own catalogue, when the skater number matches
+    skater = models.ForeignKey(
+        Skater,
+        on_delete=models.SET_NULL,
+        related_name='statsbook_skaters',
+        db_column='skaterId',
+        null=True,
+        blank=True
+    )
+    derby_name = models.CharField(max_length=100, blank=True, default='', db_column='derbyName')
+    derby_number = models.CharField(max_length=20, db_column='derbyNumber')
+    # False for skaters on the charter who did not skate this game
+    is_skating = models.BooleanField(default=True, db_column='isSkating')
+
+    class Meta:
+        db_table = 'statsbookSkater'
+        ordering = ['statsbook', 'team', 'derby_number']
+        unique_together = ['statsbook', 'team', 'derby_number']
+
+    def __str__(self):
+        return f"{self.derby_name} ({self.derby_number})"
+
+
+class StatsBookJam(models.Model):
+    """A jam in a StatsBook. Same period and jam number as the Jam we recorded."""
+    statsbook = models.ForeignKey(
+        StatsBook,
+        on_delete=models.CASCADE,
+        related_name='jams',
+        db_column='statsbookId'
+    )
+    period = models.IntegerField()
+    jam_number = models.IntegerField(db_column='jamNumber')
+
+    class Meta:
+        db_table = 'statsbookJam'
+        ordering = ['statsbook', 'period', 'jam_number']
+        unique_together = ['statsbook', 'period', 'jam_number']
+
+    def __str__(self):
+        return f"Period {self.period} Jam {self.jam_number}"
+
+
+class StatsBookScore(models.Model):
+    """What a jammer did in a jam. After a star pass there is a second one, for the pivot."""
+    jam = models.ForeignKey(
+        StatsBookJam,
+        on_delete=models.CASCADE,
+        related_name='scores',
+        db_column='jamId'
+    )
+    skater = models.ForeignKey(
+        StatsBookSkater,
+        on_delete=models.CASCADE,
+        related_name='scores',
+        db_column='statsbookSkaterId'
+    )
+    is_star_pass = models.BooleanField(default=False, db_column='isStarPass')  # Got the star from the jammer
+    is_lead = models.BooleanField(default=False, db_column='isLead')
+    is_lost = models.BooleanField(default=False, db_column='isLost')
+    is_called = models.BooleanField(default=False, db_column='isCalled')
+    is_injury = models.BooleanField(default=False, db_column='isInjury')
+    is_no_initial = models.BooleanField(default=False, db_column='isNoInitial')
+    points = models.IntegerField(default=0)
+    trips = models.JSONField(default=list)  # Points per scoring trip
+
+    class Meta:
+        db_table = 'statsbookScore'
+        ordering = ['jam', 'is_star_pass']
+
+    def __str__(self):
+        return f"{self.skater}: {self.points}"
+
+
+class StatsBookLineup(models.Model):
+    """A skater on the track in a jam."""
+    jam = models.ForeignKey(
+        StatsBookJam,
+        on_delete=models.CASCADE,
+        related_name='lineups',
+        db_column='jamId'
+    )
+    skater = models.ForeignKey(
+        StatsBookSkater,
+        on_delete=models.CASCADE,
+        related_name='lineups',
+        db_column='statsbookSkaterId'
+    )
+    # jammer, pivot or blocker, at the start of the jam: a star pass doesn't change it
+    position = models.CharField(max_length=10)
+    # StatsBook codes: - entered the box, S started in it, + and $ the same but also left it, 3 injured
+    box = models.CharField(max_length=20, blank=True, default='')
+    box_after_star_pass = models.CharField(max_length=20, blank=True, default='', db_column='boxAfterStarPass')
+
+    class Meta:
+        db_table = 'statsbookLineup'
+        ordering = ['jam', 'skater']
+        unique_together = ['jam', 'skater']
+
+    def __str__(self):
+        return f"{self.skater}: {self.position}"
+
+
+class StatsBookPenalty(models.Model):
+    """A penalty in a StatsBook."""
+    skater = models.ForeignKey(
+        StatsBookSkater,
+        on_delete=models.CASCADE,
+        related_name='penalties',
+        db_column='statsbookSkaterId'
+    )
+    period = models.IntegerField()
+    # Null when the StatsBook doesn't have a valid jam number for it
+    jam = models.ForeignKey(
+        StatsBookJam,
+        on_delete=models.CASCADE,
+        related_name='penalties',
+        db_column='jamId',
+        null=True,
+        blank=True
+    )
+    code = models.CharField(max_length=10)  # WFTDA penalty code, such as B for back block
+
+    class Meta:
+        db_table = 'statsbookPenalty'
+        ordering = ['id']
+
+    def __str__(self):
+        return f"{self.skater}: {self.code}"

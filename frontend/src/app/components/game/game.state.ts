@@ -7,6 +7,7 @@ import {ColorTools} from "../../tools/color.tools";
 import {Jam} from "../../models/jam";
 import {Action} from "../../models/action";
 import {Tenant} from "../../models/tenant";
+import {StatsBook, StatsBookTeams} from "../../models/statsbook";
 
 export interface GameData {
   gameId?: number;
@@ -39,6 +40,9 @@ export interface GameData {
   allTenants: Tenant[];
   selectedTenantIds: number[];
   defaultTenantId: number | null;
+  statsBook?: StatsBook;
+  statsBookTeams?: StatsBookTeams; // Set when the user has to tell which team is which
+  statsBookLoading: boolean;
 }
 
 export class GameState {
@@ -80,10 +84,13 @@ export class GameState {
       allTenants: [],
       selectedTenantIds: [],
       defaultTenantId: null,
+      statsBook: undefined,
+      statsBookTeams: undefined,
+      statsBookLoading: false,
     });
   }
 
-  public refresh(leagues: League[], teams: Team[], skaters: Skater[], game: Game | undefined, jams: Jam[], actions: Action[]): GameState {
+  public refresh(leagues: League[], teams: Team[], skaters: Skater[], game: Game | undefined, jams: Jam[], actions: Action[], statsBook: StatsBook | undefined): GameState {
     const team1 = teams.find(team => team.id === game?.teamId1);
     const team2 = teams.find(team => team.id === game?.teamId2);
     const league1 = !team1 ? undefined : leagues.find(league => league.id === team1.leagueId);
@@ -118,6 +125,8 @@ export class GameState {
       isFinished: game?.isFinished || false,
       liveStreamUrl: game?.liveStreamUrl || '',
       selectedTenantIds: game?.tenantIds || defaultTenantIds,
+      statsBook: statsBook,
+      statsBookTeams: undefined,
       dirty: false,
       loading: false,
     }).validate();
@@ -149,6 +158,54 @@ export class GameState {
 
   public get canSave(): boolean {
     return (this.data.dirty || this.tenantsDirty) && this.data.valid;
+  }
+
+  /** A StatsBook is for a finished game (as saved) between two known teams. */
+  public get canUploadStatsBook(): boolean {
+    const game = this.data.game;
+    return this.canEdit && !this.data.statsBookLoading && !!game?.isFinished && !!game.teamId1 && !!game.teamId2;
+  }
+
+  public get statsBookTeamNames(): string[] {
+    const game = this.data.game;
+    return [game?.teamId1, game?.teamId2].map(id => {
+      const team = this.data.teams.find(team => team.id === id);
+      const league = this.data.leagues.find(league => league.id === team?.leagueId);
+      return [league?.displayName, team?.displayName].filter(name => !!name).join(' / ');
+    });
+  }
+
+  public get statsBookSummary(): string {
+    const statsBook = this.data.statsBook;
+    if (!statsBook) {
+      return '';
+    }
+    return `${statsBook.jamCount} jams, score ${statsBook.score1} - ${statsBook.score2}, `
+      + `penalties ${statsBook.penalties1} - ${statsBook.penalties2}`;
+  }
+
+  public withStatsBook(statsBook: StatsBook | undefined): GameState {
+    return new GameState({
+      ...this.data,
+      statsBook: statsBook,
+      statsBookTeams: undefined,
+      statsBookLoading: false,
+    });
+  }
+
+  public withStatsBookTeams(statsBookTeams: StatsBookTeams | undefined): GameState {
+    return new GameState({
+      ...this.data,
+      statsBookTeams: statsBookTeams,
+      statsBookLoading: false,
+    });
+  }
+
+  public withStatsBookLoading(statsBookLoading: boolean): GameState {
+    return new GameState({
+      ...this.data,
+      statsBookLoading: statsBookLoading,
+    });
   }
 
   public get gameTitle(): string {

@@ -113,6 +113,59 @@
                       (checked)="withIsFinished($event)"></app-checkbox>
       </div>
     </div>
+    <div class="form" *ngIf="!!(state$ | async)!.data.game">
+      <div class="field">
+        <label class="field-label">WFTDA StatsBook</label>
+        <div class="field-text-with-actions">
+          <label class="field-text field-file" for="game-statsbook">
+            <ng-container *ngIf="(state$ | async)!.data.statsBookLoading; else statsBookFile">
+              <span class="field-file-placeholder">Please wait...</span>
+            </ng-container>
+            <ng-template #statsBookFile>
+              <span class="ellipsis" *ngIf="(state$ | async)!.data.statsBook; else noStatsBook">{{(state$ | async)!.data.statsBook!.fileName}}</span>
+            </ng-template>
+            <ng-template #noStatsBook>
+              <span class="field-file-placeholder" *ngIf="!(state$ | async)!.canEdit">No StatsBook</span>
+              <span class="field-file-placeholder" *ngIf="(state$ | async)!.canEdit">
+                {{ (state$ | async)!.canUploadStatsBook ? 'Choose a StatsBook...' : 'Save the game with two teams and as finished first' }}
+              </span>
+            </ng-template>
+            <!-- No accept: StatsBooks can come without a file extension. The API checks the contents. -->
+            <input type="file" id="game-statsbook"
+                   [disabled]="!(state$ | async)!.canUploadStatsBook"
+                   (change)="withStatsBookFile($event)"/>
+          </label>
+          <button class="button-icon-secondary" type="button"
+                  *ngIf="(state$ | async)!.canEdit"
+                  [disabled]="!(state$ | async)!.data.statsBook || (state$ | async)!.data.statsBookLoading"
+                  (click)="deleteStatsBook()">
+            <app-icon name="delete"></app-icon>
+          </button>
+        </div>
+        <div class="field-info" *ngIf="(state$ | async)!.data.statsBook">
+          {{(state$ | async)!.statsBookSummary}}
+        </div>
+        <div class="field-error" *ngFor="let warning of (state$ | async)!.data.statsBook?.warnings">
+          {{warning}}
+        </div>
+      </div>
+      <div class="field" *ngIf="(state$ | async)!.data.statsBookTeams">
+        <div class="field-info">
+          The StatsBook is for {{(state$ | async)!.data.statsBookTeams!.homeTeam}}
+          against {{(state$ | async)!.data.statsBookTeams!.awayTeam}}.
+          Which team is {{(state$ | async)!.data.statsBookTeams!.homeTeam}}?
+        </div>
+        <div class="header-actions">
+          <button class="button-secondary" type="button"
+                  *ngFor="let teamName of (state$ | async)!.statsBookTeamNames; let i = index"
+                  (click)="withStatsBookHomeTeam(i + 1)">
+            {{teamName}}
+          </button>
+          <button class="button-secondary" type="button" (click)="cancelStatsBook()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
     <div class="field-group" *ngIf="(state$ | async)!.data.allTenants.length > 0">
       <div class="field">
         <label class="field-label">Tenants</label>

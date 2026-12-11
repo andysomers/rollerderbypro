@@ -30,4 +30,7 @@ urlpatterns = [
     # Jams
     path('jams/', views.jams, name='jams'),
     path('jams/actions/', views.jam_actions, name='jam-actions'),
+
+    # StatsBooks
+    path('statsbooks/', views.statsbooks, name='statsbooks'),
 ]

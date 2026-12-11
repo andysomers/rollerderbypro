@@ -4,10 +4,6 @@ A web app for running a roller derby league: training courses and skill sign-off
 rules tests and flash cards, and game statistics (leagues, teams, line-ups, jam-by-jam
 scoring and live stats). Several leagues can share one installation.
 
-> **This repository is not maintained.** It is published once, as a starting point.
-> Issues and pull requests will not be answered. **Fork it** and make it your own:
-> you are responsible for keeping your copy and its dependencies up to date.
-
 ## What's inside
 
 | Part | Technology | Folder |

@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # pip itself: the base image's bundled pip has known advisories
-ARG PIP_VERSION=26.3
+ARG PIP_VERSION=26.3.1
 RUN pip install --no-cache-dir --upgrade "pip==${PIP_VERSION}"
 
 # Install Python dependencies
@@ -36,7 +36,7 @@ RUN apt-get update && apt-get install -y \
 
 # Upgrade the final stage's own pip too, so its old dist-info does not linger
 # next to the copied one
-ARG PIP_VERSION=26.3
+ARG PIP_VERSION=26.3.1
 RUN pip install --no-cache-dir --upgrade "pip==${PIP_VERSION}"
 
 # Copy installed packages from builder

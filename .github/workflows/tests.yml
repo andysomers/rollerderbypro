@@ -61,6 +61,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      # karma.conf.js runs headless Chrome; the runner image ships Google Chrome.
+      # Vitest with jsdom: no browser needed.
       - name: Run tests
         run: npx ng test --watch=false

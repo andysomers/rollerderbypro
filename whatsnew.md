@@ -1,5 +1,12 @@
 # What's new
 
+## 2026-12-11: Team name cues
+
+- Each team color on a game now has a **name cue** next to it: what officials call the team instead of its color. Leave it empty to use the color.
+- Teams can keep a list of name cues, with how to pronounce them, on their own page. Those are suggested on a game, but you can type any other.
+- A game's name cues show next to the team names on the game, the jams pages and the stats page, such as "Toaster City (Toaster)".
+- As WFTDA asks, name cues can't contain numbers or be the same for both teams, and you get a warning when one contains a color.
+
 ## 2026-12-11: Add your own team colors
 
 - Both team color selects on a game now end with **Add new color...**. Pick a color, give it a name, and it's selected right away.

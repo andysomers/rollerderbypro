@@ -19,6 +19,38 @@
             {{(state$ | async)!.data.displayNameError}}
           </div>
         </div>
+        <div class="field">
+          <label class="field-label">Name Cues</label>
+          <div class="field-info">
+            What officials can call the team instead of its color. WFTDA suggests at least two,
+            of one to three syllables, without colors or numbers.
+          </div>
+          @for (cue of (state$ | async)!.data.nameCues; track $index) {
+            <div class="name-cue">
+              <input type="text" class="field-text" placeholder="Name cue" aria-label="Name cue" maxlength="50"
+                     [disabled]="!(state$ | async)!.canEdit"
+                     [value]="cue.name"
+                     (input)="withNameCueName($index, $event)"/>
+              <input type="text" class="field-text" placeholder="Pronunciation" aria-label="Pronunciation" maxlength="100"
+                     [disabled]="!(state$ | async)!.canEdit"
+                     [value]="cue.pronunciation || ''"
+                     (input)="withNameCuePronunciation($index, $event)"/>
+              @if ((state$ | async)!.canEdit) {
+                <button type="button" class="button-icon-secondary" aria-label="Delete name cue" (click)="deleteNameCue($index)">
+                  <app-icon name="delete"></app-icon>
+                </button>
+              }
+            </div>
+            @if ((state$ | async)!.data.nameCueErrors[$index]; as error) {
+              <div class="field-error">{{ error }}</div>
+            }
+          }
+          @if ((state$ | async)!.canEdit) {
+            <div>
+              <button type="button" class="button-secondary" (click)="addNameCue()">Add Name Cue</button>
+            </div>
+          }
+        </div>
       </div>
     </div>
   </div>

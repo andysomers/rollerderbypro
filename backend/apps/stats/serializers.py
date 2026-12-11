@@ -25,6 +25,21 @@ class LeagueSerializer(serializers.ModelSerializer):
         fields = ['id', 'displayName', 'tenantId']
 
 
+class NameCueField(serializers.RegexField):
+    """A team name cue. WFTDA doesn't allow numbers in them."""
+
+    def __init__(self, **kwargs):
+        super().__init__(r'^\D+\Z', max_length=50, error_messages={
+            'invalid': 'Name cues may not contain numbers',
+        }, **kwargs)
+
+
+class NameCueSerializer(serializers.Serializer):
+    """Serializer for a name cue of a team."""
+    name = NameCueField()
+    pronunciation = serializers.CharField(allow_blank=True, required=False, max_length=100)
+
+
 class TeamSerializer(serializers.ModelSerializer):
     """Serializer for Team model."""
     displayName = serializers.CharField(source='display_name')
@@ -32,10 +47,11 @@ class TeamSerializer(serializers.ModelSerializer):
         source='league',
         queryset=League.objects.all()
     )
+    nameCues = serializers.ListField(source='name_cues', child=NameCueSerializer(), required=False)
 
     class Meta:
         model = Team
-        fields = ['id', 'displayName', 'leagueId']
+        fields = ['id', 'displayName', 'leagueId', 'nameCues']
 
 
 class SkaterSerializer(serializers.ModelSerializer):
@@ -82,6 +98,7 @@ class GameSerializer(serializers.ModelSerializer):
         source='team_color_name_1', allow_blank=True, required=False, max_length=50)
     teamColorHex1 = serializers.RegexField(
         r'^#[0-9a-fA-F]{6}\Z', source='team_color_hex_1', allow_blank=True, required=False)
+    nameCue1 = NameCueField(source='name_cue_1', allow_blank=True, required=False)
     teamId2 = serializers.PrimaryKeyRelatedField(
         source='team_2',
         queryset=Team.objects.all(),
@@ -93,6 +110,7 @@ class GameSerializer(serializers.ModelSerializer):
         source='team_color_name_2', allow_blank=True, required=False, max_length=50)
     teamColorHex2 = serializers.RegexField(
         r'^#[0-9a-fA-F]{6}\Z', source='team_color_hex_2', allow_blank=True, required=False)
+    nameCue2 = NameCueField(source='name_cue_2', allow_blank=True, required=False)
     isLive = serializers.BooleanField(source='is_live')
     isFinished = serializers.BooleanField(source='is_finished')
     liveStreamUrl = serializers.CharField(source='live_stream_url', allow_blank=True, required=False)
@@ -109,8 +127,8 @@ class GameSerializer(serializers.ModelSerializer):
         model = Game
         fields = [
             'id', 'startDate', 'location',
-            'teamId1', 'teamColor1', 'teamColorName1', 'teamColorHex1',
-            'teamId2', 'teamColor2', 'teamColorName2', 'teamColorHex2',
+            'teamId1', 'teamColor1', 'teamColorName1', 'teamColorHex1', 'nameCue1',
+            'teamId2', 'teamColor2', 'teamColorName2', 'teamColorHex2', 'nameCue2',
             'isLive', 'isFinished', 'liveStreamUrl',
             'score1', 'score2', 'tenantIds'
         ]
@@ -119,6 +137,14 @@ class GameSerializer(serializers.ModelSerializer):
         if value == []:
             raise serializers.ValidationError('At least one tenant must be provided')
         return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if 'name_cue_1' in attrs or 'name_cue_2' in attrs:
+            cue_1, cue_2 = (attrs.get(field, getattr(self.instance, field, '')) for field in ('name_cue_1', 'name_cue_2'))
+            if cue_1 and cue_1.lower() == cue_2.lower():
+                raise serializers.ValidationError({'nameCue2': 'Teams may not have the same name cue'})
+        return attrs
 
 
 class TeamLineSerializer(serializers.ModelSerializer):

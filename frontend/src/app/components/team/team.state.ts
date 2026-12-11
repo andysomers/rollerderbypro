@@ -1,6 +1,8 @@
 import {League} from "../../models/league";
 import {Team} from "../../models/team";
 import {Action} from "../../models/action";
+import {NameCue} from "../../models/name-cue";
+import {NameCueTools} from "../../tools/name-cue.tools";
 
 export interface TeamData {
   leagueId?: number;
@@ -10,6 +12,8 @@ export interface TeamData {
   actions: Action[];
   displayName: string;
   displayNameError: string;
+  nameCues: NameCue[];
+  nameCueErrors: string[];
   dirty: boolean;
   valid: boolean;
   loading: boolean;
@@ -31,6 +35,8 @@ export class TeamState {
       actions: [],
       displayName: '',
       displayNameError: '',
+      nameCues: [],
+      nameCueErrors: [],
       dirty: false,
       valid: true,
       loading: true,
@@ -56,6 +62,7 @@ export class TeamState {
       team: team,
       actions: actions,
       displayName: team?.displayName || '',
+      nameCues: team?.nameCues || [],
       displayNameError: '',
       dirty: false,
       loading: false,
@@ -85,6 +92,43 @@ export class TeamState {
     }).validate();
   }
 
+  public withNameCue(index: number, change: Partial<NameCue>): TeamState {
+    return this.withNameCues(this.data.nameCues.map((cue, i) => i === index ? {...cue, ...change} : cue));
+  }
+
+  public withAddedNameCue(): TeamState {
+    return this.withNameCues([...this.data.nameCues, {name: '', pronunciation: ''}]);
+  }
+
+  public withoutNameCue(index: number): TeamState {
+    return this.withNameCues(this.data.nameCues.filter((cue, i) => i !== index));
+  }
+
+  private withNameCues(nameCues: NameCue[]): TeamState {
+    return new TeamState({
+      ...this.data,
+      nameCues: nameCues,
+      dirty: true,
+    }).validate();
+  }
+
+  /** The name cues to save: rows that were left empty don't count. */
+  public get filledNameCues(): NameCue[] {
+    return this.data.nameCues
+      .map(cue => ({name: cue.name.trim(), pronunciation: (cue.pronunciation ?? '').trim()}))
+      .filter(cue => cue.name || cue.pronunciation);
+  }
+
+  private nameCueError(cue: NameCue, index: number): string {
+    if (!cue.name.trim()) {
+      return cue.pronunciation?.trim() ? 'Name cue is required' : '';
+    }
+    if (this.data.nameCues.some((other, i) => i < index && NameCueTools.isSame(other.name, cue.name))) {
+      return 'This name cue is already in the list';
+    }
+    return NameCueTools.error(cue.name);
+  }
+
   private validate(): TeamState {
     let displayNameError = '';
     if (!this.data.displayName) {
@@ -93,10 +137,13 @@ export class TeamState {
       displayNameError = 'Team name must be at least 3 characters';
     }
 
+    const nameCueErrors = this.data.nameCues.map((cue, index) => this.nameCueError(cue, index));
+
     return new TeamState({
       ...this.data,
       displayNameError: displayNameError,
-      valid: !displayNameError,
+      nameCueErrors: nameCueErrors,
+      valid: !displayNameError && !nameCueErrors.some(error => error),
     });
   }
 }

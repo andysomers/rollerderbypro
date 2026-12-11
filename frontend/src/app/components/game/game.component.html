@@ -40,19 +40,61 @@
       </div>
 
       <div class="field-columns-50-50">
-        <div class="field">
-          <label class="field-label">Team 1 Color</label>
-          <app-color-select [disabled]="!(state$ | async)!.canEdit"
-                            [selection]="(state$ | async)!.data.color1"
-                            [colors]="(state$ | async)!.data.colors"
-                            (selectEvent)="withColor1($event)"></app-color-select>
+        <div class="team-identifiers">
+          <div class="field">
+            <label class="field-label">Team 1 Color</label>
+            <app-color-select [disabled]="!(state$ | async)!.canEdit"
+                              [selection]="(state$ | async)!.data.color1"
+                              [colors]="(state$ | async)!.data.colors"
+                              (selectEvent)="withColor1($event)"></app-color-select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="nameCue1">Team 1 Name Cue</label>
+            <input type="text" class="field-text" id="nameCue1" list="nameCues1" maxlength="50" autocomplete="off"
+                   [disabled]="!(state$ | async)!.canEdit"
+                   [value]="(state$ | async)!.data.nameCue1"
+                   (input)="withNameCue1($event)"/>
+            <datalist id="nameCues1">
+              <option *ngFor="let cue of (state$ | async)!.data.team1?.nameCues" [value]="cue.name"></option>
+            </datalist>
+            <div class="field-error" *ngIf="(state$ | async)!.data.nameCueErrors[0]">
+              {{ (state$ | async)!.data.nameCueErrors[0] }}
+            </div>
+            <div class="field-info" *ngIf="(state$ | async)!.nameCueWarning((state$ | async)!.data.nameCue1) as warning">
+              {{ warning }}
+            </div>
+            <div class="field-info" *ngIf="(state$ | async)!.pronunciation((state$ | async)!.data.team1, (state$ | async)!.data.nameCue1) as pronunciation">
+              Pronounced: {{ pronunciation }}
+            </div>
+          </div>
         </div>
-        <div class="field">
-          <label class="field-label">Team 2 Color</label>
-          <app-color-select [disabled]="!(state$ | async)!.canEdit"
-                            [selection]="(state$ | async)!.data.color2"
-                            [colors]="(state$ | async)!.data.colors"
-                            (selectEvent)="withColor2($event)"></app-color-select>
+        <div class="team-identifiers">
+          <div class="field">
+            <label class="field-label">Team 2 Color</label>
+            <app-color-select [disabled]="!(state$ | async)!.canEdit"
+                              [selection]="(state$ | async)!.data.color2"
+                              [colors]="(state$ | async)!.data.colors"
+                              (selectEvent)="withColor2($event)"></app-color-select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="nameCue2">Team 2 Name Cue</label>
+            <input type="text" class="field-text" id="nameCue2" list="nameCues2" maxlength="50" autocomplete="off"
+                   [disabled]="!(state$ | async)!.canEdit"
+                   [value]="(state$ | async)!.data.nameCue2"
+                   (input)="withNameCue2($event)"/>
+            <datalist id="nameCues2">
+              <option *ngFor="let cue of (state$ | async)!.data.team2?.nameCues" [value]="cue.name"></option>
+            </datalist>
+            <div class="field-error" *ngIf="(state$ | async)!.data.nameCueErrors[1]">
+              {{ (state$ | async)!.data.nameCueErrors[1] }}
+            </div>
+            <div class="field-info" *ngIf="(state$ | async)!.nameCueWarning((state$ | async)!.data.nameCue2) as warning">
+              {{ warning }}
+            </div>
+            <div class="field-info" *ngIf="(state$ | async)!.pronunciation((state$ | async)!.data.team2, (state$ | async)!.data.nameCue2) as pronunciation">
+              Pronounced: {{ pronunciation }}
+            </div>
+          </div>
         </div>
       </div>
 

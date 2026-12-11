@@ -100,12 +100,29 @@ export class TeamComponent implements OnInit {
     this.state$.invoke(state => state.withDisplayName(event.target.value));
   }
 
+  public withNameCueName(index: number, event: any): void {
+    this.state$.invoke(state => state.withNameCue(index, {name: event.target.value}));
+  }
+
+  public withNameCuePronunciation(index: number, event: any): void {
+    this.state$.invoke(state => state.withNameCue(index, {pronunciation: event.target.value}));
+  }
+
+  public addNameCue(): void {
+    this.state$.invoke(state => state.withAddedNameCue());
+  }
+
+  public deleteNameCue(index: number): void {
+    this.state$.invoke(state => state.withoutNameCue(index));
+  }
+
   public save(): void {
     const state = this.state$.getValue();
     if (!state.data.team) {
       const newTeam = {
         displayName: state.data.displayName,
         leagueId: state.data.leagueId,
+        nameCues: state.filledNameCues,
       };
       this.teamService.createTeam(newTeam).subscribe({
         next: team => {
@@ -122,6 +139,7 @@ export class TeamComponent implements OnInit {
       id: state.data.team.id,
       displayName: state.data.displayName,
       leagueId: state.data.leagueId,
+      nameCues: state.filledNameCues,
     };
     this.teamService.updateTeam(state.data.team.id, updatedTeam).subscribe({
       next: () => this.refresh(),

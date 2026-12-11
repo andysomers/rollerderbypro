@@ -127,9 +127,11 @@ export class GameComponent implements OnInit {
       teamColor1: state.data.color1?.code ?? '',
       teamColorName1: state.data.color1?.name ?? '',
       teamColorHex1: state.data.color1?.hex ?? '',
+      nameCue1: state.data.nameCue1.trim(),
       teamColor2: state.data.color2?.code ?? '',
       teamColorName2: state.data.color2?.name ?? '',
       teamColorHex2: state.data.color2?.hex ?? '',
+      nameCue2: state.data.nameCue2.trim(),
       isLive: state.data.isLive,
       isFinished: state.data.isFinished,
       liveStreamUrl: state.data.liveStreamUrl,
@@ -214,6 +216,14 @@ export class GameComponent implements OnInit {
 
   public withColor2(color?: Color): void {
     this.state$.invoke(state => state.withColor2(color));
+  }
+
+  public withNameCue1(event: any): void {
+    this.state$.invoke(state => state.withNameCue1(event.target.value));
+  }
+
+  public withNameCue2(event: any): void {
+    this.state$.invoke(state => state.withNameCue2(event.target.value));
   }
 
   public withIsLive(isLive: boolean): void {

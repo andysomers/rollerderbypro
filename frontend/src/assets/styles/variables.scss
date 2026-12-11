@@ -99,8 +99,7 @@ $field-primary-hover-border-color: transparent;
 $field-primary-disabled-background-color: $field-primary-background-color;
 
 $field-info-color: $field-color;
-$field-info-background-color: $field-background-color;
-$field-info-border-color: transparent;
+$field-info-border-color: $subtitle-color;
 
 $field-error-color: $text-primary;
 $field-error-background-color: var(--primary-1100, #{colors.$primary-1100});

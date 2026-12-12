@@ -12,7 +12,6 @@ import {LapInfo} from "../../models/lapInfo";
 })
 export class TrackComponent {
 
-  private readonly black: string = ColorTools.getStyleColor('black');
   private readonly trackColor = ColorTools.getStyleColor('neutral-1400');
   private readonly insideColor = ColorTools.getStyleColor('neutral-1100');
 
@@ -36,7 +35,7 @@ export class TrackComponent {
 
   @Input()
   public set mainColor(mainColor: string) {
-    this._mainColor = mainColor === '#000000' ? ColorTools.toHex('white') : mainColor;
+    this._mainColor = ColorTools.readable(mainColor);
   }
 
   public get mainColor(): string {
@@ -51,7 +50,7 @@ export class TrackComponent {
 
   public lapInfoMap: Map<String, number> = new Map<String, number>();
   private trackSize = this.calculateTrackSize(TrackComponent.TRACK_WIDTH_DEFAULT);
-  private _mainColor: string = ColorTools.toHex('white');
+  private _mainColor: string = '#ffffff';
 
   public onClick(segment: number, lane: number): void {
     if (!this.editable) {
@@ -115,7 +114,7 @@ export class TrackComponent {
     const max = this.getMaxValue();
     const brightness = Math.max(0, Math.min(max, value)) / max;
     const backgroundColor = lane === 0 ? this.insideColor : ColorTools.mixHexColors(this.trackColor, this.mainColor, brightness);
-    const color = ColorTools.mixHexColors(backgroundColor, this.black, 0.7);
+    const color = ColorTools.contrastingText(backgroundColor);
 
     let result = "";
     result += lane === 0 ? '' : this.cursor(this.editable ? "pointer" : "default");
@@ -186,8 +185,7 @@ export class TrackComponent {
   }
 
   private border(position: string, opacity: number = 1): string {
-    const opacityString = Math.round(opacity * 99);
-    return `border-${position}: 1px solid ${this.mainColor}${opacityString}; `;
+    return `border-${position}: 1px solid ${ColorTools.hexToRgba(this.mainColor, opacity)}; `;
   }
 
   private radius(position: string, multiplier: number): string {

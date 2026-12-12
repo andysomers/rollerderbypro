@@ -162,11 +162,8 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     // Static options - computed once when skaters/lines change
-    this.backgroundColors$ = this.state$.getSignal(state => state.data.game, game => {
-      const color1 = game?.teamColor1;
-      const color2 = game?.teamColor2;
-      return [ColorTools.toHex(color1), ColorTools.toHex(color2)];
-    });
+    this.backgroundColors$ = this.state$.getSignal(state => state.data.game, game =>
+      ColorTools.teamColors(game?.teamColorHex1, game?.teamColorHex2));
     this.lineOptions$ = this.state$.signal(state => [state.data.lines1, state.data.lines2]);
     this.jammerOptions$ = this.state$.getSignal(state => ({
       skaters1: state.data.skaters1,

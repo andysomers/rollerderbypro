@@ -43,22 +43,13 @@ jobs:
           DJANGO_SETTINGS_MODULE: config.settings.dev
         run: coverage run manage.py test
 
-      # Settings in backend/.coveragerc. Shown on the run's summary page.
+      # Settings in backend/.coveragerc. Same table as the frontend, on the run's summary page.
       - name: Report coverage
         if: ${{ !cancelled() }}
         run: |
           coverage report
-          {
-            echo '## Backend coverage'
-            echo
-            coverage report --format=total | sed 's/^/**Total: /; s/$/%**/'
-            echo
-            echo '<details><summary>Per file</summary>'
-            echo
-            coverage report --format=markdown --sort=cover
-            echo
-            echo '</details>'
-          } >> "$GITHUB_STEP_SUMMARY"
+          coverage json -q -o coverage.json
+          python scripts/coverage_summary.py coverage.json >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     name: Frontend (Angular)

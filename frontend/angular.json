@@ -86,7 +86,10 @@
             "tsConfig": "tsconfig.spec.json",
             "reporters": ["default"],
             "buildTarget": ":build:testing",
-            "runner": "vitest"
+            "runner": "vitest",
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": ["**/*.spec.ts"],
+            "coverageReporters": ["text-summary", "html"]
           }
         }
       }

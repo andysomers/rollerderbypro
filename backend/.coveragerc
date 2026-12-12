@@ -1,0 +1,12 @@
+# Test coverage for the backend: coverage run manage.py test && coverage report
+[run]
+branch = True
+source =
+    apps
+    config
+omit =
+    */migrations/*
+    */tests.py
+
+[report]
+skip_empty = True

@@ -13,3 +13,5 @@ __pycache__/
 *.py[cod]
 /backend/.venv
 /backend/staticfiles
+/backend/.coverage
+/backend/htmlcov

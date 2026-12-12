@@ -89,7 +89,7 @@
             "runner": "vitest",
             "coverageInclude": ["src/app/**/*.ts"],
             "coverageExclude": ["**/*.spec.ts"],
-            "coverageReporters": ["text-summary", "html"]
+            "coverageReporters": ["text-summary", "html", "json-summary"]
           }
         }
       }

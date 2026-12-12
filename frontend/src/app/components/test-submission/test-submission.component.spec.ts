@@ -411,9 +411,10 @@ describe('Taking a test', () => {
 
   describe('leaving', () => {
 
-    it('asks before stopping an unfinished test', () => {
+    it('asks before stopping an unfinished test, and keeps the answers for next time', () => {
       const page = open(TestType.MANDATORY);
       page.answerCorrectly();
+      const answered = page.question();
 
       page.back();
       const dialog = page.dialog()!;
@@ -422,6 +423,13 @@ describe('Taking a test', () => {
 
       dialog.onConfirm();
       expect(router.navigate).toHaveBeenCalledWith(['/tests', TEST_ID]);
+      page.fixture.destroy();
+
+      const again = open(TestType.MANDATORY);
+      expect(again.progress()).toBe('2 of 3');
+      again.previous();
+      expect(again.question()).toBe(answered);
+      CORRECT[answered].forEach(text => expect(again.isSelected(text)).toBe(true));
     });
 
     it('goes straight back to the test once it is submitted', () => {

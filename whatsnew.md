@@ -1,5 +1,9 @@
 # What's new
 
+## 2026-12-12: No more delete buttons that don't work
+
+- Skaters and lines from another league no longer show a delete button. Deleting them was already refused, so the button only led to an error.
+
 ## 2026-12-11: Add your own team colors
 
 - Both team color selects on a game now end with **Add new color...**. Pick a color, give it a name, and it's selected right away.

@@ -511,8 +511,8 @@ def skater_actions(request):
     can_edit = Scope.SKATERS_WRITE in user_scopes
     if can_edit:
         actions.append('edit')
-        # Skaters can always be deleted if user can edit
-        if request.query_params.get('id'):
+        skater_id = request.query_params.get('id')
+        if skater_id and scoped_skaters(request.user).filter(id=skater_id).exists():
             actions.append('delete')
 
     return Response(actions)
@@ -811,7 +811,8 @@ def team_line_actions(request):
     can_edit = Scope.TEAMS_WRITE in user_scopes
     if can_edit:
         actions.append('edit')
-        if request.query_params.get('id'):
+        line_id = request.query_params.get('id')
+        if line_id and scoped_lines(request.user).filter(id=line_id).exists():
             actions.append('delete')
 
     return Response(actions)

@@ -32,20 +32,27 @@ jobs:
 
       # mysqlclient builds against the MySQL client headers, even though the
       # tests themselves run on SQLite (see config/settings/dev.py).
+      # The runner image also lists third-party apt repos (e.g. packages.microsoft.com) that we
+      # don't use. When one of them is down, apt-get update fails although Ubuntu's own lists were
+      # fetched, so carry on with a warning: the install below still fails if a package is missing.
       - name: Install system packages
-        run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
+        run: |
+          sudo apt-get update || echo "::warning::apt-get update reported errors; installing from the lists it did fetch"
+          sudo apt-get install -y default-libmysqlclient-dev pkg-config
 
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Run tests
+        id: tests
         env:
           DJANGO_SETTINGS_MODULE: config.settings.dev
         run: coverage run manage.py test
 
       # Settings in backend/.coveragerc. Same table as the frontend, on the run's summary page.
+      # Only when the tests ran: after an earlier step failed there is nothing to report.
       - name: Report coverage
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
         run: |
           coverage report
           coverage json -q -o coverage.json

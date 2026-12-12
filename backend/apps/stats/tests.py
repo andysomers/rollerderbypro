@@ -1,6 +1,5 @@
 """Tests for stats module with tenant-aware games/jams."""
 from datetime import datetime, timezone as dt_timezone
-from unittest import expectedFailure
 from urllib.parse import quote
 
 from django.test import TestCase
@@ -593,10 +592,10 @@ class StatsActionsTest(ActionsAPITestCase):
             self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
         })
 
-    @expectedFailure
     def test_skater_actions_hide_delete_from_other_league(self):
-        # Known gap: skater_actions offers delete for any id, but DELETE answers 404 outside the active tenant.
+        # DELETE answers 404 outside the active tenant, so no delete button there.
         self.assertActions(f'/api/stats/skaters/actions/?id={self.skater_record.id}', {self.outsider: ['edit']})
+        self.assertActions('/api/stats/skaters/actions/?id=999999', {self.trainer: ['edit']})
 
     def test_game_actions(self):
         url = '/api/stats/games/actions/'
@@ -629,10 +628,10 @@ class StatsActionsTest(ActionsAPITestCase):
             self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
         })
 
-    @expectedFailure
     def test_team_line_actions_hide_delete_from_other_league(self):
-        # Known gap: team_line_actions offers delete for any id, but DELETE answers 404 outside the active tenant.
+        # DELETE answers 404 outside the active tenant, so no delete button there.
         self.assertActions(f'/api/stats/team-lines/actions/?id={self.line.id}', {self.outsider: ['edit']})
+        self.assertActions('/api/stats/team-lines/actions/?id=999999', {self.trainer: ['edit']})
 
     def test_jam_actions(self):
         url = '/api/stats/jams/actions/'

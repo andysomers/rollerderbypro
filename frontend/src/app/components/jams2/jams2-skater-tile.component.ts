@@ -19,12 +19,14 @@ export class Jams2SkaterTileComponent {
 
   @ViewChild('select') select?: SelectComponent;
 
-  @Input() skater?: Skater;
+  @Input() skater?: Pick<Skater, 'derbyNumber' | 'derbyName'>;
   @Input() icon: string = '';
   @Input() iconSide: 'left' | 'right' = 'left';
   @Input() size: 'lg' | 'sm' = 'lg';
   @Input() penalties: number = 0;
   @Input() showPenalties: boolean = false;
+  // When set, the footer lists these codes instead of counting penalties with buttons.
+  @Input() penaltyCodes?: string[];
   @Input() accentColor?: string;
   @Input() values: Skater[] = [];
   @Input() moreValues: Skater[] = [];

@@ -1,0 +1,136 @@
+<div class="jams2">
+
+  <!-- Rail: the jams of one period -->
+  <div class="jams2-rail">
+    <div class="jams2-rail-periods">
+      <div class="button-group">
+        @for (period of periods; track period) {
+          <button [class.button-group-item]="railPeriod !== period"
+                  [class.button-group-item-selected]="railPeriod === period"
+                  (click)="selectPeriod(period)">
+            P{{ period }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="jams2-rail-scroll" #rail>
+      @for (jam of railJams; track jam) {
+        <button class="jams2-rail-item"
+                [class.jams2-rail-item-selected]="jam === selected"
+                (click)="selectJam(jam)">
+          <div class="jams2-rail-item-number">{{ jam.jamNumber }}</div>
+          <div class="jams2-rail-team" [class.jams2-rail-lead]="jam.lead === 1">
+            <div class="jams2-rail-score">{{ jam.team1.score }}</div>
+            <div class="jams2-rail-jammer">{{ jam.team1.jammer?.derbyNumber || '—' }}</div>
+          </div>
+          <div class="jams2-rail-versus">·</div>
+          <div class="jams2-rail-team" [class.jams2-rail-lead]="jam.lead === 2">
+            <div class="jams2-rail-score">{{ jam.team2.score }}</div>
+            <div class="jams2-rail-jammer">{{ jam.team2.jammer?.derbyNumber || '—' }}</div>
+          </div>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="jams2-editor">
+    <div class="jams2-editor-scroll">
+      @if (selected; as jam) {
+        <div class="jams2-editor-content">
+
+          <!-- Jammers, scores, star passes and lead -->
+          <div class="jams2-jammer-bar">
+            <div class="jbar-lead">
+              <div class="jbar-lead-label">Lead</div>
+              <div class="jbar-lead-controls statsbook-read-only">
+                <div class="button-group jbar-lead-group" role="img" [attr.aria-label]="leadText(jam)">
+                  @for (lead of [1, 0, 2]; track lead) {
+                    <div class="statsbook-lead"
+                         [class.button-group-item]="jam.lead !== lead"
+                         [class.button-group-item-selected]="jam.lead === lead">
+                      <app-icon [name]="lead === 1 ? 'arrow_backward' : lead === 2 ? 'arrow_forward' : 'close'"></app-icon>
+                    </div>
+                  }
+                </div>
+                <div class="jbar-sp-row">
+                  @for (team of teams(jam); track $index) {
+                    <div class="jbar-sp" role="img"
+                         [class.jbar-sp1]="$index === 0"
+                         [class.jbar-sp2]="$index === 1"
+                         [class.button-secondary]="!team.isStarPass"
+                         [class.button-primary]="team.isStarPass"
+                         [attr.aria-label]="(team.isStarPass ? 'Star pass: ' : 'No star pass: ') + teamNames[$index]">
+                      <span>SP</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            @for (team of teams(jam); track $index) {
+              <app-jams2-skater-tile [class]="'jbar-tile' + ($index + 1)"
+                                     [skater]="team.jammer ?? undefined" icon="jammer"
+                                     [iconSide]="$index === 0 ? 'left' : 'right'"
+                                     [showPenalties]="true" [penaltyCodes]="team.jammer?.penalties ?? []"
+                                     [editable]="false" [accentColor]="teamColors[$index]"
+                                     placeholder="—"></app-jams2-skater-tile>
+              <div [class]="'jbar-score jbar-score' + ($index + 1)">
+                <div class="jbar-score-value">{{ team.score }}</div>
+              </div>
+            }
+          </div>
+
+          <!-- Line-ups -->
+          <div class="jams2-divider"></div>
+
+          <div class="statsbook-lineups">
+            @for (team of teams(jam); track $index; let isTeam2 = $last) {
+              <div class="statsbook-lineup" [class.statsbook-lineup-mirrored]="isTeam2"
+                   [style.border-top-color]="teamColors[$index]">
+                @for (blocker of team.blockers; track blocker.derbyNumber) {
+                  <app-jams2-skater-tile [skater]="blocker" size="sm"
+                                         [icon]="blocker.isPivot ? 'pivot' : ''"
+                                         [iconSide]="isTeam2 ? 'right' : 'left'"
+                                         [showPenalties]="true" [penaltyCodes]="blocker.penalties"
+                                         [editable]="false"></app-jams2-skater-tile>
+                }
+                @for (slot of emptySlots(team); track slot) {
+                  <app-jams2-skater-tile size="sm" [showPenalties]="true" [penaltyCodes]="[]"
+                                         [editable]="false" placeholder="—"></app-jams2-skater-tile>
+                }
+              </div>
+            }
+          </div>
+
+          @if (jam.team1.otherPenalties.length || jam.team2.otherPenalties.length) {
+            <div class="statsbook-lineups">
+              @for (team of teams(jam); track $index) {
+                <div class="statsbook-other">
+                  @if (team.otherPenalties.length) {
+                    Penalties outside the line-up: {{ otherPenalties(team.otherPenalties) }}
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <div class="jams2-divider"></div>
+
+          <div class="jams2-navigation">
+            <button class="button-secondary jams2-navigation-button"
+                    [disabled]="!previousJam" (click)="selectJam(previousJam)">
+              <app-icon name="arrow_backward"></app-icon>
+              <span>Previous Jam</span>
+            </button>
+            <button class="button-secondary jams2-navigation-button"
+                    [disabled]="!nextJam" (click)="selectJam(nextJam)">
+              <span>Next Jam</span>
+              <app-icon name="arrow_forward"></app-icon>
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

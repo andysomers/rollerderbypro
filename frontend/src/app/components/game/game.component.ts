@@ -26,6 +26,8 @@ import {Game} from "../../models/game";
 import {RendererTools} from "../../tools/renderer.tools";
 import {TenantService} from "../../services/tenant.service";
 import {SessionService} from "../../services/session.service";
+import {StatsBookService} from "../../services/statsbook.service";
+import {HttpErrorResponse} from "@angular/common/http";
 
 @Component({
     selector: 'app-game',
@@ -40,12 +42,16 @@ export class GameComponent implements OnInit {
 
   state$: StateSubject<GameState> = new StateSubject<GameState>(GameState.create());
 
+  // The StatsBook to upload once the user has told which team is which
+  private statsBookFile?: File;
+
   constructor(private leagueService: LeagueService,
               private teamService: TeamService,
               private skaterService: SkaterService,
               private gameService: GameService,
               private colorService: ColorService,
               private jamService: JamService,
+              private statsBookService: StatsBookService,
               private tenantService: TenantService,
               private sessionService: SessionService,
               private notificationService: NotificationService,
@@ -104,10 +110,11 @@ export class GameComponent implements OnInit {
       gameId ? this.gameService.oneById(gameId) : of(undefined),
       gameId ? this.jamService.getJamByGameId(gameId) : of([]),
       this.gameService.getActions(gameId),
+      gameId ? this.statsBookService.oneByGameId(gameId) : of(undefined),
       this.colorService.getColors(),
     ]).subscribe({
-      next: ([leagues, teams, skaters, game, jams, actions, colors]) => {
-        this.state$.invoke(state => state.withColors(colors).refresh(leagues, teams, skaters, game, jams, actions));
+      next: ([leagues, teams, skaters, game, jams, actions, statsBook, colors]) => {
+        this.state$.invoke(state => state.withColors(colors).refresh(leagues, teams, skaters, game, jams, actions, statsBook));
       },
       error: () => {
         this.notificationService.show(Message.error(`Failed to load game`));
@@ -256,6 +263,84 @@ export class GameComponent implements OnInit {
     if (url) {
       window.open(url, '_blank');
     }
+  }
+
+  public withStatsBookFile(event: any): void {
+    const file: File | undefined = event?.target?.files?.[0];
+    if (!file) {
+      return;
+    }
+    // Choosing the same file again should upload it again
+    event.target.value = '';
+
+    if (!this.state$.getValue().data.statsBook) {
+      this.uploadStatsBook(file);
+      return;
+    }
+    this.dialogService.show(DialogOptions
+      .create('Replace StatsBook', 'This game already has a StatsBook. Do you want to replace it?')
+      .withConfirm(() => this.uploadStatsBook(file)));
+  }
+
+  public withStatsBookHomeTeam(homeTeam: number): void {
+    if (this.statsBookFile) {
+      this.uploadStatsBook(this.statsBookFile, homeTeam);
+    }
+  }
+
+  public cancelStatsBook(): void {
+    this.statsBookFile = undefined;
+    this.state$.invoke(state => state.withStatsBookTeams(undefined));
+  }
+
+  private uploadStatsBook(file: File, homeTeam?: number): void {
+    const gameId = this.state$.getValue().data.gameId;
+    if (!gameId) {
+      return;
+    }
+
+    this.statsBookFile = undefined;
+    this.state$.invoke(state => state.withStatsBookTeams(undefined).withStatsBookLoading(true));
+    this.statsBookService.upload(gameId, file, homeTeam).subscribe({
+      next: statsBook => {
+        this.state$.invoke(state => state.withStatsBook(statsBook));
+        this.notificationService.show(Message.success('StatsBook uploaded'));
+      },
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 409) {
+          this.statsBookFile = file;
+          this.state$.invoke(state => state.withStatsBookTeams(error.error));
+          return;
+        }
+        this.state$.invoke(state => state.withStatsBookLoading(false));
+        this.notificationService.show(Message.error(error.error?.error || 'Failed to upload StatsBook'));
+      }
+    });
+  }
+
+  public deleteStatsBook(): void {
+    this.dialogService.show(DialogOptions
+      .create('Delete StatsBook', 'Are you sure you want to delete the StatsBook of this game?')
+      .withConfirm(() => this.doDeleteStatsBook()));
+  }
+
+  private doDeleteStatsBook(): void {
+    const gameId = this.state$.getValue().data.gameId;
+    if (!gameId) {
+      return;
+    }
+
+    this.state$.invoke(state => state.withStatsBookLoading(true));
+    this.statsBookService.delete(gameId).subscribe({
+      next: () => {
+        this.state$.invoke(state => state.withStatsBook(undefined));
+        this.notificationService.show(Message.success('StatsBook deleted'));
+      },
+      error: () => {
+        this.state$.invoke(state => state.withStatsBookLoading(false));
+        this.notificationService.show(Message.error('Failed to delete StatsBook'));
+      }
+    });
   }
 
   public withTenantToggle(tenantId: number, checked: boolean): void {

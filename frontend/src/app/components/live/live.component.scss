@@ -6,6 +6,11 @@
 @use "text";
 @use "variables";
 
+// The StatsBook view fills the page, so it has to be a direct child of the page content.
+:host {
+  display: contents;
+}
+
 $live-font-size: 12px;
 $live-card-border-size: variables.$list-border-size;
 $live-card-border-color: transparent;

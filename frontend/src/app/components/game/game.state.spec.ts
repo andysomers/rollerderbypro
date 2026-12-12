@@ -21,6 +21,7 @@ describe('GameState colors', () => {
         } as Game,
         [],
         [],
+        undefined,
       );
     expect(state.data.colors).toEqual([BLACK, PINK]);
     expect(state.data.color1).toBe(PINK);
@@ -44,6 +45,7 @@ describe('GameState colors', () => {
         } as Game,
         [],
         [],
+        undefined,
       );
     expect(state.data.color1).toEqual(CHARCOAL);
     expect(state.data.color2).toEqual(BLACK);

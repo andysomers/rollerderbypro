@@ -17,7 +17,17 @@
     }
   </button>
 
-  @if (showPenalties) {
+  @if (showPenalties && penaltyCodes) {
+    <div class="skater-tile-footer skater-tile-footer-codes" [style.border-top-color]="accentColor">
+      <div class="skater-tile-penalty">
+        <div class="skater-tile-penalty-count">{{ penaltyCodes.length }}</div>
+        <app-icon class="skater-tile-penalty-icon" name="whistle"></app-icon>
+      </div>
+      @if (penaltyCodes.length) {
+        <div class="skater-tile-penalty-codes">{{ penaltyCodes.join(" - ") }}</div>
+      }
+    </div>
+  } @else if (showPenalties) {
     <div class="skater-tile-footer" [style.border-top-color]="accentColor">
       <button class="skater-tile-penalty-button" [disabled]="!editable" (click)="penaltyChange.emit(-1)">
         <app-icon name="remove"></app-icon>

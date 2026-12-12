@@ -3,11 +3,12 @@ Serializers for stats models.
 
 Uses camelCase field names to match Angular UI expectations.
 """
+from django.db.models import Sum
 from rest_framework import serializers
 
 from apps.users.models import Tenant
 
-from .models import League, Team, Skater, TeamColor, Game, TeamLine, Jam
+from .models import League, Team, Skater, TeamColor, Game, TeamLine, Jam, StatsBook, StatsBookPenalty, StatsBookScore
 
 
 class LeagueSerializer(serializers.ModelSerializer):
@@ -260,3 +261,41 @@ class JamSerializer(serializers.ModelSerializer):
 
 def _camel(field):
     return ''.join(part.capitalize() for part in field.split('_'))
+
+
+class StatsBookSerializer(serializers.ModelSerializer):
+    """Summary of an uploaded StatsBook."""
+    gameId = serializers.IntegerField(source='game_id', read_only=True)
+    fileName = serializers.CharField(source='file_name', read_only=True)
+    uploadedOn = serializers.DateTimeField(source='uploaded_on', read_only=True)
+    jamCount = serializers.IntegerField(source='jams.count', read_only=True)
+    score1 = serializers.SerializerMethodField()
+    score2 = serializers.SerializerMethodField()
+    penalties1 = serializers.SerializerMethodField()
+    penalties2 = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StatsBook
+        fields = [
+            'id', 'gameId', 'fileName', 'uploadedOn', 'jamCount',
+            'score1', 'score2', 'penalties1', 'penalties2', 'warnings'
+        ]
+
+    def get_score1(self, statsbook):
+        return self._score(statsbook, 1)
+
+    def get_score2(self, statsbook):
+        return self._score(statsbook, 2)
+
+    def get_penalties1(self, statsbook):
+        return self._penalties(statsbook, 1)
+
+    def get_penalties2(self, statsbook):
+        return self._penalties(statsbook, 2)
+
+    def _score(self, statsbook, team):
+        scores = StatsBookScore.objects.filter(skater__statsbook=statsbook, skater__team=team)
+        return scores.aggregate(total=Sum('points'))['total'] or 0
+
+    def _penalties(self, statsbook, team):
+        return StatsBookPenalty.objects.filter(skater__statsbook=statsbook, skater__team=team).count()

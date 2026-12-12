@@ -1,5 +1,6 @@
 """Tests for stats module with tenant-aware games/jams."""
 from datetime import datetime, timezone as dt_timezone
+from unittest import expectedFailure
 from urllib.parse import quote
 
 from django.test import TestCase
@@ -7,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.users.models import Tenant, User
+from apps.users.testing import ActionsAPITestCase
 
 from .models import Game, Jam, League, Skater, Team, TeamColor, TeamLine
 
@@ -527,3 +529,123 @@ class StatsCompressionTest(StatsAPITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.headers.get('Content-Encoding'), 'gzip')
+
+
+# =============================================================================
+# Permitted actions (which edit/delete buttons the frontend shows)
+# =============================================================================
+
+class StatsActionsTest(ActionsAPITestCase):
+    def setUp(self):
+        super().setUp()
+        self.league = League.objects.create(display_name='League', owner=self.home)
+        self.empty_league = League.objects.create(display_name='Empty League', owner=self.home)
+        self.team = Team.objects.create(league=self.league, display_name='Team')
+        self.empty_team = Team.objects.create(league=self.league, display_name='Empty Team')
+        self.skater_record = Skater.objects.create(team=self.team, derby_name='Skater', derby_number='1')
+        self.line = TeamLine.objects.create(team=self.team, display_name='Line')
+        self.game = Game.objects.create(start_date='2024-01-01T10:00:00Z', team_1=self.team, team_2=self.empty_team)
+        self.game.tenants.add(self.home)
+        self.jam = Jam.objects.create(game=self.game, jam_number=1, period=1)
+
+    def test_league_actions(self):
+        url = '/api/stats/leagues/actions/'
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.outsider: ['edit'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        # Delete only for an empty league in the active tenant.
+        self.assertActions(f'{url}?id={self.empty_league.id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'], self.outsider: ['edit'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.league.id}', {self.admin: ['edit'], self.trainer: ['edit']})
+        self.assertActions(f'{url}?id=999999', {self.trainer: ['edit']})
+
+    def test_team_actions(self):
+        url = '/api/stats/teams/actions/'
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.outsider: ['edit'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        # Delete only for a team without skaters in the active tenant.
+        self.assertActions(f'{url}?id={self.empty_team.id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'], self.outsider: ['edit'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.team.id}', {self.admin: ['edit'], self.trainer: ['edit']})
+        self.assertActions(f'{url}?id=999999', {self.trainer: ['edit']})
+
+    def test_skater_actions(self):
+        url = '/api/stats/skaters/actions/'
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.outsider: ['edit'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.skater_record.id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+
+    @expectedFailure
+    def test_skater_actions_hide_delete_from_other_league(self):
+        # Known gap: skater_actions offers delete for any id, but DELETE answers 404 outside the active tenant.
+        self.assertActions(f'/api/stats/skaters/actions/?id={self.skater_record.id}', {self.outsider: ['edit']})
+
+    def test_game_actions(self):
+        url = '/api/stats/games/actions/'
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.bench: ['edit'], self.outsider: ['edit'],
+            self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.game.id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'], self.bench: ['edit', 'delete'],
+            self.outsider: ['edit'], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id=999999', {self.trainer: ['edit']})
+
+    def test_game_shared_with_other_league_can_be_deleted_there(self):
+        self.game.tenants.add(self.away)
+        self.assertActions(f'/api/stats/games/actions/?id={self.game.id}', {self.outsider: ['edit', 'delete']})
+
+    def test_team_line_actions(self):
+        url = '/api/stats/team-lines/actions/'
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.outsider: ['edit'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.line.id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'],
+            self.bench: [], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+
+    @expectedFailure
+    def test_team_line_actions_hide_delete_from_other_league(self):
+        # Known gap: team_line_actions offers delete for any id, but DELETE answers 404 outside the active tenant.
+        self.assertActions(f'/api/stats/team-lines/actions/?id={self.line.id}', {self.outsider: ['edit']})
+
+    def test_jam_actions(self):
+        url = '/api/stats/jams/actions/'
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.bench: ['edit'], self.outsider: ['edit'],
+            self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.jam.id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'], self.bench: ['edit', 'delete'],
+            self.outsider: ['edit'], self.skater: [],
+            self.no_role: status.HTTP_403_FORBIDDEN, None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id=999999', {self.bench: ['edit']})
+        # An incomplete composite key names no jam.
+        self.assertActions(f'{url}?gameId={self.game.id}&period=1', {self.bench: ['edit']})

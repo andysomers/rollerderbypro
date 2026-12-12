@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.users.models import Tenant, User
+from apps.users.testing import ActionsAPITestCase
 
 from .models import Course, CourseParticipant, CourseSkill, CourseSkillUser, SkillCategory
 
@@ -232,3 +233,65 @@ class SelfEnrollmentAPITest(CoursesAPITestCase):
         response = self.enroll(self.peer, status='PASSED')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['status'], 'PASSED')
+
+
+# =============================================================================
+# Permitted actions (which edit/delete buttons the frontend shows)
+# =============================================================================
+
+class CoursesActionsTest(ActionsAPITestCase):
+    def setUp(self):
+        super().setUp()
+        self.course = Course.objects.create(display_name='Course', category=SkillCategory.SKATE)
+        self.course.tenants.add(self.home)
+        self.course_skill = CourseSkill.objects.create(course=self.course, display_name='Skill')
+        self.participant = CourseParticipant.objects.create(course=self.course, user=self.skater)
+        self.skill_user = CourseSkillUser.objects.create(course_skill=self.course_skill, user=self.skater)
+
+    def assertManagedActions(self, url, record_id):
+        """Edit for course managers; delete only when the record is in their active league."""
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.outsider: ['edit'],
+            self.skater: [],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={record_id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'], self.outsider: ['edit'],
+            self.skater: [],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id=999999', {self.trainer: ['edit']})
+
+    def test_course_actions(self):
+        self.assertManagedActions('/api/courses/courses/actions/', self.course.id)
+
+    def test_course_skill_actions(self):
+        self.assertManagedActions('/api/courses/course-skills/actions/', self.course_skill.id)
+
+    def test_course_participant_actions(self):
+        self.assertManagedActions('/api/courses/course-participants/actions/', self.participant.id)
+
+    def test_skill_user_actions(self):
+        url = '/api/courses/skill-users/actions/'
+        self.assertActions(url, {
+            self.admin: ['read', 'edit'], self.trainer: ['read', 'edit'], self.outsider: ['read', 'edit'],
+            self.skater: ['read'],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.skill_user.id}', {
+            self.admin: ['read', 'edit', 'delete'], self.trainer: ['read', 'edit', 'delete'],
+            self.outsider: ['read', 'edit'], self.skater: ['read'],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id=999999', {self.trainer: ['read', 'edit']})
+
+    def test_deprecated_skill_actions_are_gone(self):
+        self.assertActions('/api/courses/skills/actions/', {
+            self.admin: status.HTTP_410_GONE, self.trainer: status.HTTP_410_GONE,
+            self.skater: status.HTTP_410_GONE, self.no_role: status.HTTP_410_GONE,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })

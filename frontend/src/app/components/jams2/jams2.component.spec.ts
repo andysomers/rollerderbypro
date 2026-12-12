@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Jams2Component } from './jams2.component';
 import { TeamService } from '../../services/team.service';
 import { TeamLineService } from '../../services/team-line.service';
@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Game } from '../../models/game';
 import { Jam } from '../../models/jam';
 import { Action } from '../../models/action';
+import { Message } from '../../models/message';
 import { PageState } from '../../models/page.state';
 
 function game(): Game {
@@ -30,13 +31,18 @@ function game(): Game {
   } as Game;
 }
 
-function jam(id: number, updatedOn?: string): Jam {
+function jam(
+  id: number,
+  updatedOn?: string,
+  extra: Partial<Jam> = {},
+): Jam {
   return {
     id,
     gameId: 71,
     period: 1,
     jamNumber: id,
     updatedOn: updatedOn as unknown as Date,
+    ...extra,
   } as Jam;
 }
 
@@ -51,6 +57,8 @@ describe('Jams2Component', () => {
     pageService: any;
 
   beforeEach(() => {
+    // Every test that loads a game starts the auto-refresh timer.
+    vi.useFakeTimers();
     teamService = {
       getTeam: vi.fn().mockName('TeamService.getTeam'),
     };
@@ -121,10 +129,25 @@ describe('Jams2Component', () => {
     });
   });
 
-  it('loads the game, teams, skaters, lines, actions and jams on refresh', () => {
+  afterEach(() => {
+    // Runs even when an assertion failed: cancel the scheduled auto-refresh
+    // and give the next test real timers again.
+    TestBed.inject(Jams2Component).ngOnDestroy();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  // Loads game 71 with the given jams (the first fetch returns exactly these).
+  function load(jams: Jam[] = [jam(1, '2024-01-01T10:00:00.000000Z')]) {
+    jamService.getJamByGameId.mockReturnValue(of(jams));
     const comp = TestBed.inject(Jams2Component);
     comp.state$.invoke((state) => state.withQueryId(71));
     comp.refresh();
+    return comp;
+  }
+
+  it('loads the game, teams, skaters, lines, actions and jams on refresh', () => {
+    const comp = load();
 
     expect(gameService.oneById).toHaveBeenCalledWith(71);
     expect(teamService.getTeam).toHaveBeenCalledTimes(2);
@@ -136,15 +159,22 @@ describe('Jams2Component', () => {
     const data = comp.state$.getValue().data;
     expect(data.team1?.displayName).toBe('T1');
     expect(data.team2?.displayName).toBe('T2');
-    expect(data.jams.length).toBe(1);
-
-    comp.ngOnDestroy(); // cancel the scheduled auto-refresh
+    expect(data.jams.map((j) => j.id)).toEqual([1]);
   });
 
-  it('saves a jam and merges it into the state', () => {
-    const comp = TestBed.inject(Jams2Component);
-    comp.state$.invoke((state) => state.withQueryId(71));
-    comp.refresh();
+  it('saves a jam and shows what the server answered, not what was sent', () => {
+    const comp = load();
+    jamService.createOrUpdateJam.mockReturnValue(
+      of({
+        id: 9,
+        gameId: 71,
+        period: 1,
+        jamNumber: 2,
+        team1Score: 5, // the server stored a different score than requested
+        team2Score: 0,
+        updatedOn: '2024-01-01T10:09:00.000000Z',
+      }),
+    );
 
     comp.createOrUpdateJam({
       gameId: 71,
@@ -153,16 +183,39 @@ describe('Jams2Component', () => {
       team1Score: 4,
     });
 
-    expect(jamService.createOrUpdateJam).toHaveBeenCalled();
-    expect(comp.state$.getValue().data.jams.length).toBe(2);
+    expect(jamService.createOrUpdateJam).toHaveBeenCalledWith({
+      gameId: 71,
+      period: 1,
+      jamNumber: 2,
+      team1Score: 4,
+    });
+    const state = comp.state$.getValue();
+    expect(state.data.jams.map((j) => j.id)).toEqual([1, 9]);
+    expect(state.data.jams[1].updatedOn).toBe('2024-01-01T10:09:00.000000Z');
+    expect(state.railItems.map((item) => item.team1Score)).toEqual([0, 5]);
+  });
 
-    comp.ngOnDestroy();
+  it('shows an error and keeps the old jam when saving fails', () => {
+    const comp = load([
+      jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3 }),
+    ]);
+    const before = comp.state$.getValue().data.jams;
+    jamService.createOrUpdateJam.mockReturnValue(
+      throwError(() => new Error('server down')),
+    );
+
+    comp.changeScore(0, 4);
+
+    expect(notificationService.show).toHaveBeenCalledTimes(1);
+    expect(notificationService.show).toHaveBeenCalledWith(
+      Message.error('Failed to save jam'),
+    );
+    expect(comp.state$.getValue().data.jams).toEqual(before);
+    expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(3);
   });
 
   it('adds the next jam in the visible period and selects it', () => {
-    const comp = TestBed.inject(Jams2Component);
-    comp.state$.invoke((state) => state.withQueryId(71));
-    comp.refresh();
+    const comp = load();
 
     comp.addJam();
 
@@ -174,20 +227,30 @@ describe('Jams2Component', () => {
       team2Score: 0,
     });
     expect(comp.state$.getValue().data.selectedJamNumber).toBe(2);
+  });
 
-    comp.ngOnDestroy();
+  it('shows an error and adds no jam when adding fails', () => {
+    const comp = load();
+    jamService.createOrUpdateJam.mockReturnValue(
+      throwError(() => new Error('server down')),
+    );
+
+    comp.addJam();
+
+    expect(notificationService.show).toHaveBeenCalledWith(
+      Message.error('Failed to add jam'),
+    );
+    expect(comp.state$.getValue().data.jams.map((j) => j.jamNumber)).toEqual([
+      1,
+    ]);
+    expect(comp.state$.getValue().data.selectedJamNumber).toBe(1);
   });
 
   it('navigates to previous and next jams, adding a new jam from the last jam', () => {
-    jamService.getJamByGameId.mockReturnValue(
-      of([
-        jam(1, '2024-01-01T10:00:00.000000Z'),
-        jam(2, '2024-01-01T10:01:00.000000Z'),
-      ]),
-    );
-    const comp = TestBed.inject(Jams2Component);
-    comp.state$.invoke((state) => state.withQueryId(71));
-    comp.refresh();
+    const comp = load([
+      jam(1, '2024-01-01T10:00:00.000000Z'),
+      jam(2, '2024-01-01T10:01:00.000000Z'),
+    ]);
 
     const editor2 = comp.state$.getValue().selectedEditor!;
     expect(editor2.jamNumber).toBe(2);
@@ -207,8 +270,6 @@ describe('Jams2Component', () => {
       team2Score: 0,
     });
     expect(comp.state$.getValue().data.selectedJamNumber).toBe(3);
-
-    comp.ngOnDestroy();
   });
 
   it('uses the selected pivot as the empty line placeholder', () => {
@@ -230,61 +291,162 @@ describe('Jams2Component', () => {
   });
 
   it('confirms before deleting the selected jam and removes it from state', () => {
-    const comp = TestBed.inject(Jams2Component);
-    comp.state$.invoke((state) => state.withQueryId(71));
-    comp.refresh();
+    const comp = load();
 
     comp.deleteSelectedJam();
 
     expect(dialogService.show).toHaveBeenCalled();
+    expect(jamService.deleteJam).not.toHaveBeenCalled(); // nothing before confirming
     vi.mocked(dialogService.show).mock.lastCall[0].onConfirm();
     expect(jamService.deleteJam).toHaveBeenCalledWith(71, 1, 1);
     expect(comp.state$.getValue().data.jams).toEqual([]);
-
-    comp.ngOnDestroy();
   });
 
-  it('updates the selected jam through editor commands', () => {
-    const comp = TestBed.inject(Jams2Component);
-    comp.state$.invoke((state) => state.withQueryId(71));
-    comp.refresh();
+  describe('editor commands', () => {
+    it('adds to the score and sends exactly the new total for the selected jam', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3 }),
+      ]);
 
-    comp.changeScore(0, 4);
-    comp.setLead(1);
-    comp.toggleStarPass(0);
+      comp.changeScore(0, 4);
 
-    expect(jamService.createOrUpdateJam).toHaveBeenCalledWith(
-      expect.objectContaining({
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledTimes(1);
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith({
         gameId: 71,
         period: 1,
         jamNumber: 1,
-        team1Score: 4,
-      }),
-    );
-    expect(jamService.createOrUpdateJam).toHaveBeenCalledWith(
-      expect.objectContaining({
+        team1Score: 7,
+      });
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(7);
+    });
+
+    it('scores team 2 independently of team 1', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3, team2Score: 2 }),
+      ]);
+
+      comp.changeScore(1, 1);
+
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith({
+        gameId: 71,
+        period: 1,
+        jamNumber: 1,
+        team2Score: 3,
+      });
+    });
+
+    it('shows the score the server answered when it differs from the request', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3 }),
+      ]);
+      jamService.createOrUpdateJam.mockReturnValue(
+        of(jam(1, '2024-01-01T10:02:00.000000Z', { team1Score: 10 })),
+      );
+
+      comp.changeScore(0, 4); // asks for 7, the server stored 10
+
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(10);
+    });
+
+    it('allows the score to reach 0 but never goes below', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3 }),
+      ]);
+
+      comp.changeScore(0, -4); // would be -1
+      expect(jamService.createOrUpdateJam).not.toHaveBeenCalled();
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(3);
+
+      comp.changeScore(0, -3); // exactly 0
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith({
+        gameId: 71,
+        period: 1,
+        jamNumber: 1,
+        team1Score: 0,
+      });
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(0);
+    });
+
+    it('sets the lead for a team that has none', () => {
+      const comp = load([jam(1, '2024-01-01T10:00:00.000000Z')]);
+
+      comp.setLead(1);
+
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith({
         gameId: 71,
         period: 1,
         jamNumber: 1,
         lead: 1,
-      }),
-    );
-    expect(jamService.createOrUpdateJam).toHaveBeenCalledWith(
-      expect.objectContaining({
+      });
+      expect(comp.state$.getValue().selectedEditor?.lead).toBe(1);
+    });
+
+    it('switches the lead to the other team', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { lead: 1 }),
+      ]);
+
+      comp.setLead(2);
+
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith({
+        gameId: 71,
+        period: 1,
+        jamNumber: 1,
+        lead: 2,
+      });
+    });
+
+    it('clears the lead when the current lead is clicked again', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { lead: 1 }),
+      ]);
+
+      comp.setLead(1);
+
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith({
+        gameId: 71,
+        period: 1,
+        jamNumber: 1,
+        lead: -1,
+      });
+      expect(comp.state$.getValue().selectedEditor?.lead).toBe(-1);
+    });
+
+    it('toggles the star pass on and off', () => {
+      const comp = load([jam(1, '2024-01-01T10:00:00.000000Z')]);
+
+      comp.toggleStarPass(0);
+      expect(jamService.createOrUpdateJam).toHaveBeenLastCalledWith({
         gameId: 71,
         period: 1,
         jamNumber: 1,
         team1StarPass: true,
-      }),
-    );
+      });
+      expect(comp.state$.getValue().selectedEditor?.team1StarPass).toBe(true);
 
-    comp.ngOnDestroy();
+      comp.toggleStarPass(0);
+      expect(jamService.createOrUpdateJam).toHaveBeenLastCalledWith({
+        gameId: 71,
+        period: 1,
+        jamNumber: 1,
+        team1StarPass: false,
+      });
+      expect(comp.state$.getValue().selectedEditor?.team1StarPass).toBe(false);
+    });
+
+    it('does nothing without a selected jam', () => {
+      const comp = load([]);
+
+      comp.changeScore(0, 1);
+      comp.setLead(1);
+      comp.toggleStarPass(1);
+
+      expect(jamService.createOrUpdateJam).not.toHaveBeenCalled();
+    });
   });
 
   it('toggles page chrome while keeping page actions available', () => {
-    const comp = TestBed.inject(Jams2Component);
-    comp.state$.invoke((state) => state.withQueryId(71));
-    comp.refresh();
+    const comp = load();
 
     comp.toggleChrome();
 
@@ -305,38 +467,126 @@ describe('Jams2Component', () => {
     expect(
       pageService.current().data.allActions.map((action: any) => action.text),
     ).toEqual(['Auto Refresh', 'Maximize', 'Delete Jam']);
-
-    comp.ngOnDestroy();
   });
 
-  it('fetches static data once, then polls only the game and jam delta', () => {
-    vi.useFakeTimers();
-    const comp = TestBed.inject(Jams2Component);
-    comp.state$.invoke((state) => state.withQueryId(71));
-    comp.refresh();
+  describe('polling', () => {
+    it('fetches static data once, then polls only the game and jam delta', () => {
+      load();
 
-    expect(teamService.getTeam).toHaveBeenCalledTimes(2);
-    expect(skaterService.getSkatersByTeamId).toHaveBeenCalledTimes(2);
-    expect(teamLineService.getTeamLinesByTeamId).toHaveBeenCalledTimes(2);
-    expect(jamService.getActions).toHaveBeenCalledTimes(1);
-    expect(jamService.getJamByGameId).toHaveBeenCalledTimes(1);
-    expect(jamService.getJamDelta).not.toHaveBeenCalled();
+      expect(teamService.getTeam).toHaveBeenCalledTimes(2);
+      expect(skaterService.getSkatersByTeamId).toHaveBeenCalledTimes(2);
+      expect(teamLineService.getTeamLinesByTeamId).toHaveBeenCalledTimes(2);
+      expect(jamService.getActions).toHaveBeenCalledTimes(1);
+      expect(jamService.getJamByGameId).toHaveBeenCalledTimes(1);
+      expect(jamService.getJamDelta).not.toHaveBeenCalled();
 
-    vi.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(3000);
 
-    expect(teamService.getTeam).toHaveBeenCalledTimes(2);
-    expect(skaterService.getSkatersByTeamId).toHaveBeenCalledTimes(2);
-    expect(teamLineService.getTeamLinesByTeamId).toHaveBeenCalledTimes(2);
-    expect(jamService.getActions).toHaveBeenCalledTimes(1);
-    expect(jamService.getJamDelta).toHaveBeenCalledTimes(1);
-    expect(jamService.getJamDelta).toHaveBeenCalledWith(
-      71,
-      '2024-01-01T10:00:00.000000Z',
-    );
-    expect(gameService.oneById).toHaveBeenCalledTimes(2);
+      expect(teamService.getTeam).toHaveBeenCalledTimes(2);
+      expect(skaterService.getSkatersByTeamId).toHaveBeenCalledTimes(2);
+      expect(teamLineService.getTeamLinesByTeamId).toHaveBeenCalledTimes(2);
+      expect(jamService.getActions).toHaveBeenCalledTimes(1);
+      expect(jamService.getJamDelta).toHaveBeenCalledTimes(1);
+      expect(jamService.getJamDelta).toHaveBeenCalledWith(
+        71,
+        '2024-01-01T10:00:00.000000Z',
+      );
+      expect(gameService.oneById).toHaveBeenCalledTimes(2);
+    });
 
-    comp.ngOnDestroy();
-    vi.clearAllTimers();
-    vi.useRealTimers();
+    it('merges the delta into the jams and asks for newer changes next time', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 1 }),
+      ]);
+      jamService.getJamDelta.mockReturnValue(
+        of({
+          jams: [
+            jam(1, '2024-01-01T10:05:00.000000Z', { team1Score: 6 }), // rescored
+            jam(2, '2024-01-01T10:06:00.000000Z', { team2Score: 3 }), // new
+          ],
+          allIds: [1, 2],
+        }),
+      );
+
+      vi.advanceTimersByTime(3000);
+
+      const state = comp.state$.getValue();
+      expect(state.data.jams.map((j) => [j.id, j.team1Score, j.team2Score])).toEqual([
+        [1, 6, undefined],
+        [2, undefined, 3],
+      ]);
+      expect(state.railItems.map((item) => item.team1Score)).toEqual([6, 0]);
+
+      vi.advanceTimersByTime(3000);
+      expect(jamService.getJamDelta).toHaveBeenLastCalledWith(
+        71,
+        '2024-01-01T10:06:00.000000Z',
+      );
+    });
+
+    it('drops a jam the server no longer lists and moves the selection', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z'),
+        jam(2, '2024-01-01T10:01:00.000000Z'),
+      ]);
+      expect(comp.state$.getValue().data.selectedJamNumber).toBe(2);
+      jamService.getJamDelta.mockReturnValue(of({ jams: [], allIds: [1] }));
+
+      vi.advanceTimersByTime(3000);
+
+      const state = comp.state$.getValue();
+      expect(state.data.jams.map((j) => j.id)).toEqual([1]);
+      expect(state.data.selectedJamNumber).toBe(1);
+    });
+
+    it('fetches the full jam list while no jam carries a timestamp', () => {
+      const comp = load([jam(1)]);
+      jamService.getJamByGameId.mockReturnValue(
+        of([jam(1, undefined, { team1Score: 2 }), jam(2)]),
+      );
+
+      vi.advanceTimersByTime(3000);
+
+      expect(jamService.getJamDelta).not.toHaveBeenCalled();
+      expect(jamService.getJamByGameId).toHaveBeenCalledTimes(2);
+      expect(
+        comp.state$.getValue().data.jams.map((j) => [j.id, j.team1Score]),
+      ).toEqual([
+        [1, 2],
+        [2, undefined],
+      ]);
+    });
+
+    it('keeps the jams and polls again after a failed poll', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 1 }),
+      ]);
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => undefined);
+      jamService.getJamDelta.mockReturnValue(
+        throwError(() => new Error('offline')),
+      );
+
+      vi.advanceTimersByTime(3000);
+      expect(consoleError).toHaveBeenCalledTimes(1);
+      expect(comp.state$.getValue().data.jams.map((j) => j.team1Score)).toEqual([
+        1,
+      ]);
+
+      vi.advanceTimersByTime(3000);
+      expect(jamService.getJamDelta).toHaveBeenCalledTimes(2);
+      consoleError.mockRestore();
+    });
+
+    it('stops polling when auto refresh is switched off', () => {
+      const comp = load();
+
+      comp.toggleAutoRefresh();
+      expect(comp.state$.getValue().data.autoRefresh).toBe(false);
+
+      vi.advanceTimersByTime(9000);
+      expect(jamService.getJamDelta).not.toHaveBeenCalled();
+    });
   });
 });

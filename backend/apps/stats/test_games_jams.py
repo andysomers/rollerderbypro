@@ -3,8 +3,9 @@ from datetime import datetime, timezone as dt_timezone
 from urllib.parse import quote
 
 from rest_framework import status
+from rest_framework.test import APIClient
 
-from apps.users.models import Tenant
+from apps.users.models import Tenant, User
 
 from .models import Game, Jam
 from .test_utils import StatsAPITestCase
@@ -50,11 +51,140 @@ class GameTenantAPITest(StatsAPITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         created = Game.objects.get(id=response.data['id'])
         self.assertEqual(set(created.tenants.values_list('id', flat=True)), {self.tenant_home.id})
+        self.assertEqual(response.data['id'], created.id)
+        self.assertEqual(response.data['location'], 'Test Arena')
+        self.assertEqual(response.data['teamId1'], self.team1.id)
+        self.assertEqual(response.data['teamColor1'], 'Red')
+        self.assertEqual(response.data['teamId2'], self.team2.id)
+        self.assertEqual(response.data['teamColor2'], 'Blue')
+        self.assertIs(response.data['isLive'], False)
+        self.assertIs(response.data['isFinished'], False)
+        self.assertEqual(response.data['score1'], 0)
+        self.assertEqual(response.data['score2'], 0)
+        self.assertEqual(response.data['tenantIds'], [self.tenant_home.id])
 
     def test_live_game_filtered_by_tenant(self):
         response = self.client.get('/api/stats/games/live/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['id'], self.game_home.id)
+        self.assertEqual(response.data['tenantIds'], [self.tenant_home.id])
+
+    def test_live_game_is_404_when_tenant_has_no_live_game(self):
+        # The other tenant's game stays live, so this also proves it is not leaked.
+        Game.objects.filter(id=self.game_home.id).update(is_live=False)
+
+        response = self.client.get('/api/stats/games/live/')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Game.objects.get(id=self.game_away.id).is_live)
+
+    def test_live_game_is_403_for_user_without_roles(self):
+        nobody = User.objects.create_user(username='nobody', password='testpass123', display_name='Nobody')
+        nobody.tenants.add(self.tenant_home)
+        nobody.current_tenant = self.tenant_home
+        nobody.save(update_fields=['current_tenant'])
+        self.set_token_for(nobody)
+
+        response = self.client.get('/api/stats/games/live/')
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_get_game_of_other_tenant_by_id_is_404(self):
+        response = self.client.get(f'/api/stats/games/?id={self.game_away.id}')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_get_game_of_current_tenant_by_id_returns_it(self):
+        response = self.client.get(f'/api/stats/games/?id={self.game_home.id}')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['id'], self.game_home.id)
+
+    def test_put_game_of_other_tenant_is_404_and_unchanged(self):
+        response = self.client.put(
+            f'/api/stats/games/?id={self.game_away.id}',
+            {'location': 'Hijacked'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.game_away.refresh_from_db()
+        self.assertNotEqual(self.game_away.location, 'Hijacked')
+
+    def test_delete_game_of_other_tenant_is_404_and_kept(self):
+        response = self.client.delete(f'/api/stats/games/?id={self.game_away.id}')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Game.objects.filter(id=self.game_away.id).exists())
+
+    def test_post_game_with_tenant_ids_user_is_not_member_of_is_400(self):
+        outsider_tenant = Tenant.objects.create(name='Outsider League')
+        games_before = Game.objects.count()
+        payload = {
+            'startDate': '2024-06-15T14:00:00Z',
+            'location': 'Foreign Tenant',
+            'teamId1': self.team1.id,
+            'teamId2': self.team2.id,
+            'isLive': False,
+            'isFinished': False,
+            'tenantIds': [outsider_tenant.id],
+        }
+
+        response = self.client.post('/api/stats/games/', payload, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('tenantIds', response.data)
+        self.assertEqual(Game.objects.count(), games_before)
+        self.assertFalse(Game.objects.filter(location='Foreign Tenant').exists())
+
+    def test_put_game_with_tenant_ids_user_is_not_member_of_is_400_and_unchanged(self):
+        outsider_tenant = Tenant.objects.create(name='Outsider League')
+
+        response = self.client.put(
+            f'/api/stats/games/?id={self.game_home.id}',
+            {'location': 'Moved', 'tenantIds': [outsider_tenant.id]},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('tenantIds', response.data)
+        self.game_home.refresh_from_db()
+        self.assertNotEqual(self.game_home.location, 'Moved')
+        self.assertEqual(set(self.game_home.tenants.values_list('id', flat=True)), {self.tenant_home.id})
+
+    def test_skater_cannot_create_update_or_delete_game(self):
+        self.set_token_for(self.readonly_user)
+        games_before = Game.objects.count()
+        payload = {
+            'startDate': '2024-06-15T14:00:00Z',
+            'location': 'Skater Game',
+            'teamId1': self.team1.id,
+            'teamId2': self.team2.id,
+            'isLive': False,
+            'isFinished': False,
+        }
+
+        post = self.client.post('/api/stats/games/', payload, format='json')
+        put = self.client.put(f'/api/stats/games/?id={self.game_home.id}', {'location': 'Skater Edit'}, format='json')
+        delete = self.client.delete(f'/api/stats/games/?id={self.game_home.id}')
+
+        self.assertEqual(post.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(put.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(delete.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Game.objects.count(), games_before)
+        self.game_home.refresh_from_db()
+        self.assertNotEqual(self.game_home.location, 'Skater Edit')
+
+    def test_unauthenticated_game_requests_are_rejected(self):
+        anonymous = APIClient()
+        games_before = Game.objects.count()
+
+        get = anonymous.get('/api/stats/games/')
+        post = anonymous.post('/api/stats/games/', {'location': 'Anon'}, format='json')
+
+        self.assertEqual(get.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(post.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(Game.objects.count(), games_before)
 
     def test_write_denied_without_current_tenant(self):
         self.user.current_tenant = None
@@ -68,8 +198,11 @@ class GameTenantAPITest(StatsAPITestCase):
             'isLive': False,
             'isFinished': False,
         }
+        games_before = Game.objects.count()
         response = self.client.post('/api/stats/games/', payload, format='json')
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Game.objects.count(), games_before)
+        self.assertFalse(Game.objects.filter(location='No Tenant').exists())
 
     def test_score_fields_are_ignored_on_game_update(self):
         response = self.client.put(
@@ -150,6 +283,14 @@ class JamTenantAPITest(StatsAPITestCase):
         )
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        created = Jam.objects.get(game=self.game_home, period=1, jam_number=2)
+        self.assertEqual(response.data['id'], created.id)
+        self.assertEqual(response.data['gameId'], self.game_home.id)
+        self.assertEqual(response.data['period'], 1)
+        self.assertEqual(response.data['jamNumber'], 2)
+        self.assertEqual(response.data['team1Score'], 4)
+        self.assertEqual(response.data['team2Score'], 1)
+        # Totals: team 1 = 6 + 4 = 10, team 2 = 2 + 1 = 3.
         self.game_home.refresh_from_db()
         self.assertEqual(self.game_home.score_1, 10)
         self.assertEqual(self.game_home.score_2, 3)
@@ -198,6 +339,285 @@ class JamTenantAPITest(StatsAPITestCase):
         self.game_home.refresh_from_db()
         self.assertEqual(self.game_home.score_1, 5)
         self.assertEqual(self.game_home.score_2, 3)
+
+    # --- Game score recalculation boundaries -------------------------------
+
+    def test_delete_last_jam_resets_game_score_to_zero(self):
+        Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=7, team_2_score=3)
+        Game.objects.filter(id=self.game_home.id).update(score_1=7, score_2=3)
+
+        response = self.client.delete(f'/api/stats/jams/?gameId={self.game_home.id}&period=1&jamNumber=1')
+
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.game_home.refresh_from_db()
+        self.assertEqual(self.game_home.score_1, 0)
+        self.assertEqual(self.game_home.score_2, 0)
+
+    def test_update_one_of_several_jams_keeps_the_others_in_the_sum(self):
+        Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=6, team_2_score=2)
+        Jam.objects.create(game=self.game_home, jam_number=2, period=1, team_1_score=4, team_2_score=5)
+        target = Jam.objects.create(game=self.game_home, jam_number=3, period=1, team_1_score=1, team_2_score=1)
+
+        response = self.client.put(f'/api/stats/jams/?id={target.id}', {'team1Score': 9}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # Team 1 = 6 + 4 + 9 = 19; team 2 = 2 + 5 + 1 = 8 (unchanged jam values still counted).
+        self.game_home.refresh_from_db()
+        self.assertEqual(self.game_home.score_1, 19)
+        self.assertEqual(self.game_home.score_2, 8)
+
+    def test_changing_team_1_score_recalculates_both_totals(self):
+        Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=3, team_2_score=2)
+        jam = Jam.objects.create(game=self.game_home, jam_number=2, period=1, team_1_score=2, team_2_score=4)
+
+        response = self.client.put(f'/api/stats/jams/?id={jam.id}', {'team1Score': 10}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # Team 1 = 3 + 10 = 13; team 2 = 2 + 4 = 6.
+        self.game_home.refresh_from_db()
+        self.assertEqual(self.game_home.score_1, 13)
+        self.assertEqual(self.game_home.score_2, 6)
+
+    def test_zero_scoring_jam_resets_stale_game_score_to_zero(self):
+        Game.objects.filter(id=self.game_home.id).update(score_1=5, score_2=5)
+        response = self.client.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1Score': 0, 'team2Score': 0},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.game_home.refresh_from_db()
+        self.assertEqual(self.game_home.score_1, 0)
+        self.assertEqual(self.game_home.score_2, 0)
+
+    def test_jam_write_does_not_touch_another_games_score(self):
+        other_game = Game.objects.create(start_date='2024-01-03T10:00:00Z', team_1=self.team1, team_2=self.team2)
+        other_game.tenants.add(self.tenant_home)
+        Jam.objects.create(game=other_game, jam_number=1, period=1, team_1_score=1, team_2_score=1)
+        # Stored score deliberately differs from its jam sum (1/1): any recalculation would change it.
+        Game.objects.filter(id=other_game.id).update(score_1=20, score_2=15)
+
+        post = self.client.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1Score': 4, 'team2Score': 2},
+            format='json',
+        )
+        delete = self.client.delete(f'/api/stats/jams/?gameId={self.game_home.id}&period=1&jamNumber=1')
+
+        self.assertEqual(post.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(delete.status_code, status.HTTP_204_NO_CONTENT)
+        other_game.refresh_from_db()
+        self.assertEqual(other_game.score_1, 20)
+        self.assertEqual(other_game.score_2, 15)
+
+    # --- Tenant isolation of jam reads and writes --------------------------
+
+    def test_post_jam_for_other_tenants_game_is_404_and_changes_nothing(self):
+        Game.objects.filter(id=self.game_away.id).update(score_1=5, score_2=6)
+        jams_before = Jam.objects.count()
+
+        response = self.client.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_away.id, 'period': 1, 'jamNumber': 1, 'team1Score': 9, 'team2Score': 9},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(Jam.objects.count(), jams_before)
+        self.game_away.refresh_from_db()
+        self.assertEqual(self.game_away.score_1, 5)
+        self.assertEqual(self.game_away.score_2, 6)
+
+    def test_get_jam_of_other_tenant_by_id_is_404(self):
+        away_jam = Jam.objects.create(game=self.game_away, jam_number=1, period=1)
+
+        response = self.client.get(f'/api/stats/jams/?id={away_jam.id}')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_get_jam_of_other_tenant_by_composite_key_is_404(self):
+        Jam.objects.create(game=self.game_away, jam_number=1, period=1)
+
+        response = self.client.get(f'/api/stats/jams/?gameId={self.game_away.id}&period=1&jamNumber=1')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_put_jam_of_other_tenant_by_id_is_404_and_unchanged(self):
+        away_jam = Jam.objects.create(game=self.game_away, jam_number=1, period=1, team_1_score=2)
+
+        response = self.client.put(f'/api/stats/jams/?id={away_jam.id}', {'team1Score': 50}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        away_jam.refresh_from_db()
+        self.assertEqual(away_jam.team_1_score, 2)
+
+    def test_put_jam_of_other_tenant_by_composite_key_is_404_and_unchanged(self):
+        away_jam = Jam.objects.create(game=self.game_away, jam_number=1, period=1, team_1_score=2)
+
+        response = self.client.put(
+            f'/api/stats/jams/?gameId={self.game_away.id}&period=1&jamNumber=1',
+            {'team1Score': 50},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        away_jam.refresh_from_db()
+        self.assertEqual(away_jam.team_1_score, 2)
+
+    def test_delete_jam_of_other_tenant_by_id_is_404_and_kept(self):
+        away_jam = Jam.objects.create(game=self.game_away, jam_number=1, period=1, team_1_score=2)
+        Game.objects.filter(id=self.game_away.id).update(score_1=2)
+
+        response = self.client.delete(f'/api/stats/jams/?id={away_jam.id}')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Jam.objects.filter(id=away_jam.id).exists())
+        self.game_away.refresh_from_db()
+        self.assertEqual(self.game_away.score_1, 2)
+
+    def test_delete_jam_of_other_tenant_by_composite_key_is_404_and_kept(self):
+        away_jam = Jam.objects.create(game=self.game_away, jam_number=1, period=1)
+
+        response = self.client.delete(
+            f'/api/stats/jams/?gameId={self.game_away.id}&period=1&jamNumber=1'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertTrue(Jam.objects.filter(id=away_jam.id).exists())
+
+    def test_put_own_jam_with_other_tenants_game_id_is_404_and_unchanged(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=2)
+
+        response = self.client.put(
+            f'/api/stats/jams/?id={jam.id}',
+            {'gameId': self.game_away.id, 'team1Score': 30},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+        jam.refresh_from_db()
+        self.assertEqual(jam.game_id, self.game_home.id)
+        self.assertEqual(jam.team_1_score, 2)
+
+    def test_jam_write_without_current_tenant_is_403(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=2)
+        self.user.current_tenant = None
+        self.user.save(update_fields=['current_tenant'])
+
+        post = self.client.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 2},
+            format='json',
+        )
+        put = self.client.put(f'/api/stats/jams/?id={jam.id}', {'team1Score': 9}, format='json')
+        delete = self.client.delete(f'/api/stats/jams/?id={jam.id}')
+
+        self.assertEqual(post.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(put.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(delete.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Jam.objects.filter(game=self.game_home).count(), 1)
+        jam.refresh_from_db()
+        self.assertEqual(jam.team_1_score, 2)
+
+    # --- Roles -------------------------------------------------------------
+
+    def test_skater_cannot_write_jams(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=2)
+        Game.objects.filter(id=self.game_home.id).update(score_1=2)
+        self.set_token_for(self.readonly_user)
+
+        post = self.client.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 2, 'team1Score': 5},
+            format='json',
+        )
+        put = self.client.put(f'/api/stats/jams/?id={jam.id}', {'team1Score': 9}, format='json')
+        delete = self.client.delete(f'/api/stats/jams/?id={jam.id}')
+
+        self.assertEqual(post.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(put.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(delete.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(Jam.objects.filter(game=self.game_home).count(), 1)
+        jam.refresh_from_db()
+        self.assertEqual(jam.team_1_score, 2)
+        self.game_home.refresh_from_db()
+        self.assertEqual(self.game_home.score_1, 2)
+
+    def test_skater_can_read_jams(self):
+        Jam.objects.create(game=self.game_home, jam_number=1, period=1)
+        self.set_token_for(self.readonly_user)
+
+        response = self.client.get(f'/api/stats/jams/?gameId={self.game_home.id}')
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 1)
+
+    def test_bench_user_can_write_jams(self):
+        bench = User.objects.create_user(username='bench', password='testpass123', display_name='Bench', is_bench=True)
+        bench.tenants.add(self.tenant_home)
+        bench.current_tenant = self.tenant_home
+        bench.save(update_fields=['current_tenant'])
+        self.set_token_for(bench)
+
+        response = self.client.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1Score': 3, 'team2Score': 1},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(Jam.objects.filter(game=self.game_home).count(), 1)
+        self.game_home.refresh_from_db()
+        self.assertEqual(self.game_home.score_1, 3)
+        self.assertEqual(self.game_home.score_2, 1)
+
+    def test_unauthenticated_jam_requests_are_rejected(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=2)
+        anonymous = APIClient()
+
+        get = anonymous.get('/api/stats/jams/')
+        post = anonymous.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 2},
+            format='json',
+        )
+        delete = anonymous.delete(f'/api/stats/jams/?id={jam.id}')
+
+        for response in (get, post, delete):
+            self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(Jam.objects.filter(game=self.game_home).count(), 1)
+
+    # --- Jam key errors ----------------------------------------------------
+
+    def test_put_and_delete_without_any_key_are_400_and_change_nothing(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=2)
+
+        put = self.client.put('/api/stats/jams/', {'team1Score': 9}, format='json')
+        delete = self.client.delete('/api/stats/jams/')
+
+        self.assertEqual(put.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(delete.status_code, status.HTTP_400_BAD_REQUEST)
+        jam.refresh_from_db()
+        self.assertEqual(jam.team_1_score, 2)
+
+    def test_put_and_delete_with_partial_composite_key_are_400_and_change_nothing(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=2)
+        partial = f'gameId={self.game_home.id}&period=1'
+
+        put = self.client.put(f'/api/stats/jams/?{partial}', {'team1Score': 9}, format='json')
+        delete = self.client.delete(f'/api/stats/jams/?{partial}')
+
+        self.assertEqual(put.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(delete.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('error', put.data)
+        jam.refresh_from_db()
+        self.assertEqual(jam.team_1_score, 2)
+
+    def test_put_unknown_jam_id_is_404(self):
+        response = self.client.put('/api/stats/jams/?id=999999', {'team1Score': 9}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_get_jams_filtered_by_game_id(self):
         Jam.objects.create(game=self.game_home, jam_number=1, period=1)

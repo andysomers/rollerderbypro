@@ -3,11 +3,15 @@ from unittest import mock
 
 import jwt
 from cryptography.hazmat.primitives.asymmetric import rsa
+from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase, override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.authentication import keycloak
+from apps.courses.models import Course
+from apps.learning.models import Test
+from apps.stats.models import Game
 from apps.users.models import Tenant, User
 from apps.users.scopes import Scope, get_scopes_for_user
 
@@ -22,7 +26,7 @@ class _StaticJwks:
         return mock.Mock(key=PRIVATE_KEY.public_key())
 
 
-def make_token(key=PRIVATE_KEY, **overrides):
+def make_token(key=PRIVATE_KEY, omit=(), **overrides):
     now = int(time.time())
     claims = {
         'iss': ISSUER,
@@ -37,6 +41,8 @@ def make_token(key=PRIVATE_KEY, **overrides):
         'realm_access': {'roles': []},
     }
     claims.update(overrides)
+    for name in omit:
+        del claims[name]
     return jwt.encode(claims, key, algorithm='RS256')
 
 
@@ -72,9 +78,52 @@ class KeycloakAuthenticationTests(APITestCase):
         self.assertFalse(response.data['administrator'])
 
     def test_second_login_reuses_user(self):
-        self.get_session(make_token())
-        self.get_session(make_token(preferred_username='renamed'))
+        first = self.get_session(make_token())
+        second = self.get_session(make_token())
+
+        self.assertEqual(second.status_code, status.HTTP_200_OK)
+        self.assertEqual(second.data['userId'], first.data['userId'])
         self.assertEqual(User.objects.filter(keycloak_id='kc-sub-1').count(), 1)
+
+    def test_second_login_syncs_username_and_verified_email(self):
+        self.get_session(make_token())
+
+        self.get_session(make_token(preferred_username='renamed', email='new@example.com'))
+
+        user = User.objects.get(keycloak_id='kc-sub-1')
+        self.assertEqual(user.username, 'renamed')
+        self.assertEqual(user.email, 'new@example.com')
+
+    def test_second_login_does_not_overwrite_display_name(self):
+        self.get_session(make_token())
+
+        self.get_session(make_token(name='Somebody Else'))
+
+        self.assertEqual(User.objects.get(keycloak_id='kc-sub-1').display_name, 'Jane Doe')
+
+    def test_second_login_keeps_username_when_another_account_has_it(self):
+        self.get_session(make_token())
+        User.objects.create_user(username='taken')
+
+        response = self.get_session(make_token(preferred_username='taken'))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(User.objects.get(keycloak_id='kc-sub-1').username, 'jane')
+
+    def test_display_name_falls_back_to_username_without_name_claim(self):
+        self.get_session(make_token(omit=['name']))
+        self.assertEqual(User.objects.get(keycloak_id='kc-sub-1').display_name, 'jane')
+
+    def test_username_and_display_name_fall_back_to_subject_without_username_claim(self):
+        self.get_session(make_token(omit=['name', 'preferred_username']))
+
+        user = User.objects.get(keycloak_id='kc-sub-1')
+        self.assertEqual(user.username, 'kc-sub-1')
+        self.assertEqual(user.display_name, 'kc-sub-1')
+
+    def test_long_username_is_cut_to_150_characters(self):
+        self.get_session(make_token(preferred_username='u' * 200))
+        self.assertEqual(User.objects.get(keycloak_id='kc-sub-1').username, 'u' * 150)
 
     def test_never_links_by_username_or_email(self):
         existing = User.objects.create_user(username='jane', email='jane@example.com', is_trainer=True)
@@ -104,29 +153,124 @@ class KeycloakAuthenticationTests(APITestCase):
         self.assertFalse(response.data['administrator'])
         self.assertFalse(User.objects.get(keycloak_id='kc-sub-1').is_administrator)
 
+    def assert_refused_but_fixed_token_accepted(self, bad_token, fixed_token, detail_fragment):
+        """The bad token gets 401 for the named reason and creates nobody; the same token minus that fault logs in."""
+        users_before = User.objects.count()
+
+        refused = self.get_session(bad_token)
+
+        self.assertEqual(refused.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertIn(detail_fragment, str(refused.data['detail']))
+        self.assertEqual(User.objects.count(), users_before)
+
+        accepted = self.get_session(fixed_token)
+
+        self.assertEqual(accepted.status_code, status.HTTP_200_OK)
+        self.assertTrue(User.objects.filter(keycloak_id='kc-sub-1').exists())
+
     def test_expired_token_is_refused(self):
-        token = make_token(exp=int(time.time()) - 60, iat=int(time.time()) - 600)
-        self.assertEqual(self.get_session(token).status_code, status.HTTP_401_UNAUTHORIZED)
+        now = int(time.time())
+        self.assert_refused_but_fixed_token_accepted(
+            make_token(exp=now - 60, iat=now - 600), make_token(), 'expired')
 
     def test_wrong_issuer_is_refused(self):
-        token = make_token(iss='http://evil.test/realms/rollerderbypro')
-        self.assertEqual(self.get_session(token).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assert_refused_but_fixed_token_accepted(
+            make_token(iss='http://evil.test/realms/rollerderbypro'), make_token(), 'issuer')
 
     def test_wrong_audience_is_refused(self):
-        token = make_token(aud='account')
-        self.assertEqual(self.get_session(token).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assert_refused_but_fixed_token_accepted(
+            make_token(aud='account'), make_token(), "Audience doesn't match")
 
     def test_token_signed_by_another_key_is_refused(self):
-        token = make_token(key=OTHER_KEY)
-        self.assertEqual(self.get_session(token).status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assert_refused_but_fixed_token_accepted(
+            make_token(key=OTHER_KEY), make_token(), 'Signature verification failed')
+
+    def test_token_without_required_claim_is_refused(self):
+        for claim in ('sub', 'exp', 'iat', 'iss'):
+            with self.subTest(missing=claim):
+                self.assert_refused_but_fixed_token_accepted(
+                    make_token(omit=[claim]), make_token(), claim)
+                User.objects.all().delete()
+
+    def test_token_with_other_algorithm_is_refused(self):
+        now = int(time.time())
+        claims = {'iss': ISSUER, 'aud': AUDIENCE, 'sub': 'kc-sub-1', 'iat': now, 'exp': now + 300}
+        hs256 = jwt.encode(claims, 'a-shared-secret-that-is-long-enough-for-hmac', algorithm='HS256')
+        unsigned = jwt.encode(claims, None, algorithm='none')
+        for name, token in (('HS256', hs256), ('none', unsigned)):
+            with self.subTest(algorithm=name):
+                self.assert_refused_but_fixed_token_accepted(token, make_token(), 'alg value is not allowed')
+                User.objects.all().delete()
+
+    def test_unreachable_signing_keys_give_401_and_no_user(self):
+        broken = mock.Mock()
+        broken.get_signing_key_from_jwt.side_effect = jwt.PyJWKClientError('keycloak is down')
+        with mock.patch.object(keycloak, '_jwks_client', return_value=broken):
+            response = self.get_session(make_token())
+
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertIn('unavailable', str(response.data['detail']))
+        self.assertFalse(User.objects.filter(keycloak_id='kc-sub-1').exists())
+
+    def test_malformed_authorization_headers_are_refused(self):
+        token = make_token()
+        headers = {
+            'no token': 'Bearer',
+            'two tokens': f'Bearer {token} {token}',
+            'non-ascii token': 'Bearer tökén',
+            'other scheme': f'Basic {token}',
+            'token without scheme': token,
+        }
+        for name, header in headers.items():
+            with self.subTest(header=name):
+                response = self.client.get('/api/auth/session/', HTTP_AUTHORIZATION=header)
+                self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+                self.assertFalse(User.objects.exists())
+
+    def test_bearer_scheme_is_case_insensitive(self):
+        response = self.client.get('/api/auth/session/', HTTP_AUTHORIZATION=f'bearer {make_token()}')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_disabled_user_is_refused(self):
-        User.objects.create_user(username='jane', is_active=False, keycloak_id='kc-sub-1')
-        self.assertEqual(self.get_session(make_token()).status_code, status.HTTP_401_UNAUTHORIZED)
+        user = User.objects.create_user(username='jane', is_active=False, keycloak_id='kc-sub-1')
+
+        refused = self.get_session(make_token())
+
+        self.assertEqual(refused.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertIn('disabled', str(refused.data['detail']))
+        self.assertEqual(User.objects.count(), 1)
+
+        user.is_active = True
+        user.save(update_fields=['is_active'])
+
+        accepted = self.get_session(make_token())
+
+        self.assertEqual(accepted.status_code, status.HTTP_200_OK)
+        self.assertEqual(accepted.data['userId'], user.id)
 
 
 class ScopeTests(TestCase):
     """Tests for scope calculation."""
+
+    # Hand-written expected sets (deliberately not computed from scopes.py).
+    BASIC = {'home-read', 'profile-read', 'profile-write', 'tenant-read'}
+    SKATER = BASIC | {
+        'courses-read', 'courses-write', 'skills-read', 'tests-read', 'tests-write',
+        'leagues-read', 'teams-read', 'skaters-read', 'games-read', 'jams-read', 'live-read',
+    }
+    TRAINER = BASIC | {
+        'courses-read', 'courses-write', 'courses-manage',
+        'skills-read', 'skills-write',
+        'tests-read', 'tests-write', 'tests-manage',
+        'leagues-read', 'leagues-write', 'teams-read', 'teams-write',
+        'skaters-read', 'skaters-write',
+        'games-read', 'games-write', 'jams-read', 'jams-write',
+        'live-read', 'users-read',
+    }
+    BENCH = BASIC | {
+        'leagues-read', 'teams-read', 'skaters-read',
+        'games-read', 'games-write', 'jams-read', 'jams-write', 'live-read',
+    }
 
     def setUp(self):
         """Create users with different roles."""
@@ -161,71 +305,36 @@ class ScopeTests(TestCase):
         self.assertEqual(set(scopes), set(Scope.all_scopes()))
 
     def test_skater_scopes(self):
-        """Skater users have appropriate scopes."""
-        scopes = get_scopes_for_user(self.skater)
-
-        # Skaters can read courses, skills, tests
-        self.assertIn(Scope.COURSES_READ, scopes)
-        self.assertIn(Scope.SKILLS_READ, scopes)
-        self.assertIn(Scope.TESTS_READ, scopes)
-
-        # Skaters can write to courses and tests (enrollments, submissions)
-        self.assertIn(Scope.COURSES_WRITE, scopes)
-        self.assertIn(Scope.TESTS_WRITE, scopes)
-
-        # Skaters cannot manage courses or write skills
-        self.assertNotIn(Scope.COURSES_MANAGE, scopes)
-        self.assertNotIn(Scope.SKILLS_WRITE, scopes)
-
-        # Skaters cannot write users
-        self.assertNotIn(Scope.USERS_WRITE, scopes)
+        """Skaters read and take courses/tests and read stats; nothing beyond that."""
+        self.assertCountEqual(get_scopes_for_user(self.skater), self.SKATER)
 
     def test_trainer_scopes(self):
-        """Trainer users have management scopes."""
-        scopes = get_scopes_for_user(self.trainer)
-
-        # Trainers can manage courses and tests
-        self.assertIn(Scope.COURSES_MANAGE, scopes)
-        self.assertIn(Scope.TESTS_MANAGE, scopes)
-        self.assertIn(Scope.SKILLS_WRITE, scopes)
-
-        # Trainers can read users
-        self.assertIn(Scope.USERS_READ, scopes)
-
-        # Trainers cannot write users
-        self.assertNotIn(Scope.USERS_WRITE, scopes)
+        """Trainers manage courses/tests, write skills and stats, read users; never write users."""
+        self.assertCountEqual(get_scopes_for_user(self.trainer), self.TRAINER)
 
     def test_bench_scopes(self):
-        """Bench coaches have stats scopes only."""
-        scopes = get_scopes_for_user(self.bench)
-
-        # Bench coaches can manage games and jams
-        self.assertIn(Scope.GAMES_WRITE, scopes)
-        self.assertIn(Scope.JAMS_WRITE, scopes)
-
-        # Bench coaches cannot access course/skill features
-        self.assertNotIn(Scope.COURSES_READ, scopes)
-        self.assertNotIn(Scope.SKILLS_READ, scopes)
+        """Bench coaches work on stats only: no courses, skills or tests."""
+        self.assertCountEqual(get_scopes_for_user(self.bench), self.BENCH)
 
     def test_basic_user_scopes(self):
-        """Basic users have minimal scopes."""
-        scopes = get_scopes_for_user(self.basic_user)
+        """Basic users only get home, profile and tenant-read."""
+        self.assertCountEqual(get_scopes_for_user(self.basic_user), self.BASIC)
 
-        # Basic users get home and profile
-        self.assertIn(Scope.HOME_READ, scopes)
-        self.assertIn(Scope.PROFILE_READ, scopes)
-        self.assertIn(Scope.PROFILE_WRITE, scopes)
-        self.assertIn(Scope.TENANT_READ, scopes)
+    def test_trainer_and_skater_roles_union(self):
+        """A skater who is also a trainer gets the union of both."""
+        self.skater.is_trainer = True
+        self.assertCountEqual(get_scopes_for_user(self.skater), self.SKATER | self.TRAINER)
 
-        # Basic users cannot access other features
-        self.assertNotIn(Scope.COURSES_READ, scopes)
-        self.assertNotIn(Scope.LEAGUES_READ, scopes)
-        self.assertNotIn(Scope.TENANT_WRITE, scopes)
+    def test_bench_and_skater_roles_union(self):
+        """A skater on the bench keeps skater scopes and adds games-write and jams-write."""
+        self.skater.is_bench = True
+        self.assertCountEqual(
+            get_scopes_for_user(self.skater), self.SKATER | {'games-write', 'jams-write'})
 
     def test_unauthenticated_user_no_scopes(self):
         """Unauthenticated users have no scopes."""
-        scopes = get_scopes_for_user(None)
-        self.assertEqual(scopes, [])
+        self.assertEqual(get_scopes_for_user(None), [])
+        self.assertEqual(get_scopes_for_user(AnonymousUser()), [])
 
 
 class CurrentUserTests(APITestCase):
@@ -271,6 +380,26 @@ class CurrentUserTests(APITestCase):
         self.assertEqual(self.user.display_name, 'Updated Name')
         self.assertEqual(self.user.pronouns, 'she/her')
 
+    def test_display_name_shorter_than_three_characters_is_refused(self):
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.post('/api/user/current/', {'displayName': 'ab', 'pronouns': 'she/her'})
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('displayName', response.data)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.display_name, 'Test User')
+        self.assertEqual(self.user.pronouns, 'they/them')
+
+    def test_display_name_of_three_characters_is_accepted(self):
+        self.client.force_authenticate(user=self.user)
+
+        response = self.client.post('/api/user/current/', {'displayName': 'abc'})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.display_name, 'abc')
+
 
 class JsonInfinityTests(APITestCase):
     """JSON 1e400 parses to infinity; int() of it raises OverflowError, which must be a 400."""
@@ -288,14 +417,33 @@ class JsonInfinityTests(APITestCase):
 
     def test_current_tenant_infinity(self):
         response = self.post_raw('/api/user/current/', '{"currentTenantId": 1e400}')
+
         self.assertEqual(response.status_code, 400)
+        self.assertIn('currentTenantId', response.data)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.current_tenant_id, self.tenant.id)
+
+    def test_current_tenant_valid_id_is_accepted(self):
+        """Control: the same request with a real tenant id succeeds."""
+        response = self.post_raw('/api/user/current/', f'{{"currentTenantId": {self.tenant.id}}}')
+        self.assertEqual(response.status_code, 200)
 
     def test_tenant_ids_infinity_in_each_app(self):
         bodies = {
-            '/api/learning/tests/': '{"displayName": "T", "type": "TEST", "isStudySession": false, "isPublic": true, "tenantIds": [1e400]}',
-            '/api/courses/courses/': '{"displayName": "C", "tenantIds": [1e400]}',
-            '/api/stats/games/': '{"tenantIds": [1e400]}',
+            '/api/learning/tests/': '{"displayName": "T", "type": "TEST", "isStudySession": false, "isPublic": true, "tenantIds": %s}',
+            '/api/courses/courses/': '{"displayName": "C", "category": "SKATE", "isContactSafe": false, "isActive": true, "tenantIds": %s}',
+            '/api/stats/games/': '{"startDate": "2030-01-01T10:00:00Z", "isLive": false, "isFinished": false, "tenantIds": %s}',
         }
-        for url, body in bodies.items():
+        for url, template in bodies.items():
             with self.subTest(url=url):
-                self.assertEqual(self.post_raw(url, body).status_code, 400)
+                # Control: the same payload with a real tenant id is created.
+                self.assertEqual(self.post_raw(url, template % f'[{self.tenant.id}]').status_code, 201)
+                Game.objects.all().delete()
+                Course.objects.all().delete()
+                Test.objects.all().delete()
+
+                response = self.post_raw(url, template % '[1e400]')
+
+                self.assertEqual(response.status_code, 400)
+                self.assertIn('tenantIds', response.data)
+                self.assertEqual(Game.objects.count() + Course.objects.count() + Test.objects.count(), 0)

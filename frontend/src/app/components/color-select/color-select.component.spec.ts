@@ -8,6 +8,7 @@ import { ColorDialogComponent } from '../color-dialog/color-dialog.component';
 import { SelectComponent } from '../select/select.component';
 import { ColorService } from '../../services/color.service';
 import { NotificationService } from '../../services/notification.service';
+import { Message } from '../../models/message';
 
 const PINK = { id: 1, code: 'pink', name: 'Pink', hex: '#ff77cc' };
 const TEAL = { id: 2, code: 'custom-1', name: 'Teal', hex: '#008080' };
@@ -120,7 +121,10 @@ describe('ColorSelectComponent', () => {
     openForm();
     fill('input[type=text]', 'Teal');
     element('button[type=submit]').click();
-    expect(notificationService.show).toHaveBeenCalled();
+    expect(notificationService.show).toHaveBeenCalledTimes(1);
+    expect(notificationService.show).toHaveBeenCalledWith(
+      Message.error('Failed to save color'),
+    );
     expect(selected).not.toHaveBeenCalled();
     expect(element('form')).not.toBeNull();
   });

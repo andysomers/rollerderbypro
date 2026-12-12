@@ -104,13 +104,27 @@ describe('JamsComponent polling', () => {
         { provide: Router, useValue: {} },
       ],
     });
+    vi.useFakeTimers();
   });
 
-  it('loads static data once, then auto-refreshes only the game + jam delta', () => {
-    vi.useFakeTimers();
+  afterEach(() => {
+    // Runs even when an assertion failed: cancel the scheduled auto-refresh
+    // and give the next test real timers again.
+    TestBed.inject(JamsComponent).ngOnDestroy();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  function load(jams: Jam[] = [jam(1, '2024-01-01T10:00:00.000000Z')]) {
+    jamService.getJamByGameId.mockReturnValue(of(jams));
     const comp = TestBed.inject(JamsComponent);
     comp.state$.invoke((state) => state.withQueryId(71).withAutoRefresh(true));
     comp.refresh();
+    return comp;
+  }
+
+  it('loads static data once, then auto-refreshes only the game + jam delta', () => {
+    load();
 
     // One-off static load: teams/skaters/lines + actions + one full jam fetch.
     expect(teamService.getTeam).toHaveBeenCalledTimes(2);
@@ -132,9 +146,49 @@ describe('JamsComponent polling', () => {
       71,
       '2024-01-01T10:00:00.000000Z',
     );
+  });
 
-    comp.ngOnDestroy(); // cancel the scheduled next refresh
-    vi.clearAllTimers();
-    vi.useRealTimers();
+  it('merges the delta into the jams and asks for newer changes next time', () => {
+    const comp = load([
+      { ...jam(1, '2024-01-01T10:00:00.000000Z'), team1Score: 1 },
+      { ...jam(2, '2024-01-01T10:01:00.000000Z'), team1Score: 2 },
+    ]);
+    jamService.getJamDelta.mockReturnValue(
+      of({
+        jams: [
+          { ...jam(2, '2024-01-01T10:05:00.000000Z'), team1Score: 8 }, // rescored
+          { ...jam(3, '2024-01-01T10:06:00.000000Z'), team1Score: 4 }, // new
+        ],
+        allIds: [1, 2, 3],
+      }),
+    );
+
+    vi.advanceTimersByTime(3000);
+
+    expect(
+      comp.state$.getValue().data.jams.map((j) => [j.id, j.team1Score]),
+    ).toEqual([
+      [1, 1],
+      [2, 8],
+      [3, 4],
+    ]);
+
+    vi.advanceTimersByTime(3000);
+    expect(jamService.getJamDelta).toHaveBeenLastCalledWith(
+      71,
+      '2024-01-01T10:06:00.000000Z',
+    );
+  });
+
+  it('drops a jam the server no longer lists', () => {
+    const comp = load([
+      jam(1, '2024-01-01T10:00:00.000000Z'),
+      jam(2, '2024-01-01T10:01:00.000000Z'),
+    ]);
+    jamService.getJamDelta.mockReturnValue(of({ jams: [], allIds: [2] }));
+
+    vi.advanceTimersByTime(3000);
+
+    expect(comp.state$.getValue().data.jams.map((j) => j.id)).toEqual([2]);
   });
 });

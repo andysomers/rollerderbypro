@@ -27,12 +27,19 @@ function game(): Game {
   } as Game;
 }
 
-function jam(id: number, updatedOn: string): Jam {
+function jam(
+  id: number,
+  updatedOn: string | undefined,
+  team1Score = 0,
+  team2Score = 0,
+): Jam {
   return {
     id,
     gameId: 71,
     period: 1,
     jamNumber: id,
+    team1Score,
+    team2Score,
     updatedOn: updatedOn as unknown as Date,
   };
 }
@@ -96,12 +103,23 @@ describe('LiveComponent polling', () => {
     });
   });
 
-  it('fetches static data once, then polls only the game + jam delta', () => {
+  afterEach(() => {
+    // Runs even when an assertion failed: stop the poll and restore real timers.
+    TestBed.inject(LiveComponent).ngOnDestroy();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
 
+  function start(): LiveComponent {
     vi.useFakeTimers();
     const comp = TestBed.inject(LiveComponent);
     comp.state$.invoke((state) => state.withQueryParams(71, undefined));
     comp.refresh();
+    return comp;
+  }
+
+  it('fetches static data once, then polls only the game + jam delta', () => {
+    start();
 
     // One-off static load: teams/skaters/lines once each, plus one full jam fetch.
     expect(teamService.getTeam).toHaveBeenCalledTimes(2);
@@ -122,9 +140,66 @@ describe('LiveComponent polling', () => {
       '2024-01-01T10:00:00.000000Z',
     );
     expect(gameService.oneById).toHaveBeenCalledTimes(2); // once on load, once per tick
+  });
 
-    vi.clearAllTimers();
+  it('merges the delta into the shown scores and moves the cursor forward', () => {
+    jamService.getJamByGameId.mockReturnValue(
+      of([jam(1, '2024-01-01T10:00:00.000000Z', 4, 1)]),
+    );
+    const comp = start();
+    expect(comp.state$.getValue().data.totalScores).toEqual([4, 1]);
 
-    vi.useRealTimers();
+    // Jam 1 was rescored and jam 2 is new; both are in the delta.
+    jamService.getJamDelta.mockReturnValue(
+      of({
+        jams: [
+          jam(1, '2024-01-01T10:05:00.000000Z', 6, 1),
+          jam(2, '2024-01-01T10:06:00.000000Z', 3, 5),
+        ],
+        allIds: [1, 2],
+      }),
+    );
+    vi.advanceTimersByTime(1000);
+    expect(comp.state$.getValue().data.totalScores).toEqual([9, 6]);
+    expect(comp.state$.getValue().data.jams.map((j) => j.jamNumber)).toEqual([
+      1, 2,
+    ]);
+
+    // The next poll asks for changes after the newest jam timestamp it holds.
+    vi.advanceTimersByTime(1000);
+    expect(jamService.getJamDelta).toHaveBeenLastCalledWith(
+      71,
+      '2024-01-01T10:06:00.000000Z',
+    );
+  });
+
+  it('drops a jam the server no longer lists', () => {
+    jamService.getJamByGameId.mockReturnValue(
+      of([
+        jam(1, '2024-01-01T10:00:00.000000Z', 4, 1),
+        jam(2, '2024-01-01T10:01:00.000000Z', 3, 5),
+      ]),
+    );
+    const comp = start();
+    expect(comp.state$.getValue().data.totalScores).toEqual([7, 6]);
+
+    jamService.getJamDelta.mockReturnValue(of({ jams: [], allIds: [1] }));
+    vi.advanceTimersByTime(1000);
+    expect(comp.state$.getValue().data.totalScores).toEqual([4, 1]);
+  });
+
+  it('fetches the full jam list on every tick while no jam has a timestamp', () => {
+    jamService.getJamByGameId.mockReturnValue(of([jam(1, undefined, 2, 0)]));
+    const comp = start();
+    expect(jamService.getJamByGameId).toHaveBeenCalledTimes(1);
+
+    jamService.getJamByGameId.mockReturnValue(
+      of([jam(1, undefined, 2, 0), jam(2, undefined, 0, 3)]),
+    );
+    vi.advanceTimersByTime(1000);
+
+    expect(jamService.getJamDelta).not.toHaveBeenCalled();
+    expect(jamService.getJamByGameId).toHaveBeenCalledTimes(2);
+    expect(comp.state$.getValue().data.totalScores).toEqual([2, 3]);
   });
 });

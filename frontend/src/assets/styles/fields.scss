@@ -49,10 +49,10 @@
 .field-info {
   color: variables.$field-info-color;
   font-size: 12px;
-  background-color: variables.$field-info-background-color;
-  border: 1px solid variables.$field-info-border-color;
-  border-radius: variables.$field-border-radius;
-  padding: 4px;
+  font-style: italic;
+  border-left: 3px solid variables.$field-info-border-color;
+  padding: 2px 8px;
+  margin: 2px 0;
 }
 
 .field-text {

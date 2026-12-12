@@ -1,0 +1,12 @@
+// The color and the name cue of a team, below each other when there is no room.
+.team-identifiers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+
+  .field {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+}

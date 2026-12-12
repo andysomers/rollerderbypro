@@ -1,4 +1,5 @@
 import {Game} from "../../models/game";
+import {NameCueTools} from "../../tools/name-cue.tools";
 import {Team} from "../../models/team";
 import {Skater} from "../../models/skater";
 import {Jam} from "../../models/jam";
@@ -172,7 +173,8 @@ export class LiveState {
   }
 
   public teamName(teamIndex: number): string {
-    return this.data.teams[teamIndex]?.displayName || 'Team 1';
+    const cue = teamIndex === 0 ? this.data.game?.nameCue1 : this.data.game?.nameCue2;
+    return NameCueTools.teamName(this.data.teams[teamIndex]?.displayName || 'Team 1', cue);
   }
 
   public get showData(): boolean {

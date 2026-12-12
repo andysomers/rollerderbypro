@@ -6,6 +6,7 @@ import {Color} from "../../models/color";
 import {Jam} from "../../models/jam";
 import {Action} from "../../models/action";
 import {Tenant} from "../../models/tenant";
+import {NameCueTools} from "../../tools/name-cue.tools";
 
 export interface GameData {
   gameId?: number;
@@ -28,6 +29,9 @@ export interface GameData {
   teams2: Team[];
   color1?: Color;
   color2?: Color;
+  nameCue1: string;
+  nameCue2: string;
+  nameCueErrors: string[];
   isLive: boolean;
   isFinished: boolean;
   liveStreamUrl: string;
@@ -69,6 +73,9 @@ export class GameState {
       teams2: [],
       color1: undefined,
       color2: undefined,
+      nameCue1: '',
+      nameCue2: '',
+      nameCueErrors: ['', ''],
       isLive: false,
       isFinished: false,
       liveStreamUrl: '',
@@ -113,6 +120,8 @@ export class GameState {
       teams2: !league2 ? [] : teams.filter(team => team.leagueId === league2.id),
       color1: color1,
       color2: color2,
+      nameCue1: game?.nameCue1 || '',
+      nameCue2: game?.nameCue2 || '',
       isLive: game?.isLive || false,
       isFinished: game?.isFinished || false,
       liveStreamUrl: game?.liveStreamUrl || '',
@@ -184,7 +193,9 @@ export class GameState {
       const team1 = this.data.teams.find(team => team.id === teamId1);
       const team2 = this.data.teams.find(team => team.id === teamId2);
       if (team1 != null && team2 != null) {
-        return `${team1.displayName} vs ${team2.displayName}`;
+        const name1 = NameCueTools.teamName(team1.displayName, this.data.game?.nameCue1);
+        const name2 = NameCueTools.teamName(team2.displayName, this.data.game?.nameCue2);
+        return `${name1} vs ${name2}`;
       }
     }
     return "New Game";
@@ -222,6 +233,7 @@ export class GameState {
       league1: league1,
       teams1: teams1,
       team1: team1,
+      nameCue1: this.nameCueOf(this.data.team1, team1, this.data.nameCue1),
       dirty: true,
     }).validate();
   }
@@ -235,6 +247,7 @@ export class GameState {
       league2: league2,
       teams2: teams2,
       team2: team2,
+      nameCue2: this.nameCueOf(this.data.team2, team2, this.data.nameCue2),
       dirty: true,
     }).validate();
   }
@@ -243,6 +256,7 @@ export class GameState {
     return new GameState({
       ...this.data,
       team1: team1,
+      nameCue1: this.nameCueOf(this.data.team1, team1, this.data.nameCue1),
       dirty: true,
     }).validate();
   }
@@ -251,6 +265,7 @@ export class GameState {
     return new GameState({
       ...this.data,
       team2: team2,
+      nameCue2: this.nameCueOf(this.data.team2, team2, this.data.nameCue2),
       dirty: true,
     }).validate();
   }
@@ -269,6 +284,37 @@ export class GameState {
       color2: color,
       dirty: true,
     }).validate();
+  }
+
+  withNameCue1(nameCue: string): GameState {
+    return new GameState({
+      ...this.data,
+      nameCue1: nameCue,
+      dirty: true,
+    }).validate();
+  }
+
+  withNameCue2(nameCue: string): GameState {
+    return new GameState({
+      ...this.data,
+      nameCue2: nameCue,
+      dirty: true,
+    }).validate();
+  }
+
+  // Another team doesn't take over the name cue of the previous one.
+  private nameCueOf(previousTeam: Team | undefined, team: Team | undefined, nameCue: string): string {
+    return previousTeam?.id === team?.id ? nameCue : '';
+  }
+
+  /** A remark about a name cue that can be used, but shouldn't. */
+  public nameCueWarning(nameCue: string): string {
+    const color = NameCueTools.colorIn(nameCue, this.data.colors.map(color => color.name));
+    return color ? `WFTDA advises against colors in name cues (${color})` : '';
+  }
+
+  public pronunciation(team: Team | undefined, nameCue: string): string | undefined {
+    return team?.nameCues?.find(cue => NameCueTools.isSame(cue.name, nameCue))?.pronunciation;
   }
 
   withIsLive(isLive: boolean): GameState {
@@ -348,11 +394,17 @@ export class GameState {
       }
     }
 
+    const nameCueErrors = [NameCueTools.error(this.data.nameCue1), NameCueTools.error(this.data.nameCue2)];
+    if (NameCueTools.isSame(this.data.nameCue1, this.data.nameCue2)) {
+      nameCueErrors[1] = 'Both teams have the same name cue';
+    }
+
     return new GameState({
       ...this.data,
+      nameCueErrors: nameCueErrors,
       locationError: locationError,
       liveStreamUrlError: liveStreamUrlError,
-      valid: !locationError && !liveStreamUrlError,
+      valid: !locationError && !liveStreamUrlError && !nameCueErrors.some(error => error),
     });
   }
 }

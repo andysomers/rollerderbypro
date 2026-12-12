@@ -48,6 +48,8 @@ class Team(models.Model):
         db_column='leagueId'
     )
     display_name = models.CharField(max_length=100)
+    # What officials may call the team instead of its color: a list of {name, pronunciation}.
+    name_cues = models.JSONField(null=True, blank=True, db_column='nameCues')
 
     class Meta:
         db_table = 'team'
@@ -116,6 +118,8 @@ class Game(models.Model):
         max_length=50, blank=True, default='', db_default='', db_column='teamColorName1')
     team_color_hex_1 = models.CharField(
         max_length=7, blank=True, default='', db_default='', db_column='teamColorHex1')
+    # What officials call the team in this game. Without a name cue they use the color.
+    name_cue_1 = models.CharField(max_length=50, blank=True, default='', db_default='', db_column='nameCue1')
     team_2 = models.ForeignKey(
         Team,
         on_delete=models.CASCADE,
@@ -129,6 +133,7 @@ class Game(models.Model):
         max_length=50, blank=True, default='', db_default='', db_column='teamColorName2')
     team_color_hex_2 = models.CharField(
         max_length=7, blank=True, default='', db_default='', db_column='teamColorHex2')
+    name_cue_2 = models.CharField(max_length=50, blank=True, default='', db_default='', db_column='nameCue2')
     is_live = models.BooleanField(default=False, db_column='isLive')
     is_finished = models.BooleanField(default=False, db_column='isFinished')
     live_stream_url = models.CharField(max_length=500, blank=True, default='', db_column='liveStreamUrl')

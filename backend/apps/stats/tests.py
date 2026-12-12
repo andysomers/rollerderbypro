@@ -218,6 +218,48 @@ class TeamColorAPITest(StatsAPITestCase):
         self.assertEqual(self.client.get(self.url).status_code, status.HTTP_200_OK)
 
 
+class NameCueAPITest(StatsAPITestCase):
+    def put(self, path, obj, data):
+        return self.client.put(f'/api/stats/{path}/?id={obj.id}', data, format='json')
+
+    def create_game(self):
+        game = Game.objects.create(start_date='2024-01-01T10:00:00Z')
+        game.tenants.add(self.tenant_home)
+        return game
+
+    def test_teams_keep_their_name_cues(self):
+        team = self.team1
+        cues = [{'name': 'Toaster', 'pronunciation': 'TOH-ster'}, {'name': 'Tango', 'pronunciation': ''}]
+        self.assertEqual(self.put('teams', team, {'nameCues': cues}).status_code, status.HTTP_200_OK)
+        self.put('teams', team, {'displayName': 'Burnt Rolls'})
+        saved = self.client.get(f'/api/stats/teams/?id={team.id}').data
+        self.assertEqual((saved['displayName'], saved['nameCues']), ('Burnt Rolls', cues))
+
+    def test_teams_without_name_cues_are_listed(self):
+        team = self.team1
+        self.assertEqual(self.client.get(f'/api/stats/teams/?id={team.id}').status_code, status.HTTP_200_OK)
+
+    def test_name_cues_may_not_contain_numbers(self):
+        for path, obj, data in (
+            ('teams', self.team1, {'nameCues': [{'name': 'Toaster 2'}]}),
+            ('games', self.create_game(), {'nameCue1': 'Toaster 2'}),
+        ):
+            self.assertEqual(self.put(path, obj, data).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_games_have_a_name_cue_per_team(self):
+        game = self.create_game()
+        response = self.put('games', game, {'nameCue1': 'Toaster', 'nameCue2': 'Cats'})
+        self.assertEqual((response.data['nameCue1'], response.data['nameCue2']), ('Toaster', 'Cats'))
+        response = self.put('games', game, {'nameCue1': '', 'nameCue2': ''})
+        self.assertEqual((response.data['nameCue1'], response.data['nameCue2']), ('', ''))
+
+    def test_teams_in_a_game_may_not_have_the_same_name_cue(self):
+        game = self.create_game()
+        self.put('games', game, {'nameCue1': 'Toaster'})
+        self.assertEqual(self.put('games', game, {'nameCue2': 'toaster'}).status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.put('games', game, {'nameCue2': 'Cats'}).status_code, status.HTTP_200_OK)
+
+
 class GameTenantAPITest(StatsAPITestCase):
     def setUp(self):
         super().setUp()

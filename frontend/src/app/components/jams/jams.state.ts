@@ -1,4 +1,5 @@
 import {Game} from "../../models/game";
+import {NameCueTools} from "../../tools/name-cue.tools";
 import {Team} from "../../models/team";
 import {Skater} from "../../models/skater";
 import {Jam} from "../../models/jam";
@@ -114,11 +115,11 @@ export class JamsState {
   }
 
   public get team1Name(): string {
-    return this.data.team1?.displayName ?? 'Team 1';
+    return NameCueTools.teamName(this.data.team1?.displayName ?? 'Team 1', this.data.game?.nameCue1);
   }
 
   public get team2Name(): string {
-    return this.data.team2?.displayName ?? 'Team 2';
+    return NameCueTools.teamName(this.data.team2?.displayName ?? 'Team 2', this.data.game?.nameCue2);
   }
 
   public getNewJamNumber(period: number): number {

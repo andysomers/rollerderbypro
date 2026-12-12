@@ -36,12 +36,20 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y default-libmysqlclient-dev pkg-config
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt -r requirements-dev.txt
 
       - name: Run tests
         env:
           DJANGO_SETTINGS_MODULE: config.settings.dev
-        run: python manage.py test
+        run: coverage run manage.py test
+
+      # Settings in backend/.coveragerc. Same table as the frontend, on the run's summary page.
+      - name: Report coverage
+        if: ${{ !cancelled() }}
+        run: |
+          coverage report
+          coverage json -q -o coverage.json
+          python scripts/coverage_summary.py coverage.json >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     name: Frontend (Angular)
@@ -61,6 +69,19 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      # Vitest with jsdom: no browser needed.
+      # Vitest with jsdom: no browser needed. Coverage counts every file under
+      # src/app (see the test target in angular.json).
       - name: Run tests
-        run: npx ng test --watch=false
+        run: npm run test:coverage
+
+      - name: Report coverage
+        if: ${{ !cancelled() && hashFiles('frontend/coverage/rollerderbypro-ui/coverage-summary.json') != '' }}
+        run: node scripts/coverage-summary.mjs coverage/rollerderbypro-ui/coverage-summary.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() && hashFiles('frontend/coverage/rollerderbypro-ui/index.html') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/rollerderbypro-ui
+          retention-days: 14

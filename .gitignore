@@ -6,9 +6,13 @@
 /frontend/.angular
 /frontend/dist
 /frontend/node_modules
+/frontend/coverage
 
 # Backend
 __pycache__/
 *.py[cod]
 /backend/.venv
 /backend/staticfiles
+/backend/.coverage
+/backend/htmlcov
+/backend/coverage.json

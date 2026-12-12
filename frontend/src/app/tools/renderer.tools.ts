@@ -1,5 +1,6 @@
 import {League} from "../models/league";
 import {SelectInfo} from "../models/select-info";
+import {ColorTools} from "./color.tools";
 import {Team} from "../models/team";
 import {Color} from "../models/color";
 import {User} from "../models/user";
@@ -36,7 +37,7 @@ export class RendererTools {
       if (!value) {
         return SelectInfo.empty();
       }
-      return SelectInfo.of([value.name]).withColor(value.hex);
+      return SelectInfo.of([value.name]).withColor(ColorTools.readable(value.hex, ColorTools.TEXT_CONTRAST));
     };
   }
 

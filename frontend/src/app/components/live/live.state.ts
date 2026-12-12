@@ -147,7 +147,7 @@ export class LiveState {
       jams: [],
       jamExtraDatas: [],
       statsBookJams: [],
-      colors: ColorTools.getColors(),
+      colors: [],
       backgroundColors: ['white', 'black'],
       periodScores: [[], []],
       totalScores: [0, 0],
@@ -378,6 +378,13 @@ export class LiveState {
       .updateLapInfos();
   }
 
+  public withColors(colors: Color[]): LiveState {
+    return new LiveState({
+      ...this.data,
+      colors: colors,
+    });
+  }
+
   public withQueryParams(gameId: number | undefined, mode?: string): LiveState {
     return new LiveState({
       ...this.data,
@@ -408,11 +415,9 @@ export class LiveState {
   }
 
   private updateColors(): LiveState {
-    const color1 = this.data.game?.teamColor1 || 'white';
-    const color2 = this.data.game?.teamColor2 || 'white';
     return new LiveState({
       ...this.data,
-      backgroundColors: [ColorTools.toHex(color1, true), ColorTools.toHex(color2, true)]
+      backgroundColors: ColorTools.teamColors(this.data.game?.teamColorHex1, this.data.game?.teamColorHex2)
     });
   }
 
@@ -448,11 +453,13 @@ export class LiveState {
           label: this.data.teams[0]?.displayName,
           data: team1Scores,
           color: this.data.backgroundColors[0],
+          borderWidth: 2,
         },
         <LiveChartDataset>{
           label: this.data.teams[1]?.displayName,
           data: team2Scores,
           color: this.data.backgroundColors[1],
+          borderWidth: 2,
         }
       ]
     };
@@ -488,7 +495,7 @@ export class LiveState {
   ): LiveChart {
     const labels = this.data.jams.map(j => j.period + '.' + j.jamNumber);
     const teamColor = this.data.backgroundColors[teamIndex];
-    const trendColor = ColorTools.toHex('white');
+    const trendColor = '#ffffff';
 
     const datasets: LiveChartDataset[] = [
       {
@@ -551,10 +558,7 @@ export class LiveState {
   }
 
   private getDeltaColors(teamColor: string): string[] {
-    const excludedColors = [teamColor.toLowerCase(), '#000000'];
-    const colors = this.data.colors
-      .map(color => color.hex)
-      .filter(color => !excludedColors.includes(color.toLowerCase()));
+    const colors = ColorTools.palette(this.data.colors.map(color => color.hex), teamColor);
     return colors.length > 0 ? colors : [teamColor];
   }
 

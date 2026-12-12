@@ -1,6 +1,7 @@
 import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
 import {GameState} from "./game.state";
 import {GameService} from "../../services/game.service";
+import {ColorService} from "../../services/color.service";
 import {ActivatedRoute, Router} from "@angular/router";
 import {StateSubject} from "../../tools/state.subject";
 import {forkJoin, of} from "rxjs";
@@ -48,6 +49,7 @@ export class GameComponent implements OnInit {
               private teamService: TeamService,
               private skaterService: SkaterService,
               private gameService: GameService,
+              private colorService: ColorService,
               private jamService: JamService,
               private statsBookService: StatsBookService,
               private tenantService: TenantService,
@@ -109,9 +111,10 @@ export class GameComponent implements OnInit {
       gameId ? this.jamService.getJamByGameId(gameId) : of([]),
       this.gameService.getActions(gameId),
       gameId ? this.statsBookService.oneByGameId(gameId) : of(undefined),
+      this.colorService.getColors(),
     ]).subscribe({
-      next: ([leagues, teams, skaters, game, jams, actions, statsBook]) => {
-        this.state$.invoke(state => state.refresh(leagues, teams, skaters, game, jams, actions, statsBook));
+      next: ([leagues, teams, skaters, game, jams, actions, statsBook, colors]) => {
+        this.state$.invoke(state => state.withColors(colors).refresh(leagues, teams, skaters, game, jams, actions, statsBook));
       },
       error: () => {
         this.notificationService.show(Message.error(`Failed to load game`));
@@ -128,8 +131,12 @@ export class GameComponent implements OnInit {
       location: !state.data.location ? undefined : state.data.location,
       teamId1: state.data.team1?.id,
       teamId2: state.data.team2?.id,
-      teamColor1: state.data.color1?.code,
-      teamColor2: state.data.color2?.code,
+      teamColor1: state.data.color1?.code ?? '',
+      teamColorName1: state.data.color1?.name ?? '',
+      teamColorHex1: state.data.color1?.hex ?? '',
+      teamColor2: state.data.color2?.code ?? '',
+      teamColorName2: state.data.color2?.name ?? '',
+      teamColorHex2: state.data.color2?.hex ?? '',
       isLive: state.data.isLive,
       isFinished: state.data.isFinished,
       liveStreamUrl: state.data.liveStreamUrl,

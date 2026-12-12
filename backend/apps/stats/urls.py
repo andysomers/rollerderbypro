@@ -18,6 +18,9 @@ urlpatterns = [
     path('skaters/', views.skaters, name='skaters'),
     path('skaters/actions/', views.skater_actions, name='skater-actions'),
 
+    # Team colors
+    path('colors/', views.team_colors, name='team-colors'),
+
     # Games
     path('games/', views.games, name='games'),
     path('games/live/', views.game_live, name='game-live'),

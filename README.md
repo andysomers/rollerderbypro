@@ -157,7 +157,8 @@ The demo already accepts sign-ins from `localhost:4200`. If you run the demo on 
 `WEB_PORT`, change the targets in `frontend/proxy.conf.json` too.
 
 Frontend unit tests: `npm test` (Vitest with jsdom, no browser needed; add `--watch=false`
-for a single run).
+for a single run). `npm run test:coverage` runs them once with a coverage report that
+counts every file under `src/app`, tested or not (HTML report in `frontend/coverage/`).
 
 After changing a model, create a migration:
 

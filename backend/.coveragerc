@@ -1,0 +1,13 @@
+# Test coverage for the backend: coverage run manage.py test && coverage report
+[run]
+branch = True
+# Only the app code: the config package (settings, urls, wsgi) is left out.
+source =
+    apps
+omit =
+    */migrations/*
+    */tests.py
+    */testing.py
+
+[report]
+skip_empty = True

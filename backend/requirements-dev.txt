@@ -1,0 +1,2 @@
+# Test-only tools, not installed in the Docker image.
+coverage==7.18.0

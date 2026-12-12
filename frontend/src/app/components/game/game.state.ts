@@ -3,7 +3,6 @@ import {League} from "../../models/league";
 import {Team} from "../../models/team";
 import {Skater} from "../../models/skater";
 import {Color} from "../../models/color";
-import {ColorTools} from "../../tools/color.tools";
 import {Jam} from "../../models/jam";
 import {Action} from "../../models/action";
 import {Tenant} from "../../models/tenant";
@@ -61,7 +60,7 @@ export class GameState {
       skaters: [],
       jams: [],
       actions: [],
-      colors: ColorTools.getColors(),
+      colors: [],
       startDate: undefined,
       startDateError: '',
       location: '',
@@ -95,8 +94,8 @@ export class GameState {
     const team2 = teams.find(team => team.id === game?.teamId2);
     const league1 = !team1 ? undefined : leagues.find(league => league.id === team1.leagueId);
     const league2 = !team2 ? undefined : leagues.find(league => league.id === team2.leagueId);
-    const color1 = !game?.teamColor1 ? undefined : this.data.colors.find(color => color.code === game.teamColor1);
-    const color2 = !game?.teamColor2 ? undefined : this.data.colors.find(color => color.code === game.teamColor2);
+    const color1 = this.gameColor(game?.teamColor1, game?.teamColorName1, game?.teamColorHex1);
+    const color2 = this.gameColor(game?.teamColor2, game?.teamColorName2, game?.teamColorHex2);
     const hasDefaultTenant = this.data.defaultTenantId !== null && this.data.defaultTenantId !== undefined;
     const defaultTenantIds = !game && hasDefaultTenant
       ? [this.data.defaultTenantId!]
@@ -130,6 +129,33 @@ export class GameState {
       dirty: false,
       loading: false,
     }).validate();
+  }
+
+  public withColors(colors: Color[]): GameState {
+    return new GameState({
+      ...this.data,
+      colors: [...colors].sort((a, b) => a.name.localeCompare(b.name)),
+    });
+  }
+
+  private findColor(code?: string): Color | undefined {
+    return this.data.colors.find(color => color.code === code);
+  }
+
+  // Games keep a copy of their colors, which may have been changed in or deleted from the list.
+  private gameColor(code?: string, name?: string, hex?: string): Color | undefined {
+    if (!code) {
+      return undefined;
+    }
+    const color = this.findColor(code);
+    return color && color.name === name && color.hex === hex
+      ? color
+      : {code: code, name: name || code, hex: hex || '#ffffff'};
+  }
+
+  // A color that was just added in one select becomes available in the other one too.
+  private withAddedColor(color?: Color): GameState {
+    return !color || this.findColor(color.code) ? this : this.withColors([...this.data.colors, color]);
   }
 
   public withLoading(loading: boolean): GameState {
@@ -288,7 +314,7 @@ export class GameState {
 
   withColor1(color?: Color): GameState {
     return new GameState({
-      ...this.data,
+      ...this.withAddedColor(color).data,
       color1: color,
       dirty: true,
     }).validate();
@@ -296,7 +322,7 @@ export class GameState {
 
   withColor2(color?: Color): GameState {
     return new GameState({
-      ...this.data,
+      ...this.withAddedColor(color).data,
       color2: color,
       dirty: true,
     }).validate();

@@ -4,6 +4,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.users.models import Tenant, User
+from apps.users.testing import ActionsAPITestCase
 
 from .models import Test, TestCategory, TestQuestion, TestSubmission, TestType
 
@@ -219,3 +220,54 @@ class SubmissionOwnershipAPITest(LearningAPITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.peer_submission.refresh_from_db()
         self.assertEqual(self.peer_submission.answers, '["corrected"]')
+
+
+# =============================================================================
+# Permitted actions (which edit/delete buttons the frontend shows)
+# =============================================================================
+
+class LearningActionsTest(ActionsAPITestCase):
+    def setUp(self):
+        super().setUp()
+        self.test = Test.objects.create(display_name='Quiz', category=TestCategory.RULES, test_type=TestType.TEST)
+        self.test.tenants.add(self.home)
+        self.question = TestQuestion.objects.create(test=self.test, question='Q?')
+        self.submission = TestSubmission.objects.create(test=self.test, user=self.skater)
+
+    def assertManagedActions(self, url, record_id):
+        """Edit for test managers; delete only when the record is in their active league."""
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.outsider: ['edit'],
+            self.skater: [],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={record_id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'], self.outsider: ['edit'],
+            self.skater: [],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id=999999', {self.trainer: ['edit']})
+
+    def test_test_actions(self):
+        self.assertManagedActions('/api/learning/tests/actions/', self.test.id)
+
+    def test_test_question_actions(self):
+        self.assertManagedActions('/api/learning/test-questions/actions/', self.question.id)
+
+    def test_test_submission_actions(self):
+        url = '/api/learning/test-submissions/actions/'
+        # Skaters may edit (their own) submissions; only test managers may delete.
+        self.assertActions(url, {
+            self.admin: ['edit'], self.trainer: ['edit'], self.outsider: ['edit'], self.skater: ['edit'],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id={self.submission.id}', {
+            self.admin: ['edit', 'delete'], self.trainer: ['edit', 'delete'],
+            self.outsider: ['edit'], self.skater: ['edit'],
+            self.bench: status.HTTP_403_FORBIDDEN, self.no_role: status.HTTP_403_FORBIDDEN,
+            None: status.HTTP_401_UNAUTHORIZED,
+        })
+        self.assertActions(f'{url}?id=999999', {self.trainer: ['edit']})

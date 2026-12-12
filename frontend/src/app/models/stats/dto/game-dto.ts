@@ -4,8 +4,12 @@ export interface GameDto {
   location: string;
   teamId1: number;
   teamColor1: string;
+  teamColorName1?: string;
+  teamColorHex1?: string;
   teamId2: number;
   teamColor2: string;
+  teamColorName2?: string;
+  teamColorHex2?: string;
   isLive: boolean;
   isFinished: boolean;
   liveStreamUrl: string;

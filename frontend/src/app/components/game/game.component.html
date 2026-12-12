@@ -42,21 +42,17 @@
       <div class="field-columns-50-50">
         <div class="field">
           <label class="field-label">Team 1 Color</label>
-          <app-select title="Select Color"
-                      [disabled]="!(state$ | async)!.canEdit"
-                      [selection]="(state$ | async)!.data.color1"
-                      [renderer]="RendererTools.colorRenderer()"
-                      (selectEvent)="withColor1($event)"
-                      [values]="(state$ | async)!.data.colors"></app-select>
+          <app-color-select [disabled]="!(state$ | async)!.canEdit"
+                            [selection]="(state$ | async)!.data.color1"
+                            [colors]="(state$ | async)!.data.colors"
+                            (selectEvent)="withColor1($event)"></app-color-select>
         </div>
         <div class="field">
           <label class="field-label">Team 2 Color</label>
-          <app-select title="Select Color"
-                      [disabled]="!(state$ | async)!.canEdit"
-                      [selection]="(state$ | async)!.data.color2"
-                      [renderer]="RendererTools.colorRenderer()"
-                      (selectEvent)="withColor2($event)"
-                      [values]="(state$ | async)!.data.colors"></app-select>
+          <app-color-select [disabled]="!(state$ | async)!.canEdit"
+                            [selection]="(state$ | async)!.data.color2"
+                            [colors]="(state$ | async)!.data.colors"
+                            (selectEvent)="withColor2($event)"></app-color-select>
         </div>
       </div>
 

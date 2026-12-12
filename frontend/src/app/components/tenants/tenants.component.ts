@@ -31,6 +31,7 @@ export class TenantsComponent {
       .withTabs(Tabs.of([
         Tab.of('Users', true, () => RouterTools.goToUsers(this.router)),
         Tab.of('Tenants', true),
+        Tab.of('Colors', true, () => RouterTools.goToColors(this.router)),
       ], 1))
       .withSearch((query?: string) => this.search(query))
       .withActions([

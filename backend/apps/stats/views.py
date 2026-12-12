@@ -4,6 +4,8 @@ Views for stats module.
 Implements CRUD operations for League, Team, Skater, Game, TeamLine, and Jam.
 Uses query parameters for filtering.
 """
+import uuid
+
 from django.db import transaction
 from django.db.models import Sum
 from django.db.models.functions import Coalesce
@@ -16,9 +18,9 @@ from apps.users.models import Tenant
 from rest_framework.permissions import IsAuthenticated
 from apps.users.scopes import Scope, get_scopes_for_user
 
-from .models import League, Team, Skater, Game, TeamLine, Jam
+from .models import League, Team, Skater, TeamColor, Game, TeamLine, Jam
 from .serializers import (
-    LeagueSerializer, TeamSerializer, SkaterSerializer,
+    LeagueSerializer, TeamSerializer, SkaterSerializer, TeamColorSerializer,
     GameSerializer, TeamLineSerializer, JamSerializer
 )
 
@@ -514,6 +516,53 @@ def skater_actions(request):
             actions.append('delete')
 
     return Response(actions)
+
+
+# =============================================================================
+# Team Color Views
+# =============================================================================
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def team_colors(request):
+    """Handle CRUD operations of the team colors, which all tenants share."""
+    if request.method == 'GET':
+        if not has_scope(request.user, Scope.GAMES_READ):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        return Response(TeamColorSerializer(TeamColor.objects.all(), many=True).data)
+
+    if request.method == 'POST':
+        # Colors are also added while editing a game.
+        if not (has_scope(request.user, Scope.GAMES_WRITE) or has_scope(request.user, Scope.COLORS_WRITE)):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        color = None
+    else:
+        if not has_scope(request.user, Scope.COLORS_WRITE):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        color_id = request.query_params.get('id')
+        if not color_id:
+            return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            color = TeamColor.objects.get(id=color_id)
+        except (TeamColor.DoesNotExist, ValueError):
+            return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'DELETE':
+        color.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = TeamColorSerializer(color, data=request.data, partial=color is not None)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    name = serializer.validated_data.get('name')
+    if name and TeamColor.objects.filter(name__iexact=name).exclude(id=color.id if color else 0).exists():
+        return Response({'name': 'There is already a color with this name'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if color:
+        return Response(TeamColorSerializer(serializer.save()).data)
+    color = serializer.save(code=uuid.uuid4().hex)
+    return Response(TeamColorSerializer(color).data, status=status.HTTP_201_CREATED)
 
 
 # =============================================================================

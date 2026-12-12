@@ -45,8 +45,15 @@ export class SelectComponent {
   @Input()
   public hiddenTrigger: boolean = false;
 
+  /** When set, the list ends with an option with this text, which emits addEvent. */
+  @Input()
+  public addText?: string;
+
   @Output()
   public selectEvent: EventEmitter<any> = new EventEmitter<any>();
+
+  @Output()
+  public addEvent: EventEmitter<void> = new EventEmitter<void>();
 
   public dialogVisible: boolean = false;
   public moreVisible: boolean = false;
@@ -76,6 +83,11 @@ export class SelectComponent {
   public onSelect(value: any): void {
     this.closeDialog()
     this.selectEvent.emit(value);
+  }
+
+  public onAdd(): void {
+    this.closeDialog();
+    this.addEvent.emit();
   }
 
   public showMore() {

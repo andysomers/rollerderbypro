@@ -1,3 +1,4 @@
+import { ColorTools } from '../../tools/color.tools';
 import { LiveState } from './live.state';
 import { Team } from '../../models/team';
 import { Skater } from '../../models/skater';
@@ -115,6 +116,64 @@ function buildState(opts: {
 }
 
 describe('LiveState stats calculations', () => {
+  describe('colors', () => {
+    const COLORS = ['#000000', '#36454f', '#ff77cc', '#ffa500'].map((hex) => ({
+      code: hex,
+      name: hex,
+      hex: hex,
+    }));
+    const opts = {
+      skaters1: [
+        skater(6, 1, 'Jammer A', { isJammer: true }),
+        skater(7, 1, 'Jammer B', { isJammer: true }),
+      ],
+      skaters2: [skater(108, 8, 'Jammer C', { isJammer: true })],
+      jams: [
+        jam(1, { team1JammerId: 6, team2JammerId: 108, team1Score: 5 }),
+        jam(2, { team1JammerId: 7, team2JammerId: 108, team1Score: 3 }),
+      ],
+      game: game({ teamColorHex1: '#ff77cc', teamColorHex2: '#36454f' }),
+    };
+
+    it('keeps the teams and all chart bars readable', () => {
+      const state = buildState(opts)
+        .withColors(COLORS)
+        .refresh(
+          team(1, 'Team Alpha'),
+          team(8, 'Team Bravo'),
+          opts.skaters1,
+          opts.skaters2,
+          [],
+          [],
+          opts.game,
+          opts.jams,
+        );
+      expect(state.data.backgroundColors[0]).toBe('#ff77cc');
+      const bars = state.data.jammerDeltaCharts[0].datasets.filter(
+        (dataset) => dataset.type === 'bar',
+      );
+      expect(bars.length).toBe(2);
+      for (const color of [
+        state.data.backgroundColors[1],
+        ...bars.map((bar) => bar.color!),
+      ]) {
+        expect(
+          ColorTools.contrast(color, '#1f252a'),
+          color,
+        ).toBeGreaterThanOrEqual(3);
+      }
+      expect(bars[0].color).not.toBe(bars[1].color);
+      expect(bars.map((bar) => bar.color)).not.toContain('#ff77cc');
+    });
+
+    it('still draws the charts without the list of colors', () => {
+      const bars = buildState(opts).data.jammerDeltaCharts[0].datasets.filter(
+        (dataset) => dataset.type === 'bar',
+      );
+      expect(bars.map((bar) => bar.color)).toEqual(['#ff77cc', '#ff77cc']);
+    });
+  });
+
   describe('score aggregation', () => {
     it('sums period and total scores per team', () => {
       const state = buildState({

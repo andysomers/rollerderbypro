@@ -87,6 +87,15 @@
                   </ng-container>
                 </ng-container>
               </ng-container>
+
+              <ng-container *ngIf="addText">
+                <div class="list-item-separator"></div>
+                <div class="list-item-secondary">
+                  <div class="list-text-secondary" (click)="onAdd()">
+                    {{ addText }}
+                  </div>
+                </div>
+              </ng-container>
             </div>
           </div>
         </div>

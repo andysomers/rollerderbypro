@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-13
+
+### Skill progress only for people in your league
+
+- Adding or changing a skill sign-off for someone who isn't in your active league is now refused, the same way course participants already are.
+
 ## 2026-12-12
 
 ### No more delete buttons that don't work

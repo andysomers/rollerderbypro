@@ -110,7 +110,7 @@
 
 <ng-template #jams>
   <div [class.live-columns-50-50]="(state$ | async)!.hasJamsInBothPeriods">
-    @for (periodInfos of (state$ | async)!.data.jamInfos; track periodInfos; let periodIndex = $index) {
+    @for (periodInfos of (state$ | async)!.data.jamInfos; track $index; let periodIndex = $index) {
       @if (periodInfos.length > 0) {
         <div class="live-card">
           <div class="card-header">
@@ -137,7 +137,7 @@
               </div>
               <div class="compare-list-row-cell live-border-bottom">Score</div>
             </div>
-            @for (info of periodInfos; track info; let last = $last) {
+            @for (info of periodInfos; track $index; let last = $last) {
               <div
                 class="live-list-row"
                 [style]="'grid-template-columns: 0.4fr 1fr 1fr ' + (info.isPredictedScore ? '0.6fr;' : '0.3fr 0.3fr;')"
@@ -213,7 +213,7 @@
     </div>
     <div class="live-list">
       <div class="compare-list-header" style="grid-template-columns: 1fr 1fr">
-        @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+        @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
           <div class="compare-list-row-cell">
             <app-icon
               name="circle_full"
@@ -225,7 +225,7 @@
         }
       </div>
       <div class="live-tracks">
-        @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+        @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
           <div>
             <div class="live-track-container">
               <app-track
@@ -249,7 +249,7 @@
         Escapes per Jammer
       </div>
     </div>
-    @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+    @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
       <div class="live-list">
         <div class="compare-list-header" style="grid-template-columns: 1fr">
           <div class="compare-list-row-cell">
@@ -262,7 +262,7 @@
           </div>
         </div>
         <div class="live-tracks-per-skater">
-          @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info; let jammerIndex = $index) {
+          @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info.id; let jammerIndex = $index) {
             <div class="live-track-container">
               <app-track
                 [trackWidth]="150"
@@ -294,7 +294,7 @@
         Escapes *against* Line
       </div>
     </div>
-    @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+    @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
       @if ((state$ | async)!.data.lineInfos[teamIndex].length > 0) {
         <div class="live-list">
           <div class="compare-list-header" style="grid-template-columns: 1fr">
@@ -308,7 +308,7 @@
             </div>
           </div>
           <div class="live-tracks-per-skater">
-            @for (info of (state$ | async)!.data.lineInfos[teamIndex]; track info; let jammerIndex = $index) {
+            @for (info of (state$ | async)!.data.lineInfos[teamIndex]; track info.id; let jammerIndex = $index) {
               <div class="live-track-container">
                 <app-track
                   [trackWidth]="150"
@@ -335,7 +335,7 @@
         Escapes *against* Pivot
       </div>
     </div>
-    @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+    @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
       @if ((state$ | async)!.data.pivotInfos[teamIndex].length > 0) {
         <div class="live-list">
           <div class="compare-list-header" style="grid-template-columns: 1fr">
@@ -349,7 +349,7 @@
             </div>
           </div>
           <div class="live-tracks-per-skater">
-            @for (info of (state$ | async)!.data.pivotInfos[teamIndex]; track info; let pivotIndex = $index) {
+            @for (info of (state$ | async)!.data.pivotInfos[teamIndex]; track info.id; let pivotIndex = $index) {
               <div class="live-track-container">
                 <app-track
                   [trackWidth]="150"
@@ -392,13 +392,13 @@
         <div class="live-list-row-cell live-border-bottom">Avg</div>
       </div>
 
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         @if (teamIndex === 1) {
           @if ((state$ | async)!.data.jammerInfos[teamIndex].length > 0) {
             <div class="live-list-separator"></div>
           }
         }
-        @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info) {
+        @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info.id) {
           <div class="live-list-row">
             <div class="live-list-row-name live-border-right">
               <app-icon
@@ -446,13 +446,13 @@
         <div class="live-list-row-cell live-border-bottom">Avg</div>
       </div>
 
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         @if (teamIndex === 1) {
           @if ((state$ | async)!.data.lineInfos[teamIndex].length > 0) {
             <div class="live-list-separator"></div>
           }
         }
-        @for (info of (state$ | async)!.data.lineInfos[teamIndex]; track info) {
+        @for (info of (state$ | async)!.data.lineInfos[teamIndex]; track info.id) {
           <div class="live-list-row">
             <div class="live-list-row-name live-border-right">
               <app-icon
@@ -499,13 +499,13 @@
         <div class="live-list-row-cell live-border-bottom">Avg</div>
       </div>
 
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         @if (teamIndex === 1) {
           @if ((state$ | async)!.data.pivotInfos[teamIndex].length > 0) {
             <div class="live-list-separator"></div>
           }
         }
-        @for (info of (state$ | async)!.data.pivotInfos[teamIndex]; track info) {
+        @for (info of (state$ | async)!.data.pivotInfos[teamIndex]; track info.id) {
           <div class="live-list-row">
             <div class="live-list-row-name live-border-right">
               <app-icon
@@ -560,7 +560,7 @@
     </div>
 
     <div class="live-delta-columns">
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         <div class="live-column">
           @if ((state$ | async)!.data.jammerDeltaCharts[teamIndex].datasets.length > 1) {
             <div class="live-list">
@@ -630,13 +630,13 @@
         <div class="live-list-row-cell live-border-bottom">Avg</div>
       </div>
 
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         @if (teamIndex === 1) {
           @if ((state$ | async)!.data.skaterInfos[teamIndex].length > 0) {
             <div class="live-list-separator"></div>
           }
         }
-        @for (info of (state$ | async)!.data.skaterInfos[teamIndex]; track info) {
+        @for (info of (state$ | async)!.data.skaterInfos[teamIndex]; track info.id) {
           <div class="live-list-row" style="grid-template-columns: 1fr 0.3fr 0.3fr 0.5fr 0.5fr 0.3fr">
             <div class="live-list-row-name live-border-right">
               <app-icon
@@ -683,13 +683,13 @@
         <div class="live-list-row-cell live-border-bottom">Avg</div>
       </div>
 
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         @if (teamIndex === 1) {
           @if ((state$ | async)!.data.comboInfos[teamIndex].length > 0) {
             <div class="live-list-separator"></div>
           }
         }
-        @for (info of (state$ | async)!.data.comboInfos[teamIndex]; track info) {
+        @for (info of (state$ | async)!.data.comboInfos[teamIndex]; track $index) {
           <div class="live-list-row" style="grid-template-columns: 1fr 1fr 0.3fr 0.3fr 0.5fr 0.5fr 0.3fr">
             <div class="live-list-row-name">
               <app-icon
@@ -758,7 +758,7 @@
         [style]="'grid-template-columns: repeat(' + ((state$ | async)!.data.jammerInfos[1].length + 1) + ', 1fr);'"
       >
         <div class="compare-list-row-cell"></div>
-        @for (info of (state$ | async)!.data.jammerInfos[1]; track info) {
+        @for (info of (state$ | async)!.data.jammerInfos[1]; track info.id) {
           <div class="compare-list-row-cell live-border-bottom">
             <app-icon name="circle_full" class="live-color-icon" [style]="'color: ' + (backgroundColors$ | async)![1] + ';'"></app-icon>
             <span class="live-skater-number">{{ info.extraName }}</span>
@@ -766,7 +766,7 @@
         }
       </div>
 
-      @for (info of (state$ | async)!.data.jammerInfos[0]; track info; let i = $index) {
+      @for (info of (state$ | async)!.data.jammerInfos[0]; track info.id; let i = $index) {
         <div
           class="compare-list-row"
           [style]="'grid-template-columns: repeat(' + ((state$ | async)!.data.jammerInfos[1].length + 1) + ', 1fr);'"
@@ -775,7 +775,7 @@
             <app-icon name="circle_full" class="live-color-icon" [style]="'color: ' + (backgroundColors$ | async)![0] + ';'"></app-icon>
             <span class="live-skater-number">{{ info.extraName }}</span>
           </div>
-          @for (info of (state$ | async)!.data.jammerInfos[1]; track info; let j = $index) {
+          @for (info of (state$ | async)!.data.jammerInfos[1]; track info.id; let j = $index) {
             <div
               class="compare-list-row-cell"
               [class.compare-list-row-cell-faded]="(state$ | async)!.data.jammerVsJammerInfos[i][j].jamsPlayed === 0"
@@ -823,14 +823,14 @@
         }
       </div>
 
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         @if ((state$ | async)!.jammerVsLineAvailable(teamIndex)) {
           <div
             class="compare-list-header"
             [style]="'grid-template-columns: repeat(' + ((state$ | async)!.data.lineInfos[1 - teamIndex].length + 1) + ', 1fr);'"
           >
             <div class="compare-list-row-cell"></div>
-            @for (info of (state$ | async)!.data.lineInfos[1 - teamIndex]; track info) {
+            @for (info of (state$ | async)!.data.lineInfos[1 - teamIndex]; track info.id) {
               <div class="compare-list-row-cell live-border-bottom">
                 <app-icon
                   name="circle_full"
@@ -841,7 +841,7 @@
               </div>
             }
           </div>
-          @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info; let i = $index) {
+          @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info.id; let i = $index) {
             <div
               class="compare-list-row"
               [style]="'grid-template-columns: repeat(' + ((state$ | async)!.data.lineInfos[1 - teamIndex].length + 1) + ', 1fr);'"
@@ -854,7 +854,7 @@
                 ></app-icon>
                 <span class="live-skater-number">{{ info.extraName }}</span>
               </div>
-              @for (info of (state$ | async)!.data.lineInfos[1 - teamIndex]; track info; let j = $index) {
+              @for (info of (state$ | async)!.data.lineInfos[1 - teamIndex]; track info.id; let j = $index) {
                 <div
                   class="compare-list-row-cell"
                   [class.compare-list-row-cell-faded]="(state$ | async)!.data.jammerVsLineInfos[teamIndex][i][j].jamsPlayed === 0"
@@ -909,21 +909,21 @@
         }
       </div>
 
-      @for (team of (state$ | async)!.data.teams; track team; let teamIndex = $index) {
+      @for (team of (state$ | async)!.data.teams; track $index; let teamIndex = $index) {
         @if ((state$ | async)!.jammerVsPivotAvailable(teamIndex)) {
           <div
             class="compare-list-header"
             [style]="'grid-template-columns: repeat(' + ((state$ | async)!.data.pivotInfos[1 - teamIndex].length + 1) + ', 1fr);'"
           >
             <div class="compare-list-row-cell"></div>
-            @for (info of (state$ | async)!.data.pivotInfos[1 - teamIndex]; track info) {
+            @for (info of (state$ | async)!.data.pivotInfos[1 - teamIndex]; track info.id) {
               <div class="compare-list-row-cell live-border-bottom">
                 <app-icon name="circle_full" class="live-color-icon" [style]="'color: ' + (backgroundColors$ | async)![1] + ';'"></app-icon>
                 <span class="live-skater-number">{{ info.extraName }}</span>
               </div>
             }
           </div>
-          @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info; let i = $index) {
+          @for (info of (state$ | async)!.data.jammerInfos[teamIndex]; track info.id; let i = $index) {
             <div
               class="compare-list-row"
               [style]="'grid-template-columns: repeat(' + ((state$ | async)!.data.pivotInfos[1 - teamIndex].length + 1) + ', 1fr);'"
@@ -932,7 +932,7 @@
                 <app-icon name="circle_full" class="live-color-icon" [style]="'color: ' + (backgroundColors$ | async)![0] + ';'"></app-icon>
                 <span class="live-skater-number">{{ info.extraName }}</span>
               </div>
-              @for (info of (state$ | async)!.data.pivotInfos[1 - teamIndex]; track info; let j = $index) {
+              @for (info of (state$ | async)!.data.pivotInfos[1 - teamIndex]; track info.id; let j = $index) {
                 <div
                   class="compare-list-row-cell"
                   [class.compare-list-row-cell-faded]="(state$ | async)!.data.jammerVsPivotInfos[teamIndex][i][j].jamsPlayed === 0"

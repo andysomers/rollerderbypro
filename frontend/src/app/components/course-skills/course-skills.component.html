@@ -1,6 +1,6 @@
 <div class="page">
   @if (!(state$ | async)!.data.loading) {
-    @for (skillSection of (state$ | async)!.data.sectionInfos; track skillSection) {
+    @for (skillSection of (state$ | async)!.data.sectionInfos; track skillSection.category) {
       <div class="card">
         @if (skillSection.category) {
           <div class="card-header">
@@ -11,7 +11,7 @@
           </div>
         }
         <div class="list">
-          @for (info of skillSection.infos; track info) {
+          @for (info of skillSection.infos; track info.courseSkill.id) {
             @if (!!info.subCategory) {
               <div class="list-group">
                 {{ info.subCategory }}

@@ -51,7 +51,7 @@
             </div>
           </div>
           <div class="list">
-            @for (team of (state$ | async)!.data.teams; track team) {
+            @for (team of (state$ | async)!.data.teams; track team.id) {
               <div class="list-item-secondary" (click)="goToTeam(team.id)">
                 <div class="list-text-secondary">
                   {{ team.displayName }}

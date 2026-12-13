@@ -48,7 +48,7 @@
               <div class="field">
                 <label class="field-label"> Answer </label>
                 <div class="list">
-                  @for (answer of (state$ | async)!.answers; track answer) {
+                  @for (answer of (state$ | async)!.answers; track $index) {
                     <div class="list-item-secondary list-item-disabled">
                       <div class="list-text-secondary" [innerHTML]="answer | markdown"></div>
                     </div>

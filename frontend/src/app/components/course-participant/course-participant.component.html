@@ -56,7 +56,7 @@
   }
 
   @if ((state$ | async)!.canEditScore) {
-    @for (sectionInfo of (state$ | async)!.data.courseSkillSectionInfos; track sectionInfo) {
+    @for (sectionInfo of (state$ | async)!.data.courseSkillSectionInfos; track sectionInfo.category) {
       <div class="card">
         @if (sectionInfo.category) {
           <div class="card-header">
@@ -66,7 +66,7 @@
           </div>
         }
         <div class="list">
-          @for (info of sectionInfo.infos; track info) {
+          @for (info of sectionInfo.infos; track info.courseSkillId) {
             @if (!!info.subCategory) {
               <div class="list-group">
                 {{ info.subCategory }}

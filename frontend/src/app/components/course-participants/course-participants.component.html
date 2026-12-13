@@ -2,7 +2,7 @@
   @if (!(state$ | async)!.data.loading) {
     <div class="card">
       <div class="list">
-        @for (info of (state$ | async)!.data.filteredInfos; track info) {
+        @for (info of (state$ | async)!.data.filteredInfos; track info.user.id) {
           <div class="list-item-secondary" (click)="goToCourseParticipant(info.course, info.participant)">
             <div class="list-text-secondary">
               <div>{{ info.displayName }}</div>

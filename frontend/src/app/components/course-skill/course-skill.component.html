@@ -80,7 +80,7 @@
   @if ((state$ | async)!.data.courseParticipantInfos.length > 0) {
     <div class="card">
       <div class="list">
-        @for (info of (state$ | async)!.data.courseParticipantInfos; track info) {
+        @for (info of (state$ | async)!.data.courseParticipantInfos; track info.user.id) {
           <div class="list-item-secondary list-item-disabled">
             <div class="list-text-secondary">
               <div>{{ info.user.displayName }}</div>

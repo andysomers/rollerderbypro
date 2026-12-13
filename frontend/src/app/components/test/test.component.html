@@ -106,7 +106,7 @@
               <div class="field">
                 <label class="field-label">Tenants</label>
               </div>
-              @for (tenant of (state$ | async)!.data.allTenants; track tenant) {
+              @for (tenant of (state$ | async)!.data.allTenants; track tenant.id) {
                 <div class="field">
                   <app-checkbox
                     [text]="tenant.name"
@@ -130,7 +130,7 @@
             </div>
           </div>
           <div class="list">
-            @for (info of (state$ | async)!.data.submissionInfos; track info) {
+            @for (info of (state$ | async)!.data.submissionInfos; track info.submission.id) {
               <div class="list-item-secondary list-item-disabled">
                 <div class="list-text-secondary" (click)="goToSubmission(info.submission.id!)">
                   <div>

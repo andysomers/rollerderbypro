@@ -7,10 +7,18 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 - `frontend/src/app/{components,services,models,pipes,directives,interceptors,tools}`: Angular, specs sit next to the code (`*.spec.ts`).
 - `whatsnew.md`: user-facing changelog.
 
+## Scripts (prefer these over raw commands)
+All in `scripts/`; they print a one-line summary on success and only the failures otherwise (`VERBOSE=1` streams everything, failures also point to a full log file).
+- `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests, e.g. `scripts/test-backend.sh courses`.
+- `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
+- `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).
+- `scripts/app.sh start|stop|restart|status|logs|reset --yes`: Andy's local app on port 8080 (docker compose). `reset` deletes all data.
+- `scripts/merge-main.sh [--push]`: merge `origin/main` into the current branch, keeping both sides of `whatsnew.md` conflicts.
+- `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
+
 ## Running tests
-- Backend (from `backend/`): `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test` (needs `pip install -r requirements.txt -r requirements-dev.txt`). One module or test: `python manage.py test apps.courses.tests.SomeTestCase.test_name`.
-- Frontend (from `frontend/`, run `npm ci` first): `npm run test:coverage` for the full suite with coverage. One file: `npx ng test --watch=false --include='src/app/path/to/file.spec.ts'`.
-- While iterating, run only the affected tests. Run the full backend and frontend suites once before pushing. Keep test output short (tail or grep failures).
+- Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
+- While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
 - To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
 
 ## Conventions

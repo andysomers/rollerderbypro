@@ -40,9 +40,12 @@ export class NotificationsComponent implements OnInit {
       return;
     }
 
-    const now = Date.now();
-    if (now - notificationTimestamp > state.delay) {
+    const remaining = state.delay - (Date.now() - notificationTimestamp);
+    if (remaining <= 0) {
       this.state$.invoke(state => state.withMessage(undefined));
+    } else {
+      // A newer notification replaced the one this timer was for, or the timer fired early: wait for the rest.
+      setTimeout(() => this.cleanUp(), remaining);
     }
   }
 }

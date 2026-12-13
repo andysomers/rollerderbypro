@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-13
+
+### Notification bars disappear again
+
+- The green and red notification bars (such as "Score updated") now always disappear after 5 seconds. Before, one could stay on screen until you reloaded the page.
+
 ## 2026-12-12
 
 ### No more delete buttons that don't work

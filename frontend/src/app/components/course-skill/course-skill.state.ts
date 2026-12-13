@@ -5,6 +5,7 @@ import {CourseParticipant} from '../../models/courses/domain/course-participant'
 import {CourseSkillUser} from '../../models/courses/domain/course-skill-user';
 import {User} from '../../models/user';
 import {SkillCategory} from '../../models/courses/domain/skill-category';
+import {CourseTools} from '../../tools/course.tools';
 
 export interface CourseParticipantInfo {
   user: User;
@@ -81,7 +82,7 @@ export class CourseSkillState {
     if (existingCourseSkillUser) {
       return {
         ...existingCourseSkillUser,
-        trainerScore: existingCourseSkillUser.trainerScore === 100 ? undefined : 100
+        trainerScore: CourseTools.isPassed(existingCourseSkillUser) ? undefined : 100
       };
     }
 
@@ -150,7 +151,7 @@ export class CourseSkillState {
         );
         return {
           user: user!,
-          isPassed: !!courseSkillUser && courseSkillUser.trainerScore === 100
+          isPassed: CourseTools.isPassed(courseSkillUser)
         } as CourseParticipantInfo;
       })
       .sort((a, b) => a.user.displayName.localeCompare(b.user.displayName));

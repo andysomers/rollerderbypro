@@ -71,6 +71,23 @@ describe('CourseSkillsState', () => {
     });
   });
 
+  describe('sections follow the filters', () => {
+    const names = (s: CourseSkillsState) => s.data.sectionInfos.flatMap(section => section.infos.map(i => i.displayName));
+    const skills = () => [skill('Apple'), skill('Banana', {isActive: false}), skill('Cherry apple')];
+
+    it('shows only matching skills in the sections after a search, and all again when cleared', () => {
+      const s = loaded(skills()).withSearch('cherry');
+      expect(names(s)).toEqual(['Cherry apple']);
+      expect(names(s.withSearch(undefined))).toEqual(['Apple', 'Cherry apple']);
+    });
+
+    it('adds inactive skills to the sections when show inactive is switched on, and removes them when off', () => {
+      const s = loaded(skills()).withShowInactive(true);
+      expect(names(s)).toEqual(['Apple', 'Banana', 'Cherry apple']);
+      expect(names(s.withShowInactive(false))).toEqual(['Apple', 'Cherry apple']);
+    });
+  });
+
   describe('sections', () => {
     it('groups visible skills by category display name in order of appearance', () => {
       const s = loaded([

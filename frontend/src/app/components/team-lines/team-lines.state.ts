@@ -90,7 +90,7 @@ export class TeamLinesState {
     return new TeamLinesState({
       ...this.data,
       showInactiveLines: showInactiveLines
-    });
+    }).filterLines();
   }
 
   public withSearch(value: string | undefined): TeamLinesState {
@@ -102,11 +102,12 @@ export class TeamLinesState {
 
   private filterLines(): TeamLinesState {
     const textF = (line: TeamLine) => line.displayName;
+    const showInactiveLines = Objects.isNull(this.data.search) ? this.data.showInactiveLines : true;
     return new TeamLinesState({
       ...this.data,
-      showInactiveLines: Objects.isNull(this.data.search) ? this.data.showInactiveLines : true,
+      showInactiveLines: showInactiveLines,
       filteredLines: SearchTools.filter(
-        this.data.lines.filter(s => this.data.showInactiveLines || s.isActive),
+        this.data.lines.filter(s => showInactiveLines || s.isActive),
         textF,
         this.data.search
       )

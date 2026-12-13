@@ -119,7 +119,12 @@ describe('CourseParticipantState', () => {
       expect(s.toCourseSkillUser(9)).toEqual({...csu(4, 9, 100), trainerScore: undefined});
     });
 
-    it('toCourseSkillUser sets 100 on an existing record with a lower score', () => {
+    it('toCourseSkillUser clears a passing score below 100, as the star shows it as passed', () => {
+      const s = loaded(participant(), [Action.EDIT], [], [csu(4, 9, 80)]);
+      expect(s.toCourseSkillUser(9)).toEqual({...csu(4, 9, 80), trainerScore: undefined});
+    });
+
+    it('toCourseSkillUser sets 100 on an existing record with a score below the pass mark', () => {
       const s = loaded(participant(), [Action.EDIT], [], [csu(4, 9, 20)]);
       expect(s.toCourseSkillUser(9)).toEqual({...csu(4, 9, 20), trainerScore: 100});
     });

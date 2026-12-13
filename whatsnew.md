@@ -2,6 +2,35 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-13
+
+### Skill page uses the same pass mark as the rest of the app
+
+- On a course skill's page, a skater now counts as passed from a trainer score of 60, like everywhere else. Before, only a score of 100 showed the star. Clicking the star on a passed skater now really clears the pass; before, the screen said "Score updated" but the pass stayed. The star on a course participant's page works the same way.
+
+### Notification bars disappear again
+
+- The green and red notification bars (such as "Score updated") now always disappear after 5 seconds. Before, one could stay on screen until you reloaded the page.
+- You can also close a notification bar yourself with the **x** on its right.
+- While the Jams page is maximised, the bar now sits at the very top of the screen instead of floating below the hidden header, and it is drawn above the page content.
+
+### "Show inactive lines" works on team lines
+
+- On a team's lines page, **Show N inactive lines** now shows the inactive lines. Before, clicking it did nothing.
+- Searching a team's lines now also finds inactive lines the first time you search. Before, they only showed up from the second search.
+
+### Course skills search and inactive filter work again
+
+- On a course's skills page, searching and **Show inactive** now update the list of skills straight away. Before, the list stayed as it was.
+
+### Skill progress only for people in your league
+
+- Adding or changing a skill sign-off for someone who isn't in your active league is now refused, the same way course participants already are.
+
+### Moving a jam to another game fixes both scores
+
+- When a jam is moved to a different game, the score of the game it came from is now recalculated too. Before, it kept counting the moved jam.
+
 ## 2026-12-12
 
 ### No more delete buttons that don't work

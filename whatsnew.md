@@ -4,6 +4,11 @@
 
 ## 2026-12-13
 
+### "Show inactive lines" works on team lines
+
+- On a team's lines page, **Show N inactive lines** now shows the inactive lines. Before, clicking it did nothing.
+- Searching a team's lines now also finds inactive lines the first time you search. Before, they only showed up from the second search.
+
 ### Course skills search and inactive filter work again
 
 - On a course's skills page, searching and **Show inactive** now update the list of skills straight away. Before, the list stayed as it was.

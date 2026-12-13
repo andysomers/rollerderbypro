@@ -4,6 +4,10 @@
 
 ## 2026-12-13
 
+### Skill progress only for people in your league
+
+- Adding or changing a skill sign-off for someone who isn't in your active league is now refused, the same way course participants already are.
+
 ### Moving a jam to another game fixes both scores
 
 - When a jam is moved to a different game, the score of the game it came from is now recalculated too. Before, it kept counting the moved jam.

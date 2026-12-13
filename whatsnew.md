@@ -4,6 +4,12 @@
 
 ## 2026-12-13
 
+### Notification bars disappear again
+
+- The green and red notification bars (such as "Score updated") now always disappear after 5 seconds. Before, one could stay on screen until you reloaded the page.
+- You can also close a notification bar yourself with the **x** on its right.
+- While the Jams page is maximised, the bar now sits at the very top of the screen instead of floating below the hidden header, and it is drawn above the page content.
+
 ### "Show inactive lines" works on team lines
 
 - On a team's lines page, **Show N inactive lines** now shows the inactive lines. Before, clicking it did nothing.

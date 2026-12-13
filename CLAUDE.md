@@ -28,3 +28,9 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - Tests are functional (user-facing behaviour). Don't add separate tests for helpers already covered.
 - If a test uncovers a bug, don't write a test that locks it in. Report it (files and lines) in the PR and ask before fixing.
 - Dependencies: apply safe patch/minor updates; hold off on major upgrades unless asked.
+
+## Review before handing over
+- Before asking Andy to review a PR, run the `code-review` skill on it and fix or report what it finds.
+
+## Keep this file current
+- When work hits a surprise (a tool quirk, a wrong command, a missing step), add a one-line note about it to the matching section of this file in the same PR, so the next thread doesn't repeat it.

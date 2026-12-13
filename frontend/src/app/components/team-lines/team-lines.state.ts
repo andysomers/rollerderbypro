@@ -91,7 +91,7 @@ export class TeamLinesState {
     return new TeamLinesState({
       ...this.data,
       showInactiveLines: showInactiveLines,
-    });
+    }).filterLines();
   }
 
   public withSearch(value: string | undefined): TeamLinesState {

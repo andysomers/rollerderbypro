@@ -39,6 +39,13 @@ describe('TeamLinesState', () => {
     expect(names(state)).toEqual(['Line A', 'Line B', 'Old A', 'Old B']);
   });
 
+  it('shows the inactive lines once they are requested after loading, and hides them again', () => {
+    const state = TeamLinesState.create().refresh(league, team, lines(), []);
+    const shown = state.withShowInactiveLines(true);
+    expect(names(shown)).toEqual(['Line A', 'Line B', 'Old A', 'Old B']);
+    expect(names(shown.withShowInactiveLines(false))).toEqual(['Line A', 'Line B']);
+  });
+
   it('search matches the line name case-insensitively among the shown lines', () => {
     const state = TeamLinesState.create().refresh(league, team, lines(), []);
     expect(names(state.withSearch('LINE b'))).toEqual(['Line B']);

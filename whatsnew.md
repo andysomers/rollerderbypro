@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-13
+
+### "Show inactive lines" works on team lines
+
+- On a team's lines page, **Show N inactive lines** now shows the inactive lines. Before, clicking it did nothing.
+
 ## 2026-12-12
 
 ### No more delete buttons that don't work

@@ -6,7 +6,7 @@
 #   scripts/app.sh restart    # stop + start (use after backend/frontend code changes)
 #   scripts/app.sh status     # containers and whether the URL answers
 #   scripts/app.sh logs [svc] # last 50 log lines (default: all services)
-#   scripts/app.sh seed       # add fake demo data (skaters, teams, a game with jams, courses); safe to repeat
+#   scripts/app.sh seed       # add fake demo data for three leagues (skaters, teams, games with jams, courses); safe to repeat
 #   scripts/app.sh reset --yes [--seed]  # DELETES ALL DATA (down -v) and starts from an empty Home League
 #                                        # (--seed then adds the demo data)
 #

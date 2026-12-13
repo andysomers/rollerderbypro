@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-13
+
+### Course skills search and inactive filter work again
+
+- On a course's skills page, searching and **Show inactive** now update the list of skills straight away. Before, the list stayed as it was.
+
 ## 2026-12-12
 
 ### No more delete buttons that don't work

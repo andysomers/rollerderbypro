@@ -30,7 +30,7 @@
                    [value]="(state$ | async)!.derbyNumber"
                    (input)="withDerbyNumber($event)"/>
             <app-checkbox *ngIf="(state$ | async)!.showDerbyNumberForAll"
-                          text="Update for all tenants"
+                          text="Update for all leagues"
                           [checked]="(state$ | async)!.data.derbyNumberForAll"
                           (checked)="withDerbyNumberForAll($event)"></app-checkbox>
           </div>
@@ -45,8 +45,8 @@
                  (input)="withPronouns($event)"/>
         </div>
         <div class="field" *ngIf="(state$ | async)!.showTenantSelector">
-          <label class="field-label">Active Tenant</label>
-          <app-select title="Select Tenant"
+          <label class="field-label">Active League</label>
+          <app-select title="Select League"
                       [selection]="(state$ | async)!.data.currentTenantId"
                       [values]="tenantIdValues"
                       [renderer]="tenantRenderer"

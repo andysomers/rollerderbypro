@@ -105,12 +105,28 @@
               <div class="page-top-bar-right-username">
                 {{ (page$ | async)!.data.session?.displayName }}
               </div>
-              <div class="page-top-bar-right-tenant" *ngIf="tenantName">
+              <div class="page-top-bar-right-tenant" *ngIf="tenantName && !canSwitchLeague">
                 {{ tenantName }}
               </div>
             </div>
             <app-icon name="person"></app-icon>
           </button>
+          <button class="page-top-bar-right-league" type="button" *ngIf="tenantName && canSwitchLeague"
+                  data-testid="league-switcher"
+                  [disabled]="switchingTenant"
+                  title="Switch league"
+                  (click)="openLeagueSelector()">
+            {{ switchingTenant ? 'Saving...' : tenantName }} &#9662;
+          </button>
+          <app-select #leagueSelect
+                      title="Select League"
+                      [selection]="currentTenantId"
+                      [values]="tenantIdValues"
+                      [renderer]="tenantRenderer"
+                      [hiddenTrigger]="true"
+                      [includeEmpty]="false"
+                      (selectEvent)="changeLeague($event)">
+          </app-select>
           <button class="page-top-bar-right-profile-mobile" (click)="goToProfile()">
             <app-icon name="person"></app-icon>
           </button>

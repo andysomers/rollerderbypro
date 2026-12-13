@@ -18,6 +18,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
 
 ## Running tests
+- In cloud sessions without Python or Docker, `scripts/check.sh` fails on the backend half; run the frontend half and say so in the PR.
 - Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
 - While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
 - To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.

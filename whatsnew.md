@@ -4,6 +4,10 @@
 
 ## 2026-12-13
 
+### Switch league from the top bar
+
+- If you belong to more than one league, the league name in the top bar (desktop) is now a button. Pick another league and the Home page opens with that league's data. Before, you had to use the Change button on the Home page or the Profile page. The Profile page now says "league" instead of "tenant".
+
 ### Skill page uses the same pass mark as the rest of the app
 
 - On a course skill's page, a skater now counts as passed from a trainer score of 60, like everywhere else. Before, only a score of 100 showed the star. Clicking the star on a passed skater now really clears the pass; before, the screen said "Score updated" but the pass stayed. The star on a course participant's page works the same way.

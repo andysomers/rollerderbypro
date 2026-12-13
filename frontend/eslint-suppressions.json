@@ -1,0 +1,1305 @@
+{
+  "src/app/app.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 2
+    }
+  },
+  "src/app/app.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/access-denied/access-denied.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/admin-redirect/admin-redirect.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/chart/chart.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/checkbox/checkbox.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 2
+    }
+  },
+  "src/app/components/checkbox/checkbox.component.ts": {
+    "@angular-eslint/no-output-rename": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/color-dialog/color-dialog.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 2
+    }
+  },
+  "src/app/components/color-dialog/color-dialog.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/components/color-select/color-select.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 1
+    }
+  },
+  "src/app/components/color-select/color-select.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/app/components/color-select/color-select.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/colors/colors.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 5
+    }
+  },
+  "src/app/components/colors/colors.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/app/components/colors/colors.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 5
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/course-participant/course-participant.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 9
+    }
+  },
+  "src/app/components/course-participant/course-participant.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 10
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/course-participant/course-participant.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/app/components/course-participant/course-participant.state.ts": {
+    "no-extra-boolean-cast": {
+      "count": 3
+    }
+  },
+  "src/app/components/course-participants/course-participants.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 10
+    }
+  },
+  "src/app/components/course-participants/course-participants.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 9
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/course-participants/course-participants.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/app/components/course-progress/course-progress.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 5
+    }
+  },
+  "src/app/components/course-progress/course-progress.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/course-skill/course-skill.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 5
+    }
+  },
+  "src/app/components/course-skill/course-skill.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 10
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/app/components/course-skill/course-skill.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/app/components/course-skill/course-skill.state.ts": {
+    "no-extra-boolean-cast": {
+      "count": 5
+    }
+  },
+  "src/app/components/course-skills/course-skills.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 10
+    }
+  },
+  "src/app/components/course-skills/course-skills.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 9
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/course-skills/course-skills.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/app/components/course/course.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 8
+    }
+  },
+  "src/app/components/course/course.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 10
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/app/components/course/course.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/app/components/courses/courses.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 7
+    }
+  },
+  "src/app/components/courses/courses.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 8
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/courses/courses.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 9
+    }
+  },
+  "src/app/components/date/date.component.html": {
+    "@angular-eslint/template/no-negated-async": {
+      "count": 1
+    },
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 1
+    }
+  },
+  "src/app/components/date/date.component.ts": {
+    "@angular-eslint/no-output-rename": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    },
+    "no-extra-boolean-cast": {
+      "count": 1
+    }
+  },
+  "src/app/components/dialog/dialog.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 1
+    }
+  },
+  "src/app/components/dialog/dialog.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/app/components/game/game.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 6
+    }
+  },
+  "src/app/components/game/game.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 15
+    }
+  },
+  "src/app/components/game/game.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 13
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/games/games.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 8
+    }
+  },
+  "src/app/components/games/games.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/home/home.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 23
+    }
+  },
+  "src/app/components/home/home.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 27
+    }
+  },
+  "src/app/components/home/home.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 14
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/components/home/home.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 18
+    }
+  },
+  "src/app/components/icon/icon.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/jams/jams.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    }
+  },
+  "src/app/components/jams/jams.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 10
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/app/components/jams/jams.editing.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/app/components/jams/jams.state.ts": {
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/app/components/jams2/jams2-skater-tile.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/jams2/jams2.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/app/components/jams2/jams2.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 10
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/app/components/jams2/jams2.state.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/components/league/league.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 6
+    }
+  },
+  "src/app/components/league/league.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 9
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/app/components/leagues/leagues.component.html": {
+    "@angular-eslint/template/eqeqeq": {
+      "count": 1
+    },
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 5
+    }
+  },
+  "src/app/components/leagues/leagues.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 5
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/live/live.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 87
+    }
+  },
+  "src/app/components/live/live.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 6
+    }
+  },
+  "src/app/components/live/live.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 9
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/components/live/live.state.ts": {
+    "no-constant-binary-expression": {
+      "count": 2
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/app/components/loading/loading.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/components/notifications/notifications.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/page/page.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 29
+    }
+  },
+  "src/app/components/page/page.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 6
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/profile/profile.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 7
+    }
+  },
+  "src/app/components/profile/profile.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/app/components/profile/profile.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 6
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/app/components/search/search.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 2
+    }
+  },
+  "src/app/components/search/search.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    },
+    "no-extra-boolean-cast": {
+      "count": 1
+    }
+  },
+  "src/app/components/select/select.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 20
+    }
+  },
+  "src/app/components/select/select.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 13
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/skater/skater.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 4
+    }
+  },
+  "src/app/components/skater/skater.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 8
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/components/skater/skater.state.ts": {
+    "no-extra-boolean-cast": {
+      "count": 4
+    }
+  },
+  "src/app/components/skaters/skaters.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 10
+    }
+  },
+  "src/app/components/skaters/skaters.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "no-extra-boolean-cast": {
+      "count": 3
+    }
+  },
+  "src/app/components/skaters/team.state.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/tabs/tabs.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 2
+    }
+  },
+  "src/app/components/tabs/tabs.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/team-line/team-line.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 3
+    }
+  },
+  "src/app/components/team-line/team-line.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 8
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/components/team-line/team-line.state.ts": {
+    "no-extra-boolean-cast": {
+      "count": 1
+    }
+  },
+  "src/app/components/team-lines/team-lines.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 8
+    }
+  },
+  "src/app/components/team-lines/team-lines.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "no-extra-boolean-cast": {
+      "count": 3
+    }
+  },
+  "src/app/components/team-lines/team-lines.state.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/team/team.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 3
+    }
+  },
+  "src/app/components/team/team.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    },
+    "no-extra-boolean-cast": {
+      "count": 2
+    }
+  },
+  "src/app/components/teams/teams.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 4
+    }
+  },
+  "src/app/components/teams/teams.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 5
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/teams/teams.state.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/tenant/tenant.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 10
+    }
+  },
+  "src/app/components/tenant/tenant.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/app/components/tenants/tenants.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 4
+    }
+  },
+  "src/app/components/tenants/tenants.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 4
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/test-question-upload/test-question-upload.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 12
+    }
+  },
+  "src/app/components/test-question-upload/test-question-upload.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/components/test-question-upload/test-question-upload.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/app/components/test-question-upload/test-question-upload.state.ts": {
+    "prefer-const": {
+      "count": 2
+    }
+  },
+  "src/app/components/test-question/test-question.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 8
+    }
+  },
+  "src/app/components/test-question/test-question.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/components/test-question/test-question.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/components/test-questions/test-questions.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 6
+    }
+  },
+  "src/app/components/test-questions/test-questions.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 7
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/test-questions/test-questions.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/app/components/test-study/test-study.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 11
+    }
+  },
+  "src/app/components/test-study/test-study.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 8
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/test-study/test-study.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 3
+    }
+  },
+  "src/app/components/test-study/test-study.state.ts": {
+    "no-prototype-builtins": {
+      "count": 4
+    }
+  },
+  "src/app/components/test-submission/test-submission.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 13
+    }
+  },
+  "src/app/components/test-submission/test-submission.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 30
+    }
+  },
+  "src/app/components/test-submission/test-submission.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 10
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "no-extra-boolean-cast": {
+      "count": 1
+    }
+  },
+  "src/app/components/test-submission/test-submission.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 13
+    }
+  },
+  "src/app/components/test-submission/test-submission.state.ts": {
+    "no-prototype-builtins": {
+      "count": 7
+    },
+    "no-useless-assignment": {
+      "count": 1
+    }
+  },
+  "src/app/components/test/test.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 10
+    }
+  },
+  "src/app/components/test/test.component.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 14
+    }
+  },
+  "src/app/components/test/test.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 10
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/components/test/test.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 11
+    }
+  },
+  "src/app/components/tests/tests.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 19
+    }
+  },
+  "src/app/components/tests/tests.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 5
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/components/tests/tests.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    }
+  },
+  "src/app/components/tests/tests.state.ts": {
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/app/components/track/track.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 1
+    }
+  },
+  "src/app/components/track/track.component.ts": {
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-wrapper-object-types": {
+      "count": 3
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/app/components/user/user.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 7
+    }
+  },
+  "src/app/components/user/user.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 8
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 4
+    },
+    "prefer-const": {
+      "count": 1
+    }
+  },
+  "src/app/components/users/users.component.html": {
+    "@angular-eslint/template/prefer-control-flow": {
+      "count": 4
+    }
+  },
+  "src/app/components/users/users.component.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 4
+    },
+    "@angular-eslint/prefer-on-push-component-change-detection": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/directives/auto-resize.directive.spec.ts": {
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/directives/auto-resize.directive.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    },
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/interceptors/auth.interceptor.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/app/interceptors/auth.interceptor.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    },
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/app/models/jam-extra-data.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/models/jam.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/models/learning/domain/test-category.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/models/learning/domain/test-difficulty.ts": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/models/page.state.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/pipes/markdown.pipe.ts": {
+    "@angular-eslint/prefer-standalone": {
+      "count": 1
+    }
+  },
+  "src/app/services/auth.guard.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/services/color.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/course-participant.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/course-skill-user.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/course-skill.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/course.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/game.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/services/game.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/jam.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 7
+    }
+  },
+  "src/app/services/jam.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/league.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/page.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/screen.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/session.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 5
+    }
+  },
+  "src/app/services/session.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/skater.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/sound.service.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 1
+    }
+  },
+  "src/app/services/svg.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 2
+    }
+  },
+  "src/app/services/team-line.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/team.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/tenant.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/test-question.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/test-submission.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/test.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/services/user-storage.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 1
+    }
+  },
+  "src/app/services/user.service.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  },
+  "src/app/services/user.service.ts": {
+    "@angular-eslint/prefer-inject": {
+      "count": 2
+    }
+  },
+  "src/app/tools/color.tools.ts": {
+    "prefer-const": {
+      "count": 9
+    }
+  },
+  "src/app/tools/markdown.tools.ts": {
+    "no-control-regex": {
+      "count": 2
+    },
+    "no-useless-escape": {
+      "count": 4
+    }
+  },
+  "src/app/tools/objects.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 8
+    },
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/app/tools/predictionTools.spec.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 10
+    }
+  },
+  "src/app/tools/subscriptions.ts": {
+    "@typescript-eslint/no-explicit-any": {
+      "count": 2
+    }
+  }
+}

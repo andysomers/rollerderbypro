@@ -1,4 +1,4 @@
-import {Component, ChangeDetectionStrategy} from "@angular/core";
+import {Component, ChangeDetectionStrategy, OnInit} from "@angular/core";
 import {StateSubject} from "../../tools/state.subject";
 import {NotificationService} from "../../services/notification.service";
 import {Router} from "@angular/router";
@@ -17,7 +17,7 @@ import {Tabs} from "../../models/tabs";
     changeDetection: ChangeDetectionStrategy.Eager,
     standalone: false
 })
-export class UsersComponent {
+export class UsersComponent implements OnInit {
 
   state$: StateSubject<UsersState> = new StateSubject<UsersState>(UsersState.create());
 

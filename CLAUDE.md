@@ -12,7 +12,9 @@ All in `scripts/`; they print a one-line summary on success and only the failure
 They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
 - `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
-- `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).
+- `scripts/lint.sh [--fast] [--fix]`: Ruff (backend, `backend/ruff.toml`), ESLint and `tsc` (frontend). `--fast` skips `tsc`; `--fix` applies safe autofixes.
+- `scripts/check.sh`: pre-push check, lint + backend + frontend suites with coverage.
+- `scripts/install-hooks.sh`: enable the git pre-commit hook (`.githooks/pre-commit` runs `lint.sh --fast`); run once per clone.
 - `scripts/app.sh start|stop|restart|status|logs|reset --yes`: Andy's local app on port 8080 (docker compose). `reset` deletes all data.
 - `scripts/merge-main.sh [--push]`: merge `origin/main` into the current branch, keeping both sides of `whatsnew.md` conflicts.
 - `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
@@ -23,6 +25,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
 
 ## Conventions
+- Lint must pass (CI runs it). Existing ESLint findings are baselined in `frontend/eslint-suppressions.json` and Ruff ones per file in `backend/ruff.toml`; don't add to them, fix new findings. After fixing baselined ones run `npx eslint . --prune-suppressions` in `frontend/`.
 - Start new work on a fresh branch from `main` and open a PR to `main`. Follow-ups on the same feature go on the existing branch/PR.
 - `whatsnew.md`: add an entry only for functional changes (not dependency updates or tests), under a `## YYYY-MM-DD` heading for the merge date, newest first. When merging main, keep both entries on conflicts.
 - Tests are functional (user-facing behaviour). Don't add separate tests for helpers already covered.

@@ -96,20 +96,18 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
-        users = {}
         for spec in TENANTS:
             tenant, _ = Tenant.objects.get_or_create(name=spec['name'], defaults={
                 'short_name': spec['short'], 'description': spec['description'],
                 **{k: spec[k] for k in ('primary_color', 'secondary_color') if k in spec}})
             members = [self.user(tenant, *row) for row in spec['skaters']]
-            users[tenant.name] = members
             own_team, opp_team = self.teams(tenant, spec)
             self.game(tenant, spec, own_team, opp_team)
             self.courses(tenant, spec, [u for u in members if u.is_skater])
         self.travellers()
         self.stdout.write(self.style.SUCCESS(
-            f'Demo data ready: {len(TENANTS)} leagues, {User.objects.filter(username__startswith="demo.").count()} users, '
-            f'{Game.objects.count()} games, {Jam.objects.count()} jams.'))
+            f'Demo data ready: {len(TENANTS)} leagues, {User.objects.filter(username__startswith="demo.").count()} demo users, '
+            f'{Game.objects.filter(tenants__name__in=[t["name"] for t in TENANTS]).count()} games.'))
 
     def user(self, tenant, username, display_name, pronouns, number, roles):
         user, created = User.objects.get_or_create(username=username, defaults={

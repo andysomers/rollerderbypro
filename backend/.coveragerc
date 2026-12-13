@@ -1,6 +1,9 @@
-# Test coverage for the backend: coverage run manage.py test && coverage report
+# Test coverage for the backend: coverage run manage.py test --parallel && coverage combine && coverage report
 [run]
 branch = True
+# Needed so coverage also sees tests run in parallel worker processes.
+concurrency = multiprocessing
+parallel = True
 # Only the app code: the config package (settings, urls, wsgi) is left out.
 source =
     apps

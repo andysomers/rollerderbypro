@@ -53,6 +53,12 @@ describe('TeamLinesState', () => {
     expect(names(state.withSearch('zzz'))).toEqual([]);
   });
 
+  it('the first search already includes matching inactive lines and keeps them shown', () => {
+    const state = TeamLinesState.create().refresh(league, team, lines(), []).withSearch('old');
+    expect(names(state)).toEqual(['Old A', 'Old B']);
+    expect(state.data.showInactiveLines).toBe(true);
+  });
+
   it('has no inactive lines to offer when all are active', () => {
     const state = TeamLinesState.create().refresh(league, team, [lines()[1]], []);
     expect(state.inactiveLines).toEqual([]);

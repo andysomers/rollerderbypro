@@ -7,6 +7,7 @@
 ### "Show inactive lines" works on team lines
 
 - On a team's lines page, **Show N inactive lines** now shows the inactive lines. Before, clicking it did nothing.
+- Searching a team's lines now also finds inactive lines the first time you search. Before, they only showed up from the second search.
 
 ## 2026-12-12
 

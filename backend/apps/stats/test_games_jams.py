@@ -295,6 +295,42 @@ class JamTenantAPITest(StatsAPITestCase):
         self.assertEqual(self.game_home.score_1, 10)
         self.assertEqual(self.game_home.score_2, 3)
 
+    def _second_home_game(self):
+        game = Game.objects.create(start_date='2024-01-03T10:00:00Z', team_1=self.team1, team_2=self.team2)
+        game.tenants.add(self.tenant_home)
+        return game
+
+    def test_put_moving_jam_to_another_game_recalculates_both_games(self):
+        other_game = self._second_home_game()
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=6, team_2_score=2)
+        Jam.objects.create(game=self.game_home, jam_number=2, period=1, team_1_score=1, team_2_score=1)
+        Game.objects.filter(id=self.game_home.id).update(score_1=7, score_2=3)
+
+        response = self.client.put(
+            f'/api/stats/jams/?id={jam.id}', {'gameId': other_game.id}, format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.game_home.refresh_from_db()
+        other_game.refresh_from_db()
+        self.assertEqual((self.game_home.score_1, self.game_home.score_2), (1, 1))
+        self.assertEqual((other_game.score_1, other_game.score_2), (6, 2))
+
+    def test_post_moving_jam_by_id_to_another_game_recalculates_both_games(self):
+        other_game = self._second_home_game()
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=6, team_2_score=2)
+        Game.objects.filter(id=self.game_home.id).update(score_1=6, score_2=2)
+
+        response = self.client.post(
+            '/api/stats/jams/', {'id': jam.id, 'gameId': other_game.id}, format='json'
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.game_home.refresh_from_db()
+        other_game.refresh_from_db()
+        self.assertEqual((self.game_home.score_1, self.game_home.score_2), (0, 0))
+        self.assertEqual((other_game.score_1, other_game.score_2), (6, 2))
+
     def test_put_updates_existing_jam_by_legacy_composite_key(self):
         jam = Jam.objects.create(game=self.game_home, jam_number=3, period=1, team_2_score=1)
 

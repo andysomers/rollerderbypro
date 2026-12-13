@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-13
+
+### Moving a jam to another game fixes both scores
+
+- When a jam is moved to a different game, the score of the game it came from is now recalculated too. Before, it kept counting the moved jam.
+
 ## 2026-12-12
 
 ### No more delete buttons that don't work

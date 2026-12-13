@@ -205,29 +205,26 @@
 -- Actions mobile
 -->
 <ng-template #actionsMobile>
-  <!-- hasPrimaryActions is a method that was never called, so this was always true; kept as is, see PR. -->
-  @if (true) {
-    <div
-      class="page-actions-mobile-primary-container"
-      [class.page-actions-mobile-primary-container-small]="(page$ | async)!.showActionsMobileAboveMenu"
-    >
-      @for (button of (page$ | async)!.data.primaryActions; track button) {
-        <div class="page-actions-mobile-primary">
-          @if (button.visible) {
-            <button
-              class="page-actions-mobile-primary-button-primary"
-              [class.page-actions-mobile-primary-button-primary]="button.active"
-              [class.page-actions-mobile-primary-button-secondary]="!button.active"
-              [disabled]="!button.enabled"
-              (click)="onButtonClick(button)"
-            >
-              <app-icon [name]="button.icon"></app-icon>
-            </button>
-          }
-        </div>
-      }
-    </div>
-  }
+  <div
+    class="page-actions-mobile-primary-container"
+    [class.page-actions-mobile-primary-container-small]="(page$ | async)!.showActionsMobileAboveMenu"
+  >
+    @for (button of (page$ | async)!.data.primaryActions; track button) {
+      <div class="page-actions-mobile-primary">
+        @if (button.visible) {
+          <button
+            class="page-actions-mobile-primary-button-primary"
+            [class.page-actions-mobile-primary-button-primary]="button.active"
+            [class.page-actions-mobile-primary-button-secondary]="!button.active"
+            [disabled]="!button.enabled"
+            (click)="onButtonClick(button)"
+          >
+            <app-icon [name]="button.icon"></app-icon>
+          </button>
+        }
+      </div>
+    }
+  </div>
 </ng-template>
 
 <!--

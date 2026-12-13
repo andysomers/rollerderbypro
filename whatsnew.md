@@ -6,7 +6,7 @@
 
 ### Skill page uses the same pass mark as the rest of the app
 
-- On a course skill's page, a skater now counts as passed from a trainer score of 60, like everywhere else. Before, only a score of 100 showed the star. Clicking the star on a passed skater now clears the pass.
+- On a course skill's page, a skater now counts as passed from a trainer score of 60, like everywhere else. Before, only a score of 100 showed the star. Clicking the star on a passed skater now really clears the pass; before, the screen said "Score updated" but the pass stayed. The same fix applies to the star on a course participant's page.
 
 ## 2026-12-12
 

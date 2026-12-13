@@ -27,8 +27,11 @@ export class SkillMapper {
   }
 
   public static toCourseSkillUserDto(courseSkillUser: Partial<CourseSkillUser>): Partial<CourseSkillUserDto> {
-    return {
-      ...courseSkillUser,
-    };
+    const dto: Partial<CourseSkillUserDto> = {...courseSkillUser};
+    if ('trainerScore' in courseSkillUser && courseSkillUser.trainerScore === undefined) {
+      // JSON drops undefined, so a cleared score would never reach the server. null clears it.
+      (dto as {trainerScore?: number | null}).trainerScore = null;
+    }
+    return dto;
   }
 }

@@ -4,6 +4,10 @@
 
 ## 2026-12-13
 
+### Course skills search and inactive filter work again
+
+- On a course's skills page, searching and **Show inactive** now update the list of skills straight away. Before, the list stayed as it was.
+
 ### Skill progress only for people in your league
 
 - Adding or changing a skill sign-off for someone who isn't in your active league is now refused, the same way course participants already are.

@@ -5,7 +5,8 @@
 #
 #   scripts/merge-main.sh          # merge, commit, don't push
 #   scripts/merge-main.sh --push   # also push the branch
-cd "$(dirname "$0")/.." || exit 1
+. "$(dirname "$0")/lib.sh"
+cd "$ROOT" || exit 1
 set -u
 branch="$(git rev-parse --abbrev-ref HEAD)"
 [ "$branch" = main ] && { echo "✗ on main; check out the PR branch first"; exit 1; }
@@ -19,7 +20,7 @@ else
   if [ -n "$others" ]; then
     echo "✗ conflicts besides whatsnew.md, merge left in progress:"; echo "$others" | sed 's/^/  /'; exit 1
   fi
-  python3 -I - <<'PY' || exit 1
+  py3 -I - <<'PY' || exit 1
 import re
 text = open("whatsnew.md").read()
 # keep both sides: drop the conflict markers only

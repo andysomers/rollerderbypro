@@ -8,8 +8,8 @@
 #   scripts/test-backend.sh -- --parallel        # anything after -- goes to manage.py test
 #
 # Prints a one-line summary on success and only the failures otherwise (VERBOSE=1 for all output).
+# Without Python and the requirements on this computer it runs in Docker.
 . "$(dirname "$0")/lib.sh"
-cd "$ROOT/backend" || exit 1
 
 coverage=0; labels=(); extra=()
 while [ $# -gt 0 ]; do
@@ -24,9 +24,10 @@ while [ $# -gt 0 ]; do
 done
 
 export DJANGO_SETTINGS_MODULE=config.settings.dev
+backend_setup || exit $?
 if [ $coverage -eq 1 ]; then
-  run_quiet "backend tests" coverage run manage.py test "${labels[@]}" "${extra[@]}" || exit $?
-  coverage report | tail -n 40
+  run_quiet "backend tests" backend_run coverage run manage.py test "${labels[@]}" "${extra[@]}" || exit $?
+  backend_run coverage report | tail -n 40
 else
-  run_quiet "backend tests" python manage.py test "${labels[@]}" "${extra[@]}"
+  run_quiet "backend tests" backend_run python manage.py test "${labels[@]}" "${extra[@]}"
 fi

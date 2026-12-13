@@ -9,6 +9,7 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 
 ## Scripts (prefer these over raw commands)
 All in `scripts/`; they print a one-line summary on success and only the failures otherwise (`VERBOSE=1` streams everything, failures also point to a full log file).
+They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
 - `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests, e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
 - `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).

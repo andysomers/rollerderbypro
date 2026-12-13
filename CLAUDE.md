@@ -25,7 +25,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
 
 ## Conventions
-- Formatting is compact on purpose (Andy finds the 80-column style too spread out): long lines up to 140 columns, several conditions or attributes on one line. `frontend/.prettierrc.json` has these settings; run `npx prettier --write <files>` on files an Angular schematic (`ng generate @angular/core:...`) rewrote, which otherwise reformats them to 80 columns. There is no formatter check in lint.
+- Formatting is compact on purpose (the 80-column style is too spread out): long lines up to 140 columns, several conditions or attributes on one line. `frontend/.prettierrc.json` has these settings; run `npx prettier --write <files>` on files an Angular schematic (`ng generate @angular/core:...`) rewrote, which otherwise reformats them to 80 columns. There is no formatter check in lint.
 - Change detection uses Zone.js (`provideZoneChangeDetection()` in `frontend/src/app/app.config.ts`): components set fields from timers and HTTP callbacks. Angular 21+ is zoneless without it, and Angular's own standalone migration drops it; the specs set up Zone.js themselves, so only `app.config.spec.ts` notices. Keep it.
 - `@for` loops track by a stable key (`track item.id`, or `track $index` for lists without one), not by the item itself: the state objects are rebuilt on every change, so `track item` re-creates every row and logs NG0956 in the console.
 - Lint must pass (CI runs it) with no baseline: fix findings rather than suppressing them. A rule is switched off only deliberately, with the reason next to it in `frontend/eslint.config.mjs` / `backend/ruff.toml`.

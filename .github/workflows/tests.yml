@@ -47,7 +47,11 @@ jobs:
         id: tests
         env:
           DJANGO_SETTINGS_MODULE: config.settings.dev
-        run: coverage run manage.py test
+        # --parallel uses one worker per CPU; coverage writes one data file per worker process
+        # (see backend/.coveragerc), which `coverage combine` merges before reporting.
+        run: |
+          coverage run manage.py test --parallel
+          coverage combine
 
       # Settings in backend/.coveragerc. Same table as the frontend, on the run's summary page.
       # Only when the tests ran: after an earlier step failed there is nothing to report.

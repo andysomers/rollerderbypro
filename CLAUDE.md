@@ -13,7 +13,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
 - `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).
-- `scripts/app.sh start|stop|restart|status|logs|reset --yes`: Andy's local app on port 8080 (docker compose). `reset` deletes all data.
+- `scripts/app.sh start|stop|restart|status|logs|seed|reset --yes`: Andy's local app on port 8080 (docker compose). `reset` deletes all data (`reset --yes --seed` also loads the demo data); `seed` adds fake demo data (skaters with derby numbers, two teams, a finished game with jams, courses with skills) via `manage.py seed_demo_data`. It is idempotent and never deletes, but only run it on Andy's PC, not from a cloud session.
 - `scripts/merge-main.sh [--push]`: merge `origin/main` into the current branch, keeping both sides of `whatsnew.md` conflicts.
 - `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
 

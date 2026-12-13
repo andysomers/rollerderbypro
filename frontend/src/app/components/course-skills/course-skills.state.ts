@@ -90,7 +90,7 @@ export class CourseSkillsState {
     return new CourseSkillsState({
       ...this.data,
       search: value,
-    }).filterInfos();
+    }).filterInfos().updateSectionInfos();
   }
 
   public withCanWrite(canWrite: boolean): CourseSkillsState {
@@ -104,7 +104,7 @@ export class CourseSkillsState {
     return new CourseSkillsState({
       ...this.data,
       showInactive: show,
-    }).filterInfos();
+    }).filterInfos().updateSectionInfos();
   }
 
   private updateInfos(): CourseSkillsState {

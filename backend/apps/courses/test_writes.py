@@ -551,6 +551,35 @@ class SkillUserUpdateDeleteTests(WriteTestCase):
         self.progress.refresh_from_db()
         self.assertEqual(self.progress.course_skill_id, self.skill.id)
 
+    def test_create_for_user_outside_active_tenant_is_rejected(self):
+        outsider = self.make_member('outsider', self.tenant_away, is_skater=True)
+
+        response = self.client.post(
+            self.url, {'userId': outsider.id, 'courseSkillId': self.skill.id}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('userId', response.data)
+        self.assertFalse(CourseSkillUser.objects.filter(user=outsider).exists())
+
+    def test_create_for_user_in_active_tenant_succeeds(self):
+        other = self.make_member('other', is_skater=True)
+
+        response = self.client.post(
+            self.url, {'userId': other.id, 'courseSkillId': self.skill.id}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(CourseSkillUser.objects.filter(user=other, course_skill=self.skill).exists())
+
+    def test_move_to_user_outside_active_tenant_is_rejected_and_unchanged(self):
+        outsider = self.make_member('outsider', self.tenant_away, is_skater=True)
+
+        response = self.client.put(f'{self.url}?id={self.progress.id}', {'userId': outsider.id}, format='json')
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('userId', response.data)
+        self.progress.refresh_from_db()
+        self.assertEqual(self.progress.user_id, self.member.id)
+
     def test_update_of_progress_in_other_tenant_is_not_found_and_unchanged(self):
         away_skill = self.make_skill(self.make_course('Away Course', self.tenant_away), 'Away Skill')
         away_member = self.make_member('awaymember', self.tenant_away, is_skater=True)

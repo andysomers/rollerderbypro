@@ -10,6 +10,23 @@
 - You can also close a notification bar yourself with the **x** on its right.
 - While the Jams page is maximised, the bar now sits at the very top of the screen instead of floating below the hidden header, and it is drawn above the page content.
 
+### "Show inactive lines" works on team lines
+
+- On a team's lines page, **Show N inactive lines** now shows the inactive lines. Before, clicking it did nothing.
+- Searching a team's lines now also finds inactive lines the first time you search. Before, they only showed up from the second search.
+
+### Course skills search and inactive filter work again
+
+- On a course's skills page, searching and **Show inactive** now update the list of skills straight away. Before, the list stayed as it was.
+
+### Skill progress only for people in your league
+
+- Adding or changing a skill sign-off for someone who isn't in your active league is now refused, the same way course participants already are.
+
+### Moving a jam to another game fixes both scores
+
+- When a jam is moved to a different game, the score of the game it came from is now recalculated too. Before, it kept counting the moved jam.
+
 ## 2026-12-12
 
 ### No more delete buttons that don't work

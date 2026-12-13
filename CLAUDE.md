@@ -8,7 +8,7 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 - `whatsnew.md`: user-facing changelog.
 
 ## Running tests
-- Backend (from `backend/`): `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test` (needs `pip install -r requirements.txt -r requirements-dev.txt`). One module or test: `python manage.py test apps.courses.tests.SomeTestCase.test_name`.
+- Backend (from `backend/`): `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` (needs `pip install -r requirements.txt -r requirements-dev.txt`). One module or test: `python manage.py test apps.courses.tests.SomeTestCase.test_name`.
 - Frontend (from `frontend/`, run `npm ci` first): `npm run test:coverage` for the full suite with coverage. One file: `npx ng test --watch=false --include='src/app/path/to/file.spec.ts'`.
 - While iterating, run only the affected tests. Run the full backend and frontend suites once before pushing. Keep test output short (tail or grep failures).
 - To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.

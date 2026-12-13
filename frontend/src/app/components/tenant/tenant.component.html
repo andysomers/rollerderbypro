@@ -7,13 +7,7 @@
       <div class="form">
         <div class="field">
           <label class="field-label" for="tenant-name">Name</label>
-          <input
-            type="text"
-            class="field-text"
-            id="tenant-name"
-            [value]="(state$ | async)!.data.name"
-            (input)="withName($event)"
-          />
+          <input type="text" class="field-text" id="tenant-name" [value]="(state$ | async)!.data.name" (input)="withName($event)" />
           @if ((state$ | async)!.data.nameError) {
             <div class="field-error">
               {{ (state$ | async)!.data.nameError }}
@@ -36,9 +30,7 @@
           }
         </div>
         <div class="field">
-          <label class="field-label" for="tenant-description"
-            >Description</label
-          >
+          <label class="field-label" for="tenant-description">Description</label>
           <input
             type="text"
             class="field-text"
@@ -58,9 +50,7 @@
             @for (preset of themePresets; track preset) {
               <button
                 class="tenant-color-swatch"
-                [class.selected]="
-                  (state$ | async)!.data.primaryColor === preset.color
-                "
+                [class.selected]="(state$ | async)!.data.primaryColor === preset.color"
                 [style.background-color]="preset.color"
                 [title]="preset.label"
                 type="button"
@@ -83,19 +73,9 @@
               } @else {
                 <span class="field-file-placeholder">Choose an image...</span>
               }
-              <input
-                type="file"
-                id="tenant-logo"
-                accept="image/png,image/jpeg,image/jpg,image/webp"
-                (change)="withLogo($event)"
-              />
+              <input type="file" id="tenant-logo" accept="image/png,image/jpeg,image/jpg,image/webp" (change)="withLogo($event)" />
             </label>
-            <button
-              class="button-icon-secondary"
-              type="button"
-              [disabled]="!(state$ | async)!.data.logoData"
-              (click)="clearLogo()"
-            >
+            <button class="button-icon-secondary" type="button" [disabled]="!(state$ | async)!.data.logoData" (click)="clearLogo()">
               <app-icon name="delete"></app-icon>
             </button>
           </div>
@@ -106,26 +86,19 @@
           }
         </div>
         <div class="tenant-preview">
-          <div
-            class="tenant-preview-logo"
-            [style.background-color]="badgeBackground"
-            [style.color]="badgeText"
-          >
+          <div class="tenant-preview-logo" [style.background-color]="badgeBackground" [style.color]="badgeText">
             @if ((state$ | async)!.data.logoData) {
-              <img
-                [src]="(state$ | async)!.data.logoData"
-                alt="Tenant logo preview"
-              />
+              <img [src]="(state$ | async)!.data.logoData" alt="Tenant logo preview" />
             } @else {
               <span>{{ (state$ | async)!.placeholderShortName }}</span>
             }
           </div>
           <div class="tenant-preview-info">
             <div class="tenant-preview-title">
-              {{ (state$ | async)!.data.name || "League name" }}
+              {{ (state$ | async)!.data.name || 'League name' }}
             </div>
             <div class="tenant-preview-description">
-              {{ (state$ | async)!.data.description || "League description" }}
+              {{ (state$ | async)!.data.description || 'League description' }}
             </div>
           </div>
         </div>

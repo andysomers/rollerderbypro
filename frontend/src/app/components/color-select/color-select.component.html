@@ -10,9 +10,5 @@
 ></app-select>
 
 @if (dialogVisible) {
-  <app-color-dialog
-    [colors]="colors"
-    (saveEvent)="onAdded($event)"
-    (closeEvent)="dialogVisible = false"
-  ></app-color-dialog>
+  <app-color-dialog [colors]="colors" (saveEvent)="onAdded($event)" (closeEvent)="dialogVisible = false"></app-color-dialog>
 }

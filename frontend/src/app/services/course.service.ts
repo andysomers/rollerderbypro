@@ -1,11 +1,11 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { SessionService } from './session.service';
-import { AbstractService } from './abstract-service';
-import { Course } from '../models/courses/domain/course';
+import {Injectable, inject} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {SessionService} from './session.service';
+import {AbstractService} from './abstract-service';
+import {Course} from '../models/courses/domain/course';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class CourseService extends AbstractService<Course, Course> {
   constructor() {
@@ -16,8 +16,8 @@ export class CourseService extends AbstractService<Course, Course> {
       http,
       sessionService,
       '/courses/courses',
-      (c) => c,
-      (c) => c,
+      c => c,
+      c => c
     );
   }
 }

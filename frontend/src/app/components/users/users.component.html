@@ -6,10 +6,7 @@
     <div class="cards">
       <div class="card">
         <div class="list-item-secondary">
-          <div class="list-text-message">
-            People appear here after they sign in for the first time. Give them
-            roles and leagues here.
-          </div>
+          <div class="list-text-message">People appear here after they sign in for the first time. Give them roles and leagues here.</div>
         </div>
         <div class="list">
           @for (user of (state$ | async)!.data.filteredUsers; track user) {

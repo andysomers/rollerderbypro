@@ -1,8 +1,8 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { Tenant } from '../models/tenant';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../environment';
+import {Injectable, inject} from '@angular/core';
+import {Observable} from 'rxjs';
+import {Tenant} from '../models/tenant';
+import {HttpClient} from '@angular/common/http';
+import {environment} from '../../environment';
 
 export interface TenantPayload {
   name: string;
@@ -14,7 +14,7 @@ export interface TenantPayload {
 }
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class TenantService {
   private http = inject(HttpClient);
@@ -34,10 +34,7 @@ export class TenantService {
   }
 
   public updateTenant(id: number, tenant: TenantPayload): Observable<Tenant> {
-    return this.http.put<Tenant>(
-      this.userApiUrl + '/tenants/?id=' + id,
-      tenant,
-    );
+    return this.http.put<Tenant>(this.userApiUrl + '/tenants/?id=' + id, tenant);
   }
 
   public deleteTenant(id: number): Observable<Tenant> {

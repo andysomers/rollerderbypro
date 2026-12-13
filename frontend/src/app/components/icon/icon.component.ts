@@ -1,20 +1,13 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  Input,
-  signal,
-} from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SvgService } from '../../services/svg.service';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, Input, signal} from '@angular/core';
+import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {SvgService} from '../../services/svg.service';
 
 @Component({
   selector: 'app-icon',
   templateUrl: './icon.component.html',
   styleUrls: ['./icon.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class IconComponent {
   private svgService = inject(SvgService);
@@ -37,7 +30,7 @@ export class IconComponent {
     this.svgService
       .oneByName(this._name)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((svg) => {
+      .subscribe(svg => {
         this.svgContent.set(this.sanitizer.bypassSecurityTrustHtml(svg));
       });
   }

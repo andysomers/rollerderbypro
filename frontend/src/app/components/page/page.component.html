@@ -9,14 +9,8 @@
     <ng-container *ngTemplateOutlet="tabs"></ng-container>
   }
 
-  <div
-    class="page-content-container"
-    [style.height]="(page$ | async)!.toContentHeightStyle()"
-  >
-    <div
-      class="page-content-scroll-y"
-      [class.page-content-scroll-y-fill]="(page$ | async)!.data.contentFill"
-    >
+  <div class="page-content-container" [style.height]="(page$ | async)!.toContentHeightStyle()">
+    <div class="page-content-scroll-y" [class.page-content-scroll-y-fill]="(page$ | async)!.data.contentFill">
       @if ((page$ | async)!.showTopBarMobile) {
         <ng-container *ngTemplateOutlet="topBarMobile"></ng-container>
       }
@@ -25,23 +19,12 @@
         <ng-container *ngTemplateOutlet="tabs"></ng-container>
       }
 
-      <div
-        class="page-content-scroll-x"
-        [class.page-content-scroll-x-fill]="(page$ | async)!.data.contentFill"
-      >
-        <div
-          class="page-content-padding"
-          [class.page-content-padding-fill]="(page$ | async)!.data.contentFill"
-        >
+      <div class="page-content-scroll-x" [class.page-content-scroll-x-fill]="(page$ | async)!.data.contentFill">
+        <div class="page-content-padding" [class.page-content-padding-fill]="(page$ | async)!.data.contentFill">
           <div
             class="page-content"
-            [class.page-content-not-desktop]="
-              !(page$ | async)!.isDesktop && !(page$ | async)!.data.contentFill
-            "
-            [class.page-content-mobile-medium]="
-              (page$ | async)!.isMobileMedium &&
-              !(page$ | async)!.data.contentFill
-            "
+            [class.page-content-not-desktop]="!(page$ | async)!.isDesktop && !(page$ | async)!.data.contentFill"
+            [class.page-content-mobile-medium]="(page$ | async)!.isMobileMedium && !(page$ | async)!.data.contentFill"
             [class.page-content-fill]="(page$ | async)!.data.contentFill"
           >
             <ng-content></ng-content>
@@ -127,10 +110,7 @@
             </div>
             <app-icon name="person"></app-icon>
           </button>
-          <button
-            class="page-top-bar-right-profile-mobile"
-            (click)="goToProfile()"
-          >
+          <button class="page-top-bar-right-profile-mobile" (click)="goToProfile()">
             <app-icon name="person"></app-icon>
           </button>
         </div>
@@ -143,18 +123,8 @@
 -- Top bar mobile
 -->
 <ng-template #topBarMobile>
-  <div
-    class="page-top-bar-mobile-container"
-    [class.page-top-bar-mobile-container-with-tabs]="
-      (page$ | async)!.showTabsMobile
-    "
-  >
-    <div
-      class="page-top-bar-mobile-padding"
-      [class.page-top-bar-mobile-padding-small]="
-        (page$ | async)!.isMobileMedium
-      "
-    >
+  <div class="page-top-bar-mobile-container" [class.page-top-bar-mobile-container-with-tabs]="(page$ | async)!.showTabsMobile">
+    <div class="page-top-bar-mobile-padding" [class.page-top-bar-mobile-padding-small]="(page$ | async)!.isMobileMedium">
       <div class="page-top-bar-mobile">
         @if (!(page$ | async)!.showBackButton) {
           <div class="page-top-bar-mobile-back" (click)="goHome()">
@@ -171,10 +141,7 @@
         </div>
         @if (!(page$ | async)!.showBackButton) {
           <div class="page-top-bar-mobile-profile" (click)="goToProfile()">
-            <app-icon
-              name="person"
-              class="page-top-bar-mobile-left-logo"
-            ></app-icon>
+            <app-icon name="person" class="page-top-bar-mobile-left-logo"></app-icon>
           </div>
         }
         @if ((page$ | async)!.data.search) {
@@ -242,9 +209,7 @@
   @if (true) {
     <div
       class="page-actions-mobile-primary-container"
-      [class.page-actions-mobile-primary-container-small]="
-        (page$ | async)!.showActionsMobileAboveMenu
-      "
+      [class.page-actions-mobile-primary-container-small]="(page$ | async)!.showActionsMobileAboveMenu"
     >
       @for (button of (page$ | async)!.data.primaryActions; track button) {
         <div class="page-actions-mobile-primary">
@@ -252,9 +217,7 @@
             <button
               class="page-actions-mobile-primary-button-primary"
               [class.page-actions-mobile-primary-button-primary]="button.active"
-              [class.page-actions-mobile-primary-button-secondary]="
-                !button.active
-              "
+              [class.page-actions-mobile-primary-button-secondary]="!button.active"
               [disabled]="!button.enabled"
               (click)="onButtonClick(button)"
             >
@@ -296,10 +259,7 @@
 -->
 <ng-template #menuMobile>
   <div class="page-menu-mobile-container">
-    <div
-      class="page-menu-mobile"
-      [class.page-menu-mobile-small]="(page$ | async)!.isMobileSmall"
-    >
+    <div class="page-menu-mobile" [class.page-menu-mobile-small]="(page$ | async)!.isMobileSmall">
       @if ((page$ | async)!.data.showMenu) {
         @for (button of (page$ | async)!.data.menuButtons; track button) {
           @if (!button.isAdmin || button.enabled) {
@@ -321,9 +281,7 @@
             class="page-menu-mobile-action"
             [class.page-menu-mobile-action]="!button.active"
             [class.page-menu-mobile-action-active]="button.active"
-            [class.page-menu-mobile-action-small]="
-              (page$ | async)!.isMobileSmall
-            "
+            [class.page-menu-mobile-action-small]="(page$ | async)!.isMobileSmall"
             [disabled]="!button.enabled"
             (click)="onButtonClick(button)"
           >

@@ -1,7 +1,6 @@
-import { Subscription } from "rxjs";
+import {Subscription} from 'rxjs';
 
 export class Subscriptions {
-
   private readonly subscriptions: Subscription[] = [];
 
   public add(subscription: Subscription): void {

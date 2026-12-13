@@ -1,21 +1,11 @@
 @if (!hiddenTrigger) {
-  <div
-    class="select"
-    (click)="showDialog()"
-    [class.select-transparent]="transparent"
-    [class.select-disabled]="disabled"
-  >
+  <div class="select" (click)="showDialog()" [class.select-transparent]="transparent" [class.select-disabled]="disabled">
     <div class="select-text-container">
       <div class="select-text">
         @if (render(selection); as renderer) {
           <div>
             @for (text of renderer.text; track text) {
-              <div
-                class="select-text-item"
-                [style]="
-                  !renderer.color ? '' : 'color: ' + renderer.color + ';'
-                "
-              >
+              <div class="select-text-item" [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
                 {{ text }}
               </div>
             }
@@ -41,10 +31,7 @@
           <div>
             <div class="list">
               @if (includeEmpty) {
-                <div
-                  [class.list-item-secondary]="selection !== undefined"
-                  [class.list-item-primary]="selection === undefined"
-                >
+                <div [class.list-item-secondary]="selection !== undefined" [class.list-item-primary]="selection === undefined">
                   <div
                     [class.list-text-secondary-empty]="selection !== undefined"
                     [class.list-text-primary-empty]="selection === undefined"
@@ -64,27 +51,14 @@
                   (click)="onSelect(value)"
                 >
                   @if (render(value); as renderer) {
-                    <div
-                      [class.list-text-secondary]="selection !== value"
-                      [class.list-text-primary]="selection === value"
-                    >
+                    <div [class.list-text-secondary]="selection !== value" [class.list-text-primary]="selection === value">
                       @for (text of renderer.text; track text) {
-                        <div
-                          class="select-text-item"
-                          [style]="
-                            !renderer.color
-                              ? ''
-                              : 'color: ' + renderer.color + ';'
-                          "
-                        >
+                        <div class="select-text-item" [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
                           {{ text }}
                         </div>
                       }
                       @if (isHighlighted(value)) {
-                        <app-icon
-                          name="magic"
-                          class="select-highlight"
-                        ></app-icon>
+                        <app-icon name="magic" class="select-highlight"></app-icon>
                       }
                     </div>
                   }
@@ -96,14 +70,10 @@
                 }
                 @if (!moreVisible) {
                   <div class="list-item-secondary">
-                    <div class="list-text-secondary" (click)="showMore()">
-                      More...
-                    </div>
+                    <div class="list-text-secondary" (click)="showMore()">More...</div>
                   </div>
                 }
-                @if (
-                  moreVisible || (values.length === 0 && moreValues.length > 0)
-                ) {
+                @if (moreVisible || (values.length === 0 && moreValues.length > 0)) {
                   @for (value of moreValues; track value) {
                     @if (!isPresentInValues(value)) {
                       <div
@@ -112,27 +82,14 @@
                         (click)="onSelect(value)"
                       >
                         @if (render(value); as renderer) {
-                          <div
-                            [class.list-text-secondary]="selection !== value"
-                            [class.list-text-primary]="selection === value"
-                          >
+                          <div [class.list-text-secondary]="selection !== value" [class.list-text-primary]="selection === value">
                             @for (text of renderer.text; track text) {
-                              <div
-                                class="select-text-item"
-                                [style]="
-                                  !renderer.color
-                                    ? ''
-                                    : 'color: ' + renderer.color + ';'
-                                "
-                              >
+                              <div class="select-text-item" [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
                                 {{ text }}
                               </div>
                             }
                             @if (isHighlighted(value)) {
-                              <app-icon
-                                name="magic"
-                                class="select-highlight"
-                              ></app-icon>
+                              <app-icon name="magic" class="select-highlight"></app-icon>
                             }
                           </div>
                         }

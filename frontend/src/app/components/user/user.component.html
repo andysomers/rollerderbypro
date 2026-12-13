@@ -12,13 +12,7 @@
     <div class="form">
       <div class="field">
         <label class="field-label" for="username">Username</label>
-        <input
-          type="text"
-          class="field-text"
-          id="username"
-          readonly
-          [value]="(state$ | async)!.data.username"
-        />
+        <input type="text" class="field-text" id="username" readonly [value]="(state$ | async)!.data.username" />
       </div>
       <div class="field">
         <label class="field-label" for="displayName">Derby Name</label>
@@ -37,13 +31,7 @@
       </div>
       <div class="field">
         <label class="field-label" for="pronouns">Pronouns</label>
-        <input
-          type="text"
-          class="field-text"
-          id="pronouns"
-          [value]="(state$ | async)!.data.pronouns"
-          (input)="withPronouns($event)"
-        />
+        <input type="text" class="field-text" id="pronouns" [value]="(state$ | async)!.data.pronouns" (input)="withPronouns($event)" />
       </div>
       <div class="field-group">
         <div class="field">

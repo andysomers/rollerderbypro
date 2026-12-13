@@ -25,6 +25,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
 
 ## Conventions
+- Formatting is compact on purpose (Andy finds the 80-column style too spread out): long lines up to 140 columns, several conditions or attributes on one line. `frontend/.prettierrc.json` has these settings; run `npx prettier --write <files>` on files an Angular schematic (`ng generate @angular/core:...`) rewrote, which otherwise reformats them to 80 columns. There is no formatter check in lint.
 - Lint must pass (CI runs it) with no baseline: fix findings rather than suppressing them. A rule is switched off only deliberately, with the reason next to it in `frontend/eslint.config.mjs` / `backend/ruff.toml`.
 - Start new work on a fresh branch from `main` and open a PR to `main`. Follow-ups on the same feature go on the existing branch/PR.
 - `whatsnew.md`: add an entry only for functional changes (not dependency updates or tests), under a `## YYYY-MM-DD` heading for the merge date, newest first. When merging main, keep both entries on conflicts.

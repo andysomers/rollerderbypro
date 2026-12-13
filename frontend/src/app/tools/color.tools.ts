@@ -1,5 +1,4 @@
 export class ColorTools {
-
   private static readonly WHITE = '#ffffff';
   private static readonly BLACK = '#000000';
 
@@ -35,8 +34,9 @@ export class ColorTools {
     if (!ColorTools.isSimilar(color1, color2)) {
       return [color1, color2];
     }
-    const isLight = ColorTools.contrastingText(color2) === ColorTools.BLACK
-      && ColorTools.isSimilar(color2, ColorTools.mixHexColors(color2, ColorTools.WHITE, 0.5));
+    const isLight =
+      ColorTools.contrastingText(color2) === ColorTools.BLACK &&
+      ColorTools.isSimilar(color2, ColorTools.mixHexColors(color2, ColorTools.WHITE, 0.5));
     return [color1, ColorTools.readable(ColorTools.mixHexColors(color2, isLight ? ColorTools.BLACK : ColorTools.WHITE, 0.5))];
   }
 
@@ -58,7 +58,8 @@ export class ColorTools {
    */
   public static contrastingText(background: string): string {
     return ColorTools.contrast(background, ColorTools.BLACK) >= ColorTools.contrast(background, ColorTools.WHITE)
-      ? ColorTools.BLACK : ColorTools.WHITE;
+      ? ColorTools.BLACK
+      : ColorTools.WHITE;
   }
 
   /**
@@ -85,7 +86,7 @@ export class ColorTools {
   private static luminance(hex: string): number {
     const [r, g, b] = ColorTools.toRgb(hex)
       .map(value => value / 255)
-      .map(value => value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
+      .map(value => (value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 

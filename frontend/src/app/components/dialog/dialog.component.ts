@@ -1,25 +1,17 @@
-import {
-  Component,
-  ElementRef,
-  HostListener,
-  OnDestroy,
-  ViewChild,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { DialogService } from '../../services/dialog.service';
-import { BehaviorSubject } from 'rxjs';
-import { DialogOptions } from '../../models/dialog-options';
-import { Subscriptions } from '../../tools/subscriptions';
-import { IconComponent } from '../icon/icon.component';
-import { AsyncPipe } from '@angular/common';
+import {Component, ElementRef, HostListener, OnDestroy, ViewChild, ChangeDetectionStrategy, inject} from '@angular/core';
+import {DialogService} from '../../services/dialog.service';
+import {BehaviorSubject} from 'rxjs';
+import {DialogOptions} from '../../models/dialog-options';
+import {Subscriptions} from '../../tools/subscriptions';
+import {IconComponent} from '../icon/icon.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
   selector: 'app-dialog',
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IconComponent, AsyncPipe],
+  imports: [IconComponent, AsyncPipe]
 })
 export class DialogComponent implements OnDestroy {
   private dialogService = inject(DialogService);
@@ -28,19 +20,18 @@ export class DialogComponent implements OnDestroy {
   @ViewChild('glassPane') glassPane!: ElementRef;
   @ViewChild('confirm') confirm!: ElementRef;
 
-  dialogOptions$: BehaviorSubject<DialogOptions | undefined> =
-    new BehaviorSubject<DialogOptions | undefined>(undefined);
+  dialogOptions$: BehaviorSubject<DialogOptions | undefined> = new BehaviorSubject<DialogOptions | undefined>(undefined);
   private subscriptions: Subscriptions = new Subscriptions();
 
   constructor() {
     this.subscriptions.add(
-      this.dialogService.dialogOptions$.subscribe((dialogOptions) => {
+      this.dialogService.dialogOptions$.subscribe(dialogOptions => {
         this.dialogOptions$.next(dialogOptions);
         if (!dialogOptions) {
           return;
         }
         setTimeout(() => this.confirm.nativeElement.focus());
-      }),
+      })
     );
   }
 

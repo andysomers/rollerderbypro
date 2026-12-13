@@ -1,20 +1,14 @@
-import {
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-  ChangeDetectionStrategy,
-} from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
-import { IconComponent } from '../icon/icon.component';
-import { AsyncPipe } from '@angular/common';
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
+import {BehaviorSubject} from 'rxjs';
+import {IconComponent} from '../icon/icon.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
   selector: 'app-date',
   templateUrl: './date.component.html',
   styleUrls: ['./date.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IconComponent, AsyncPipe],
+  imports: [IconComponent, AsyncPipe]
 })
 export class DateComponent {
   @Input()
@@ -100,13 +94,7 @@ export class DateComponent {
     const day = Number(this.dayString);
     const hour = Number(this.hourString);
     const minute = Number(this.minuteString);
-    if (
-      isNaN(year) ||
-      isNaN(month) ||
-      isNaN(day) ||
-      isNaN(hour) ||
-      isNaN(minute)
-    ) {
+    if (isNaN(year) || isNaN(month) || isNaN(day) || isNaN(hour) || isNaN(minute)) {
       return;
     }
     if (
@@ -124,10 +112,7 @@ export class DateComponent {
       return;
     }
     const candidate = new Date(year, month - 1, day, hour, minute);
-    if (
-      !isNaN(candidate.getTime()) &&
-      JSON.stringify(candidate) !== JSON.stringify(this._date)
-    ) {
+    if (!isNaN(candidate.getTime()) && JSON.stringify(candidate) !== JSON.stringify(this._date)) {
       this.dateEvent.emit(candidate);
     }
   }
@@ -146,21 +131,9 @@ export class DateComponent {
     const month = date.getMonth() + 1;
     this.yearString = date.getFullYear().toString();
     this.monthString = (month < 10 ? '0' : '') + month.toString();
-    this.dayString =
-      (date.getDate() < 10 ? '0' : '') + date.getDate().toString();
-    this.hourString =
-      (date.getHours() < 10 ? '0' : '') + date.getHours().toString();
-    this.minuteString =
-      (date.getMinutes() < 10 ? '0' : '') + date.getMinutes().toString();
-    this.dateString =
-      this.yearString +
-      '-' +
-      this.monthString +
-      '-' +
-      this.dayString +
-      ' ' +
-      this.hourString +
-      ':' +
-      this.minuteString;
+    this.dayString = (date.getDate() < 10 ? '0' : '') + date.getDate().toString();
+    this.hourString = (date.getHours() < 10 ? '0' : '') + date.getHours().toString();
+    this.minuteString = (date.getMinutes() < 10 ? '0' : '') + date.getMinutes().toString();
+    this.dateString = this.yearString + '-' + this.monthString + '-' + this.dayString + ' ' + this.hourString + ':' + this.minuteString;
   }
 }

@@ -1,11 +1,11 @@
-import {Test} from "../../models/learning/domain/test";
-import {TestQuestion} from "../../models/learning/domain/test-question";
-import {Objects} from "../../tools/objects";
-import {TestTools} from "../../tools/test.tools";
-import {TestSubmission} from "../../models/learning/domain/test-submission";
-import {TestQuestionAnswer} from "../../models/learning/domain/test-question-answer";
-import {TestAnswer} from "../../models/learning/domain/test-answer";
-import {TestType} from "../../models/learning/domain/test-type";
+import {Test} from '../../models/learning/domain/test';
+import {TestQuestion} from '../../models/learning/domain/test-question';
+import {Objects} from '../../tools/objects';
+import {TestTools} from '../../tools/test.tools';
+import {TestSubmission} from '../../models/learning/domain/test-submission';
+import {TestQuestionAnswer} from '../../models/learning/domain/test-question-answer';
+import {TestAnswer} from '../../models/learning/domain/test-answer';
+import {TestType} from '../../models/learning/domain/test-type';
 
 export interface CardData {
   question: TestQuestion;
@@ -31,7 +31,6 @@ export interface TestSubmissionData {
 }
 
 export class TestSubmissionState {
-
   readonly data: TestSubmissionData;
 
   constructor(data: TestSubmissionData) {
@@ -52,7 +51,7 @@ export class TestSubmissionState {
       loading: true,
       finished: false,
       showSummary: false,
-      canManage: false,
+      canManage: false
     });
   }
 
@@ -82,9 +81,7 @@ export class TestSubmissionState {
   }
 
   public get currentCard(): CardData | undefined {
-    return this.data.cardIndex < this.data.cards.length
-      ? this.data.cards[this.data.cardIndex]
-      : undefined;
+    return this.data.cardIndex < this.data.cards.length ? this.data.cards[this.data.cardIndex] : undefined;
   }
 
   public get currentQuestion(): TestQuestion | undefined {
@@ -219,43 +216,41 @@ export class TestSubmissionState {
     test: Test | undefined,
     questions: TestQuestion[],
     cards: CardData[] | undefined,
-    submission: TestSubmission | undefined,
+    submission: TestSubmission | undefined
   ): TestSubmissionState {
-    const userDisplayName = Objects.isNull(submission)
-      ? currentUserDisplayName
-      : submission!.userDisplayName || currentUserDisplayName;
+    const userDisplayName = Objects.isNull(submission) ? currentUserDisplayName : submission!.userDisplayName || currentUserDisplayName;
     return new TestSubmissionState({
       ...this.data,
       test: test,
       questions: questions.sort((a, b) => a.question.localeCompare(b.question)),
       loading: false,
-      userDisplayName: userDisplayName,
+      userDisplayName: userDisplayName
     }).start(cards, submission);
   }
 
   public withLoading(loading: boolean): TestSubmissionState {
     return new TestSubmissionState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
   public withCanManage(canManage: boolean): TestSubmissionState {
     return new TestSubmissionState({
       ...this.data,
-      canManage: canManage,
+      canManage: canManage
     });
   }
 
   private start(cards: CardData[] | undefined, submission?: TestSubmission): TestSubmissionState {
     // Load submitted results
     if (!Objects.isNull(submission)) {
-      cards = this.data.questions.map((question) => {
+      cards = this.data.questions.map(question => {
         const answer = submission!.answers.find(answer => answer.testQuestionId === question.id);
         return {
           question: question,
           answer: answer || {testQuestionId: question.id, answers: []},
-          shuffledIndices: TestTools.shuffleAnswers(question.answers),
+          shuffledIndices: TestTools.shuffleAnswers(question.answers)
         };
       });
       return new TestSubmissionState({
@@ -264,21 +259,21 @@ export class TestSubmissionState {
         cardIndex: cards.length,
         finished: true,
         showSummary: true,
-        submission: submission,
+        submission: submission
       });
     }
 
     // Load persisted progress
     return new TestSubmissionState({
       ...this.data,
-      cards: this.validateCards(cards) ? cards! : this.newCards(this.data.questions),
+      cards: this.validateCards(cards) ? cards! : this.newCards(this.data.questions)
     }).goToFirstEmptyQuestion();
   }
 
   public reset(): TestSubmissionState {
     return new TestSubmissionState({
       ...this.data,
-      cards: this.newCards(this.data.questions),
+      cards: this.newCards(this.data.questions)
     }).goToFirstEmptyQuestion(0);
   }
 
@@ -287,7 +282,7 @@ export class TestSubmissionState {
       ...this.data,
       submission: submission,
       finished: true,
-      showSummary: true,
+      showSummary: true
     }).goTo(this.data.cards.length);
   }
 
@@ -295,7 +290,7 @@ export class TestSubmissionState {
     return new TestSubmissionState({
       ...this.data,
       testId: testId,
-      submissionId: testSubmissionId,
+      submissionId: testSubmissionId
     });
   }
 
@@ -309,12 +304,12 @@ export class TestSubmissionState {
             ...card,
             answer: {
               testQuestionId: card.answer.testQuestionId,
-              answers: this.toggleAnswer(card, answerIndex),
-            },
+              answers: this.toggleAnswer(card, answerIndex)
+            }
           };
         }
         return card;
-      }),
+      })
     });
   }
 
@@ -327,29 +322,36 @@ export class TestSubmissionState {
     return new TestSubmissionState({
       ...this.data,
       cardIndex: cardIndex >= 0 && cardIndex <= this.data.cards.length ? cardIndex : this.data.cardIndex,
-      showSummary: this.data.finished && cardIndex === this.data.cards.length,
+      showSummary: this.data.finished && cardIndex === this.data.cards.length
     });
   }
 
   private validateCards(candidates: CardData[] | undefined): boolean {
-    return !!candidates && candidates.length > 0 && candidates.filter(card => {
-      const hasProperties = card && Object.hasOwn(card, 'question') && Object.hasOwn(card, 'answer') && Object.hasOwn(card, 'shuffledIndices');
-      if (!hasProperties) {
-        return false;
-      }
-      const isQuestionValid = Object.hasOwn(card.question, 'question') && Object.hasOwn(card.question, 'answers');
-      const isAnswerValid = Object.hasOwn(card.answer, 'testQuestionId') && Object.hasOwn(card.answer, 'answers');
-      const isShuffledAnswersValid = Array.isArray(card.shuffledIndices);
-      return isQuestionValid && isAnswerValid && isShuffledAnswersValid;
-    }).length === candidates.length;
+    return (
+      !!candidates &&
+      candidates.length > 0 &&
+      candidates.filter(card => {
+        const hasProperties =
+          card && Object.hasOwn(card, 'question') && Object.hasOwn(card, 'answer') && Object.hasOwn(card, 'shuffledIndices');
+        if (!hasProperties) {
+          return false;
+        }
+        const isQuestionValid = Object.hasOwn(card.question, 'question') && Object.hasOwn(card.question, 'answers');
+        const isAnswerValid = Object.hasOwn(card.answer, 'testQuestionId') && Object.hasOwn(card.answer, 'answers');
+        const isShuffledAnswersValid = Array.isArray(card.shuffledIndices);
+        return isQuestionValid && isAnswerValid && isShuffledAnswersValid;
+      }).length === candidates.length
+    );
   }
 
   private newCards(questions: TestQuestion[]): CardData[] {
-    return Objects.shuffle(questions.map((question) => ({
-      question: question,
-      answer: {testQuestionId: question.id, answers: []},
-      shuffledIndices: TestTools.shuffleAnswers(question.answers),
-    })));
+    return Objects.shuffle(
+      questions.map(question => ({
+        question: question,
+        answer: {testQuestionId: question.id, answers: []},
+        shuffledIndices: TestTools.shuffleAnswers(question.answers)
+      }))
+    );
   }
 
   public toSubmission(userId: number): TestSubmission {
@@ -359,7 +361,7 @@ export class TestSubmissionState {
       testId: this.data.testId!,
       userId: userId,
       isFinished: true,
-      answers: answers,
+      answers: answers
     };
   }
 

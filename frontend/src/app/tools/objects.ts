@@ -1,7 +1,6 @@
-import equal from "fast-deep-equal";
+import equal from 'fast-deep-equal';
 
 export class Objects {
-
   public static isEqual(current: unknown, next: unknown): boolean {
     return equal(current, next);
   }
@@ -27,7 +26,7 @@ export class Objects {
   }
 
   public static shuffle<A>(numbers: A[]): A[] {
-    const randoms: {sort: number, value: A}[] = [];
+    const randoms: {sort: number; value: A}[] = [];
     for (let i = 0; i < numbers.length; i++) {
       const number = Objects.random();
       randoms.push({sort: number, value: numbers[i]});
@@ -54,8 +53,8 @@ export class Objects {
     if (!value) {
       return '';
     }
-    const index = value.indexOf("] ");
-    if (value.startsWith("[") && index > -1) {
+    const index = value.indexOf('] ');
+    if (value.startsWith('[') && index > -1) {
       return value.substring(index + 2);
     }
     return value;

@@ -1,13 +1,9 @@
 <div class="dialog-glass-pane" #glassPane>
   <form class="dialog" (submit)="$event.preventDefault(); save()">
     <div class="dialog-header">
-      {{ color ? "Edit Color" : "New Color" }}
+      {{ color ? 'Edit Color' : 'New Color' }}
       <div class="dialog-close">
-        <button
-          type="button"
-          class="button-icon-secondary"
-          (click)="closeEvent.emit()"
-        >
+        <button type="button" class="button-icon-secondary" (click)="closeEvent.emit()">
           <app-icon name="close"></app-icon>
         </button>
       </div>
@@ -16,25 +12,11 @@
       <div class="color-fields">
         <div class="field">
           <label class="field-label">Color</label>
-          <input
-            type="color"
-            class="color-input"
-            aria-label="Color"
-            [value]="hex"
-            (input)="withHex($event)"
-          />
+          <input type="color" class="color-input" aria-label="Color" [value]="hex" (input)="withHex($event)" />
         </div>
         <div class="field color-name">
           <label class="field-label">Name</label>
-          <input
-            type="text"
-            class="field-text"
-            aria-label="Name"
-            maxlength="50"
-            #nameInput
-            [value]="name"
-            (input)="withName($event)"
-          />
+          <input type="text" class="field-text" aria-label="Name" maxlength="50" #nameInput [value]="name" (input)="withName($event)" />
         </div>
       </div>
       @if (error) {
@@ -42,29 +24,13 @@
       }
     </div>
     <div class="dialog-actions">
-      <button
-        type="submit"
-        class="button-primary"
-        [disabled]="!name.trim() || saving"
-      >
-        {{ color ? "Save" : "Add" }}
+      <button type="submit" class="button-primary" [disabled]="!name.trim() || saving">
+        {{ color ? 'Save' : 'Add' }}
       </button>
       @if (color) {
-        <button
-          type="button"
-          class="button-secondary"
-          (click)="deleteEvent.emit()"
-        >
-          Delete
-        </button>
+        <button type="button" class="button-secondary" (click)="deleteEvent.emit()">Delete</button>
       }
-      <button
-        type="button"
-        class="button-secondary"
-        (click)="closeEvent.emit()"
-      >
-        Cancel
-      </button>
+      <button type="button" class="button-secondary" (click)="closeEvent.emit()">Cancel</button>
     </div>
   </form>
 </div>

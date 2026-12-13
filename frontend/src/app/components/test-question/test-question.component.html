@@ -18,11 +18,7 @@
             >
               <app-icon name="arrow_backward"></app-icon>
             </button>
-            <button
-              class="button-icon-secondary"
-              [disabled]="(state$ | async)!.nextQuestionId === undefined"
-              (click)="goToNextQuestion()"
-            >
+            <button class="button-icon-secondary" [disabled]="(state$ | async)!.nextQuestionId === undefined" (click)="goToNextQuestion()">
               <app-icon name="arrow_forward"></app-icon>
             </button>
           </div>
@@ -47,11 +43,7 @@
           </div>
           <div class="field">
             <label class="field-label">Answers</label>
-            @for (
-              answer of (state$ | async)!.data.answers;
-              track trackAnswer(i);
-              let i = $index
-            ) {
+            @for (answer of (state$ | async)!.data.answers; track trackAnswer(i); let i = $index) {
               <div class="field-text-with-actions">
                 <textarea
                   class="field-text"
@@ -61,20 +53,11 @@
                   (input)="withAnswerText(i, $event)"
                   appAutoResize
                 ></textarea>
-                <button
-                  class="button-icon-secondary"
-                  [disabled]="!(state$ | async)!.canEdit"
-                  (click)="toggleAnswerIsCorrect(i)"
-                >
-                  <app-icon
-                    [name]="answer.isCorrect ? 'check_circle' : 'circle'"
-                  ></app-icon>
+                <button class="button-icon-secondary" [disabled]="!(state$ | async)!.canEdit" (click)="toggleAnswerIsCorrect(i)">
+                  <app-icon [name]="answer.isCorrect ? 'check_circle' : 'circle'"></app-icon>
                 </button>
                 @if ((state$ | async)!.canDeleteAnswer) {
-                  <button
-                    class="button-icon-secondary"
-                    (click)="deleteAnswer(i)"
-                  >
+                  <button class="button-icon-secondary" (click)="deleteAnswer(i)">
                     <app-icon name="delete"></app-icon>
                   </button>
                 }
@@ -87,8 +70,7 @@
             }
             @if ((state$ | async)!.canEdit) {
               <div class="field-info">
-                In tests, all answers will be automatically sorted
-                alphabetically, so the order you enter them in doesn't matter.
+                In tests, all answers will be automatically sorted alphabetically, so the order you enter them in doesn't matter.
               </div>
             }
             <div class="field-text-with-actions">

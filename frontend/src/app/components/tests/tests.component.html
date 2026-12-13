@@ -12,25 +12,16 @@
               Fill In
             </div>
           </div>
-          @for (
-            testGroup of (state$ | async)!.data.realTests;
-            track testGroup;
-            let groupIndex = $index
-          ) {
+          @for (testGroup of (state$ | async)!.data.realTests; track testGroup; let groupIndex = $index) {
             @if (testGroup.length > 0) {
               <div class="list">
                 @for (test of testGroup; track test; let testIndex = $index) {
                   @if (testIndex === 0) {
                     <div class="list-group">
-                      {{ groupIndex === 0 ? "Mandatory" : "Optional" }}
+                      {{ groupIndex === 0 ? 'Mandatory' : 'Optional' }}
                     </div>
                   }
-                  <ng-container
-                    *ngTemplateOutlet="
-                      testTemplate;
-                      context: { $implicit: test }
-                    "
-                  ></ng-container>
+                  <ng-container *ngTemplateOutlet="testTemplate; context: {$implicit: test}"></ng-container>
                 }
               </div>
             }
@@ -45,10 +36,7 @@
               Study & Practice
             </div>
           </div>
-          @for (
-            testGroup of (state$ | async)!.data.practiceTests;
-            track testGroup
-          ) {
+          @for (testGroup of (state$ | async)!.data.practiceTests; track testGroup) {
             @if (testGroup.length > 0) {
               <div class="list">
                 @for (test of testGroup; track test; let testIndex = $index) {
@@ -57,12 +45,7 @@
                       {{ test.category.displayName }}
                     </div>
                   }
-                  <ng-container
-                    *ngTemplateOutlet="
-                      testTemplate;
-                      context: { $implicit: test }
-                    "
-                  ></ng-container>
+                  <ng-container *ngTemplateOutlet="testTemplate; context: {$implicit: test}"></ng-container>
                 }
               </div>
             }
@@ -73,9 +56,7 @@
         <div class="card">
           <div class="list">
             @for (test of (state$ | async)!.data.filteredTests; track test) {
-              <ng-container
-                *ngTemplateOutlet="testTemplate; context: { $implicit: test }"
-              ></ng-container>
+              <ng-container *ngTemplateOutlet="testTemplate; context: {$implicit: test}"></ng-container>
             }
           </div>
         </div>

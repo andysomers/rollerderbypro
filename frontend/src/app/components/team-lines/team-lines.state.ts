@@ -1,9 +1,9 @@
-import {League} from "../../models/league";
-import {Team} from "../../models/team";
-import {TeamLine} from "../../models/team-line";
-import {Action} from "../../models/action";
-import {SearchTools} from "../../tools/search.tools";
-import {Objects} from "../../tools/objects";
+import {League} from '../../models/league';
+import {Team} from '../../models/team';
+import {TeamLine} from '../../models/team-line';
+import {Action} from '../../models/action';
+import {SearchTools} from '../../tools/search.tools';
+import {Objects} from '../../tools/objects';
 
 export interface TeamLinesData {
   leagueId?: number;
@@ -35,7 +35,7 @@ export class TeamLinesState {
       filteredLines: [],
       actions: [],
       showInactiveLines: false,
-      loading: true,
+      loading: true
     });
   }
 
@@ -67,14 +67,14 @@ export class TeamLinesState {
         return a.isActive ? -1 : 1;
       }),
       actions: actions,
-      loading: false,
+      loading: false
     }).filterLines();
   }
 
   public withLoading(loading: boolean): TeamLinesState {
     return new TeamLinesState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
@@ -82,21 +82,21 @@ export class TeamLinesState {
     return new TeamLinesState({
       ...this.data,
       leagueId: leagueId,
-      teamId: teamId,
+      teamId: teamId
     });
   }
 
   public withShowInactiveLines(showInactiveLines: boolean): TeamLinesState {
     return new TeamLinesState({
       ...this.data,
-      showInactiveLines: showInactiveLines,
+      showInactiveLines: showInactiveLines
     });
   }
 
   public withSearch(value: string | undefined): TeamLinesState {
     return new TeamLinesState({
       ...this.data,
-      search: value,
+      search: value
     }).filterLines();
   }
 
@@ -105,7 +105,11 @@ export class TeamLinesState {
     return new TeamLinesState({
       ...this.data,
       showInactiveLines: Objects.isNull(this.data.search) ? this.data.showInactiveLines : true,
-      filteredLines: SearchTools.filter(this.data.lines.filter(s => this.data.showInactiveLines || s.isActive), textF, this.data.search),
+      filteredLines: SearchTools.filter(
+        this.data.lines.filter(s => this.data.showInactiveLines || s.isActive),
+        textF,
+        this.data.search
+      )
     });
   }
 }

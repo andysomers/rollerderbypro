@@ -1,14 +1,8 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  EventEmitter,
-  Input,
-  Output,
-} from '@angular/core';
-import { Color } from '../../models/color';
-import { RendererTools } from '../../tools/renderer.tools';
-import { SelectComponent } from '../select/select.component';
-import { ColorDialogComponent } from '../color-dialog/color-dialog.component';
+import {ChangeDetectionStrategy, Component, EventEmitter, Input, Output} from '@angular/core';
+import {Color} from '../../models/color';
+import {RendererTools} from '../../tools/renderer.tools';
+import {SelectComponent} from '../select/select.component';
+import {ColorDialogComponent} from '../color-dialog/color-dialog.component';
 
 /**
  * A select for team colors, with an option to add a color that is not in the list yet.
@@ -17,7 +11,7 @@ import { ColorDialogComponent } from '../color-dialog/color-dialog.component';
   selector: 'app-color-select',
   templateUrl: './color-select.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [SelectComponent, ColorDialogComponent],
+  imports: [SelectComponent, ColorDialogComponent]
 })
 export class ColorSelectComponent {
   protected readonly renderer = RendererTools.colorRenderer();
@@ -32,9 +26,7 @@ export class ColorSelectComponent {
   public disabled: boolean = false;
 
   @Output()
-  public selectEvent: EventEmitter<Color | undefined> = new EventEmitter<
-    Color | undefined
-  >();
+  public selectEvent: EventEmitter<Color | undefined> = new EventEmitter<Color | undefined>();
 
   public dialogVisible: boolean = false;
 

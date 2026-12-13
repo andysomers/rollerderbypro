@@ -1,62 +1,48 @@
-import {
-  Component,
-  OnInit,
-  ViewChild,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { Router } from '@angular/router';
-import { forkJoin, Observable, of, switchMap } from 'rxjs';
-import { UserSession } from '../../models/user-session';
-import { SessionService } from '../../services/session.service';
-import { Scope } from '../../models/scope';
-import { Message } from '../../models/message';
-import { TestService } from '../../services/test.service';
-import { GameService } from '../../services/game.service';
-import { StateSubject } from '../../tools/state.subject';
-import { CourseInfos, GameInfo, HomeState } from './home.state';
-import { NotificationService } from '../../services/notification.service';
-import { RouterTools } from '../../tools/router.tools';
-import { TeamService } from '../../services/team.service';
-import { PageService } from '../../services/page.service';
-import { AbstractComponent } from '../abstract.component';
-import { CourseService } from '../../services/course.service';
-import { CourseParticipantService } from '../../services/course-participant.service';
-import { Test } from '../../models/learning/domain/test';
-import { Game } from '../../models/game';
-import { Team } from '../../models/team';
-import { Course } from '../../models/courses/domain/course';
-import { CourseParticipant } from '../../models/courses/domain/course-participant';
-import { CourseSkill } from '../../models/courses/domain/course-skill';
-import { CourseSkillUser } from '../../models/courses/domain/course-skill-user';
-import { CourseSkillService } from '../../services/course-skill.service';
-import { CourseSkillUserService } from '../../services/course-skill-user.service';
-import { SessionTools } from '../../tools/session.tools';
-import { TenantService } from '../../services/tenant.service';
-import { ThemeService } from '../../services/theme.service';
-import { Tenant } from '../../models/tenant';
-import { UserService } from '../../services/user.service';
-import { SelectInfo } from '../../models/select-info';
-import { SelectComponent } from '../select/select.component';
-import { LoadingComponent } from '../loading/loading.component';
-import { IconComponent } from '../icon/icon.component';
-import { NgTemplateOutlet, AsyncPipe, DatePipe } from '@angular/common';
-import { CourseProgressComponent } from '../course-progress/course-progress.component';
+import {Component, OnInit, ViewChild, ChangeDetectionStrategy, inject} from '@angular/core';
+import {Router} from '@angular/router';
+import {forkJoin, Observable, of, switchMap} from 'rxjs';
+import {UserSession} from '../../models/user-session';
+import {SessionService} from '../../services/session.service';
+import {Scope} from '../../models/scope';
+import {Message} from '../../models/message';
+import {TestService} from '../../services/test.service';
+import {GameService} from '../../services/game.service';
+import {StateSubject} from '../../tools/state.subject';
+import {CourseInfos, GameInfo, HomeState} from './home.state';
+import {NotificationService} from '../../services/notification.service';
+import {RouterTools} from '../../tools/router.tools';
+import {TeamService} from '../../services/team.service';
+import {PageService} from '../../services/page.service';
+import {AbstractComponent} from '../abstract.component';
+import {CourseService} from '../../services/course.service';
+import {CourseParticipantService} from '../../services/course-participant.service';
+import {Test} from '../../models/learning/domain/test';
+import {Game} from '../../models/game';
+import {Team} from '../../models/team';
+import {Course} from '../../models/courses/domain/course';
+import {CourseParticipant} from '../../models/courses/domain/course-participant';
+import {CourseSkill} from '../../models/courses/domain/course-skill';
+import {CourseSkillUser} from '../../models/courses/domain/course-skill-user';
+import {CourseSkillService} from '../../services/course-skill.service';
+import {CourseSkillUserService} from '../../services/course-skill-user.service';
+import {SessionTools} from '../../tools/session.tools';
+import {TenantService} from '../../services/tenant.service';
+import {ThemeService} from '../../services/theme.service';
+import {Tenant} from '../../models/tenant';
+import {UserService} from '../../services/user.service';
+import {SelectInfo} from '../../models/select-info';
+import {SelectComponent} from '../select/select.component';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {NgTemplateOutlet, AsyncPipe, DatePipe} from '@angular/common';
+import {CourseProgressComponent} from '../course-progress/course-progress.component';
 
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [
-    LoadingComponent,
-    IconComponent,
-    SelectComponent,
-    NgTemplateOutlet,
-    CourseProgressComponent,
-    AsyncPipe,
-    DatePipe,
-  ],
+  imports: [LoadingComponent, IconComponent, SelectComponent, NgTemplateOutlet, CourseProgressComponent, AsyncPipe, DatePipe]
 })
 export class HomeComponent extends AbstractComponent implements OnInit {
   private router = inject(Router);
@@ -76,9 +62,7 @@ export class HomeComponent extends AbstractComponent implements OnInit {
 
   @ViewChild('tenantSelect') tenantSelect?: SelectComponent;
 
-  state$: StateSubject<HomeState> = new StateSubject<HomeState>(
-    HomeState.create(),
-  );
+  state$: StateSubject<HomeState> = new StateSubject<HomeState>(HomeState.create());
 
   session$: Observable<UserSession | undefined>;
   homeRead$: Observable<boolean>;
@@ -93,7 +77,7 @@ export class HomeComponent extends AbstractComponent implements OnInit {
   switchingTenant: boolean = false;
   private loadedTenantId: number | null | undefined = undefined;
   tenantRenderer = (value: unknown) => {
-    const tenant = this.availableTenants.find((item) => item.id === value);
+    const tenant = this.availableTenants.find(item => item.id === value);
     return SelectInfo.of([tenant?.name || 'Unknown']);
   };
 
@@ -110,20 +94,14 @@ export class HomeComponent extends AbstractComponent implements OnInit {
     this.coursesRead$ = sessionService.hasScope(Scope.COURSES_READ);
     this.skillsRead$ = sessionService.hasScope(Scope.SKILLS_READ);
     this.subscriptions.add(
-      this.session$.subscribe((session) => {
-        this.state$.invoke((state) => state.withSession(session));
+      this.session$.subscribe(session => {
+        this.state$.invoke(state => state.withSession(session));
         this.refreshCurrentTenant(session?.currentTenantId ?? null);
-      }),
+      })
     );
-    this.state$.subscribe((state) => {
-      this.pageService.invoke((page) =>
-        page
-          .reset(
-            state.data.session
-              ? 'Hi, ' + state.data.session.displayName + '!'
-              : '',
-          )
-          .withShowMenu(true),
+    this.state$.subscribe(state => {
+      this.pageService.invoke(page =>
+        page.reset(state.data.session ? 'Hi, ' + state.data.session.displayName + '!' : '').withShowMenu(true)
       );
     });
   }
@@ -161,7 +139,7 @@ export class HomeComponent extends AbstractComponent implements OnInit {
     RouterTools.goToCourse(this.router, courseId);
   }
 
-  public trackById(index: number, item: { id: number }): number {
+  public trackById(index: number, item: {id: number}): number {
     return item.id;
   }
 
@@ -203,8 +181,7 @@ export class HomeComponent extends AbstractComponent implements OnInit {
       return;
     }
 
-    const currentTenantId =
-      this.sessionService.session?.currentTenantId ?? null;
+    const currentTenantId = this.sessionService.session?.currentTenantId ?? null;
     if (nextTenantId === currentTenantId) {
       return;
     }
@@ -213,24 +190,22 @@ export class HomeComponent extends AbstractComponent implements OnInit {
     this.userService
       .setCurrentTenant(nextTenantId)
       .pipe(
-        switchMap((user) => {
+        switchMap(user => {
           const persistedTenantId = user.currentTenantId ?? nextTenantId;
-          const tenant = this.availableTenants.find(
-            (item) => item.id === persistedTenantId,
-          );
+          const tenant = this.availableTenants.find(item => item.id === persistedTenantId);
           this.loadedTenantId = persistedTenantId;
           this.sessionService.withCurrentTenant(persistedTenantId);
-          this.state$.invoke((state) => state.withCurrentTenant(tenant));
+          this.state$.invoke(state => state.withCurrentTenant(tenant));
           if (tenant) {
             this.themeService.applyTenant(tenant);
           } else {
             this.themeService.reset();
           }
           return this.sessionService.refreshToken();
-        }),
+        })
       )
       .subscribe({
-        next: (refreshed) => {
+        next: refreshed => {
           if (refreshed) {
             this.refresh();
           }
@@ -238,10 +213,8 @@ export class HomeComponent extends AbstractComponent implements OnInit {
         },
         error: () => {
           this.switchingTenant = false;
-          this.notificationService.show(
-            Message.error('Failed to change current league'),
-          );
-        },
+          this.notificationService.show(Message.error('Failed to change current league'));
+        }
       });
   }
 
@@ -253,14 +226,7 @@ export class HomeComponent extends AbstractComponent implements OnInit {
     const testsRead = SessionTools.hasScope(session, Scope.TESTS_READ);
     const coursesRead = SessionTools.hasScope(session, Scope.COURSES_READ);
     const skillsRead = SessionTools.hasScope(session, Scope.SKILLS_READ);
-    this.doRefresh(
-      homeRead,
-      gamesRead,
-      teamsRead,
-      testsRead,
-      coursesRead,
-      skillsRead,
-    );
+    this.doRefresh(homeRead, gamesRead, teamsRead, testsRead, coursesRead, skillsRead);
   }
 
   private doRefresh(
@@ -269,7 +235,7 @@ export class HomeComponent extends AbstractComponent implements OnInit {
     teamsRead: boolean,
     testsRead: boolean,
     coursesRead: boolean,
-    skillsRead: boolean,
+    skillsRead: boolean
   ): void {
     const userId = this.sessionService.session!.userId;
 
@@ -278,22 +244,12 @@ export class HomeComponent extends AbstractComponent implements OnInit {
       homeRead && gamesRead ? this.gameService.all() : of([]),
       homeRead && teamsRead ? this.teamService.getTeams() : of([]),
       homeRead && coursesRead ? this.courseService.all() : of([]),
-      homeRead && coursesRead
-        ? this.courseParticipantService.allByUserId(userId)
-        : of([]),
+      homeRead && coursesRead ? this.courseParticipantService.allByUserId(userId) : of([]),
       homeRead && coursesRead ? this.courseSkills.all() : of([]),
-      homeRead && skillsRead ? this.skillUsers.allByUserId(userId) : of([]),
+      homeRead && skillsRead ? this.skillUsers.allByUserId(userId) : of([])
     ]).subscribe({
-      next: ([
-        tests,
-        games,
-        teams,
-        courses,
-        courseParticipants,
-        courseSKills,
-        skillUsers,
-      ]) => {
-        this.state$.invoke((state) =>
+      next: ([tests, games, teams, courses, courseParticipants, courseSKills, skillUsers]) => {
+        this.state$.invoke(state =>
           state.refresh(
             tests as Test[],
             games as Game[],
@@ -301,16 +257,14 @@ export class HomeComponent extends AbstractComponent implements OnInit {
             courses as Course[],
             courseParticipants as CourseParticipant[],
             courseSKills as CourseSkill[],
-            skillUsers as CourseSkillUser[],
-          ),
+            skillUsers as CourseSkillUser[]
+          )
         );
       },
       error: () => {
-        this.notificationService.show(
-          Message.error(`Failed to load home page`),
-        );
-        this.state$.invoke((state) => state.withLoading(false));
-      },
+        this.notificationService.show(Message.error(`Failed to load home page`));
+        this.state$.invoke(state => state.withLoading(false));
+      }
     });
   }
 
@@ -319,7 +273,7 @@ export class HomeComponent extends AbstractComponent implements OnInit {
       this.loadedTenantId = null;
       this.availableTenants = [];
       this.tenantIdValues = [];
-      this.state$.invoke((state) => state.withCurrentTenant(undefined));
+      this.state$.invoke(state => state.withCurrentTenant(undefined));
       return;
     }
 
@@ -329,25 +283,22 @@ export class HomeComponent extends AbstractComponent implements OnInit {
     this.loadedTenantId = currentTenantId;
 
     this.tenantService.getTenants().subscribe({
-      next: (tenants) => {
+      next: tenants => {
         if (this.sessionService.session?.currentTenantId !== currentTenantId) {
           return;
         }
         const sessionTenantIds = this.sessionService.session?.tenantIds || [];
-        const userTenants = tenants.filter((item) =>
-          sessionTenantIds.includes(item.id),
-        );
-        const tenant = tenants.find((item) => item.id === currentTenantId);
-        this.availableTenants =
-          userTenants.length > 0 ? userTenants : tenant ? [tenant] : [];
-        this.tenantIdValues = this.availableTenants.map((item) => item.id);
-        this.state$.invoke((state) => state.withCurrentTenant(tenant));
+        const userTenants = tenants.filter(item => sessionTenantIds.includes(item.id));
+        const tenant = tenants.find(item => item.id === currentTenantId);
+        this.availableTenants = userTenants.length > 0 ? userTenants : tenant ? [tenant] : [];
+        this.tenantIdValues = this.availableTenants.map(item => item.id);
+        this.state$.invoke(state => state.withCurrentTenant(tenant));
       },
       error: () => {
         this.availableTenants = [];
         this.tenantIdValues = [];
-        this.state$.invoke((state) => state.withCurrentTenant(undefined));
-      },
+        this.state$.invoke(state => state.withCurrentTenant(undefined));
+      }
     });
   }
 }

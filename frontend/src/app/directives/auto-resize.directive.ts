@@ -1,13 +1,6 @@
-import {
-  AfterViewInit,
-  Directive,
-  DoCheck,
-  ElementRef,
-  HostListener,
-  inject,
-} from '@angular/core';
+import {AfterViewInit, Directive, DoCheck, ElementRef, HostListener, inject} from '@angular/core';
 
-@Directive({ selector: '[appAutoResize]' })
+@Directive({selector: '[appAutoResize]'})
 export class AutoResizeDirective implements AfterViewInit, DoCheck {
   private elementRef = inject<ElementRef<HTMLTextAreaElement>>(ElementRef);
 

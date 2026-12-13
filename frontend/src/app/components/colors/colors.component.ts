@@ -1,32 +1,27 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  OnInit,
-  inject,
-} from '@angular/core';
-import { Router } from '@angular/router';
-import { Color } from '../../models/color';
-import { DialogOptions } from '../../models/dialog-options';
-import { Message } from '../../models/message';
-import { Tab } from '../../models/tab';
-import { Tabs } from '../../models/tabs';
-import { ColorService } from '../../services/color.service';
-import { DialogService } from '../../services/dialog.service';
-import { NotificationService } from '../../services/notification.service';
-import { PageService } from '../../services/page.service';
-import { RouterTools } from '../../tools/router.tools';
-import { StateSubject } from '../../tools/state.subject';
-import { ColorsState } from './colors.state';
-import { LoadingComponent } from '../loading/loading.component';
-import { ColorDialogComponent } from '../color-dialog/color-dialog.component';
-import { AsyncPipe } from '@angular/common';
+import {ChangeDetectionStrategy, Component, OnInit, inject} from '@angular/core';
+import {Router} from '@angular/router';
+import {Color} from '../../models/color';
+import {DialogOptions} from '../../models/dialog-options';
+import {Message} from '../../models/message';
+import {Tab} from '../../models/tab';
+import {Tabs} from '../../models/tabs';
+import {ColorService} from '../../services/color.service';
+import {DialogService} from '../../services/dialog.service';
+import {NotificationService} from '../../services/notification.service';
+import {PageService} from '../../services/page.service';
+import {RouterTools} from '../../tools/router.tools';
+import {StateSubject} from '../../tools/state.subject';
+import {ColorsState} from './colors.state';
+import {LoadingComponent} from '../loading/loading.component';
+import {ColorDialogComponent} from '../color-dialog/color-dialog.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
   selector: 'app-colors',
   templateUrl: './colors.component.html',
   styleUrls: ['./colors.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoadingComponent, ColorDialogComponent, AsyncPipe],
+  imports: [LoadingComponent, ColorDialogComponent, AsyncPipe]
 })
 export class ColorsComponent implements OnInit {
   private colorService = inject(ColorService);
@@ -35,15 +30,13 @@ export class ColorsComponent implements OnInit {
   private pageService = inject(PageService);
   private router = inject(Router);
 
-  state$: StateSubject<ColorsState> = new StateSubject<ColorsState>(
-    ColorsState.create(),
-  );
+  state$: StateSubject<ColorsState> = new StateSubject<ColorsState>(ColorsState.create());
 
   public dialogVisible: boolean = false;
   public editedColor?: Color;
 
   constructor() {
-    this.pageService.invoke((page) =>
+    this.pageService.invoke(page =>
       page
         .reset('Administration')
         .withShowMenu(true)
@@ -52,13 +45,11 @@ export class ColorsComponent implements OnInit {
           Tabs.of(
             [
               Tab.of('Users', true, () => RouterTools.goToUsers(this.router)),
-              Tab.of('Tenants', true, () =>
-                RouterTools.goToTenants(this.router),
-              ),
-              Tab.of('Colors', true),
+              Tab.of('Tenants', true, () => RouterTools.goToTenants(this.router)),
+              Tab.of('Colors', true)
             ],
-            2,
-          ),
+            2
+          )
         )
         .withSearch((query?: string) => this.search(query))
         .withActions([
@@ -69,9 +60,9 @@ export class ColorsComponent implements OnInit {
             enabled: true,
             active: true,
             primary: true,
-            onClick: () => this.showDialog(),
-          },
-        ]),
+            onClick: () => this.showDialog()
+          }
+        ])
     );
   }
 
@@ -81,16 +72,16 @@ export class ColorsComponent implements OnInit {
 
   public refresh(): void {
     this.colorService.getColors().subscribe({
-      next: (colors) => this.state$.invoke((state) => state.refresh(colors)),
+      next: colors => this.state$.invoke(state => state.refresh(colors)),
       error: () => {
         this.notificationService.show(Message.error('Failed to load colors'));
-        this.state$.invoke((state) => state.withLoading(false));
-      },
+        this.state$.invoke(state => state.withLoading(false));
+      }
     });
   }
 
   public search(value: string | undefined): void {
-    this.state$.invoke((state) => state.withSearch(value));
+    this.state$.invoke(state => state.withSearch(value));
   }
 
   public showDialog(color?: Color): void {
@@ -110,10 +101,10 @@ export class ColorsComponent implements OnInit {
   public delete(color: Color): void {
     this.closeDialog();
     this.dialogService.show(
-      DialogOptions.create(
-        'Delete Color',
-        `Delete ${color.name} from the list? Games that use it keep their color.`,
-      ).withConfirm(() => this.doDelete(color), 'Delete'),
+      DialogOptions.create('Delete Color', `Delete ${color.name} from the list? Games that use it keep their color.`).withConfirm(
+        () => this.doDelete(color),
+        'Delete'
+      )
     );
   }
 
@@ -123,8 +114,7 @@ export class ColorsComponent implements OnInit {
         this.notificationService.show(Message.success('Color deleted'));
         this.refresh();
       },
-      error: () =>
-        this.notificationService.show(Message.error('Failed to delete color')),
+      error: () => this.notificationService.show(Message.error('Failed to delete color'))
     });
   }
 }

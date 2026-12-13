@@ -1,23 +1,14 @@
-import {
-  Component,
-  ElementRef,
-  EventEmitter,
-  HostListener,
-  Input,
-  Output,
-  ViewChild,
-  ChangeDetectionStrategy,
-} from '@angular/core';
-import { SelectInfo } from '../../models/select-info';
-import { Objects } from '../../tools/objects';
-import { IconComponent } from '../icon/icon.component';
+import {Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {SelectInfo} from '../../models/select-info';
+import {Objects} from '../../tools/objects';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
   selector: 'app-select',
   templateUrl: './select.component.html',
   styleUrls: ['./select.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IconComponent],
+  imports: [IconComponent]
 })
 export class SelectComponent<T = unknown> {
   @ViewChild('dialog') dialog!: ElementRef;
@@ -40,8 +31,7 @@ export class SelectComponent<T = unknown> {
   public highlights: (T | undefined)[] = [];
 
   @Input()
-  public renderer: (value: T) => SelectInfo = (value) =>
-    SelectInfo.of([value === undefined || value === null ? '' : String(value)]);
+  public renderer: (value: T) => SelectInfo = value => SelectInfo.of([value === undefined || value === null ? '' : String(value)]);
 
   @Input()
   public disabled: boolean = false;
@@ -76,9 +66,7 @@ export class SelectComponent<T = unknown> {
     }
 
     this.dialogVisible = true;
-    this.moreVisible =
-      !Objects.isNull(this.selection) &&
-      !this.isPresentInValues(this.selection);
+    this.moreVisible = !Objects.isNull(this.selection) && !this.isPresentInValues(this.selection);
     setTimeout(() => {
       const index = this.values.indexOf(this.selection);
       this.scroll.nativeElement.scrollTop = index * 42;

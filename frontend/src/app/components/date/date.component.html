@@ -1,12 +1,6 @@
 <div class="date-container">
   <div class="date-fields">
-    <input
-      type="number"
-      class="field-text width-4"
-      [disabled]="disabled$ | async"
-      [value]="yearString"
-      (input)="withYearString($event)"
-    />
+    <input type="number" class="field-text width-4" [disabled]="disabled$ | async" [value]="yearString" (input)="withYearString($event)" />
     <span>-</span>
     <input
       type="number"
@@ -16,21 +10,9 @@
       (input)="withMonthString($event)"
     />
     <span>-</span>
-    <input
-      type="number"
-      class="field-text width-2"
-      [disabled]="disabled$ | async"
-      [value]="dayString"
-      (input)="withDayString($event)"
-    />
+    <input type="number" class="field-text width-2" [disabled]="disabled$ | async" [value]="dayString" (input)="withDayString($event)" />
     <span>&nbsp;</span>
-    <input
-      type="number"
-      class="field-text width-2"
-      [disabled]="disabled$ | async"
-      [value]="hourString"
-      (input)="withHourString($event)"
-    />
+    <input type="number" class="field-text width-2" [disabled]="disabled$ | async" [value]="hourString" (input)="withHourString($event)" />
     <span>:</span>
     <input
       type="number"

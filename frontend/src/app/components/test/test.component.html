@@ -132,20 +132,14 @@
           <div class="list">
             @for (info of (state$ | async)!.data.submissionInfos; track info) {
               <div class="list-item-secondary list-item-disabled">
-                <div
-                  class="list-text-secondary"
-                  (click)="goToSubmission(info.submission.id!)"
-                >
+                <div class="list-text-secondary" (click)="goToSubmission(info.submission.id!)">
                   <div>
                     {{ info.displayName }}
                   </div>
                   <div>{{ info.score }}%</div>
                 </div>
                 <div class="list-actions">
-                  <button
-                    class="list-action-icon"
-                    (click)="deleteSubmission(info.submission.id!)"
-                  >
+                  <button class="list-action-icon" (click)="deleteSubmission(info.submission.id!)">
                     <app-icon name="delete"></app-icon>
                   </button>
                 </div>

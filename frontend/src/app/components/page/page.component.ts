@@ -1,31 +1,26 @@
-import {
-  Component,
-  ViewChild,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { Router } from '@angular/router';
-import { RouterTools } from '../../tools/router.tools';
-import { SessionService } from '../../services/session.service';
-import { PageButton, PageState } from '../../models/page.state';
-import { PageService } from '../../services/page.service';
-import { Scope } from '../../models/scope';
-import { Tab } from '../../models/tab';
-import { ScreenService } from '../../services/screen.service';
-import { SearchComponent } from '../search/search.component';
-import { StateSubject } from '../../tools/state.subject';
-import { TenantService } from '../../services/tenant.service';
-import { Tenant } from '../../models/tenant';
-import { ThemeService } from '../../services/theme.service';
-import { NgTemplateOutlet, AsyncPipe } from '@angular/common';
-import { IconComponent } from '../icon/icon.component';
+import {Component, ViewChild, ChangeDetectionStrategy, inject} from '@angular/core';
+import {Router} from '@angular/router';
+import {RouterTools} from '../../tools/router.tools';
+import {SessionService} from '../../services/session.service';
+import {PageButton, PageState} from '../../models/page.state';
+import {PageService} from '../../services/page.service';
+import {Scope} from '../../models/scope';
+import {Tab} from '../../models/tab';
+import {ScreenService} from '../../services/screen.service';
+import {SearchComponent} from '../search/search.component';
+import {StateSubject} from '../../tools/state.subject';
+import {TenantService} from '../../services/tenant.service';
+import {Tenant} from '../../models/tenant';
+import {ThemeService} from '../../services/theme.service';
+import {NgTemplateOutlet, AsyncPipe} from '@angular/common';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
   selector: 'app-page',
   templateUrl: './page.component.html',
   styleUrls: ['./page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [NgTemplateOutlet, IconComponent, SearchComponent, AsyncPipe],
+  imports: [NgTemplateOutlet, IconComponent, SearchComponent, AsyncPipe]
 })
 export class PageComponent {
   private router = inject(Router);
@@ -49,8 +44,8 @@ export class PageComponent {
     const pageService = this.pageService;
 
     this.page$ = pageService.page$;
-    this.sessionService.session$.subscribe((session) => {
-      this.pageService.invoke((page) => page.withUserSession(session));
+    this.sessionService.session$.subscribe(session => {
+      this.pageService.invoke(page => page.withUserSession(session));
       if (session) {
         this.hasSession = true;
         this.loadTenants(session.currentTenantId);
@@ -63,11 +58,11 @@ export class PageComponent {
         }
       }
     });
-    this.screenService.size$.subscribe((size) => {
-      this.pageService.invoke((page) => page.withScreenSize(size));
+    this.screenService.size$.subscribe(size => {
+      this.pageService.invoke(page => page.withScreenSize(size));
     });
     this.page$
-      .get((page) => page.data.title)
+      .get(page => page.data.title)
       .subscribe(() => {
         this.searchField?.clear();
         this.searchField2?.clear();
@@ -76,7 +71,7 @@ export class PageComponent {
 
   private loadTenants(currentTenantId: number | null): void {
     this.tenantService.getTenants().subscribe({
-      next: (tenants) => {
+      next: tenants => {
         this.tenants = tenants;
         this.resolveTenantName(currentTenantId);
         this.resolveTheme(currentTenantId);
@@ -84,7 +79,7 @@ export class PageComponent {
       error: () => {
         this.tenantName = '';
         this.themeService.reset();
-      },
+      }
     });
   }
 
@@ -93,7 +88,7 @@ export class PageComponent {
       this.tenantName = '';
       return;
     }
-    const tenant = this.tenants.find((t) => t.id === currentTenantId);
+    const tenant = this.tenants.find(t => t.id === currentTenantId);
     this.tenantName = tenant?.name || '';
   }
 
@@ -102,7 +97,7 @@ export class PageComponent {
       this.themeService.reset();
       return;
     }
-    const tenant = this.tenants.find((t) => t.id === currentTenantId);
+    const tenant = this.tenants.find(t => t.id === currentTenantId);
     this.themeService.applyTenant(tenant);
   }
 

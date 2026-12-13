@@ -6,10 +6,7 @@
     <div class="cards">
       <div class="card">
         <div class="list">
-          @for (
-            tenant of (state$ | async)!.data.filteredTenants;
-            track tenant
-          ) {
+          @for (tenant of (state$ | async)!.data.filteredTenants; track tenant) {
             <div class="list-items-tenants" (click)="goToTenant(tenant.id)">
               <div class="list-text-secondary">
                 <div>{{ tenant.name }}</div>

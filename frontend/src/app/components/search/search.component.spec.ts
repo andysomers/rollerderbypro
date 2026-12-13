@@ -1,7 +1,7 @@
-import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { SearchComponent } from './search.component';
+import {TestBed, ComponentFixture} from '@angular/core/testing';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {SearchComponent} from './search.component';
 
 describe('SearchComponent', () => {
   let fixture: ComponentFixture<SearchComponent>;
@@ -20,13 +20,13 @@ describe('SearchComponent', () => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({
       imports: [CommonModule, SearchComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      schemas: [NO_ERRORS_SCHEMA]
     })
       // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
-      .overrideComponent(SearchComponent, { set: { imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA] } });
+      .overrideComponent(SearchComponent, {set: {imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA]}});
     fixture = TestBed.createComponent(SearchComponent);
     emitted = [];
-    fixture.componentInstance.searchEvent.subscribe((v) => emitted.push(v));
+    fixture.componentInstance.searchEvent.subscribe(v => emitted.push(v));
     fixture.detectChanges();
   });
 
@@ -77,7 +77,7 @@ describe('SearchComponent', () => {
     fixture.detectChanges();
     type('abc');
     emitted.length = 0;
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
     fixture.detectChanges();
     expect(emitted).toEqual([undefined]);
     expect(input().value).toBe('');
@@ -85,7 +85,7 @@ describe('SearchComponent', () => {
   });
 
   it('Escape does nothing while the search is collapsed', () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
     expect(emitted).toEqual([]);
   });
 });

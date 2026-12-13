@@ -1,37 +1,29 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  OnInit,
-  ViewChild,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { SkaterState } from './skater.state';
-import { LeagueService } from '../../services/league.service';
-import { TeamService } from '../../services/team.service';
-import { SkaterService } from '../../services/skater.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { NotificationService } from '../../services/notification.service';
-import { RouterTools } from '../../tools/router.tools';
-import { Message } from '../../models/message';
-import { Skater } from '../../models/skater';
-import { StateSubject } from '../../tools/state.subject';
-import { forkJoin, of } from 'rxjs';
-import { DialogOptions } from '../../models/dialog-options';
-import { DialogService } from '../../services/dialog.service';
-import { PageService } from '../../services/page.service';
-import { LoadingComponent } from '../loading/loading.component';
-import { IconComponent } from '../icon/icon.component';
-import { CheckboxComponent } from '../checkbox/checkbox.component';
-import { AsyncPipe } from '@angular/common';
+import {AfterViewInit, Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy, inject} from '@angular/core';
+import {SkaterState} from './skater.state';
+import {LeagueService} from '../../services/league.service';
+import {TeamService} from '../../services/team.service';
+import {SkaterService} from '../../services/skater.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {NotificationService} from '../../services/notification.service';
+import {RouterTools} from '../../tools/router.tools';
+import {Message} from '../../models/message';
+import {Skater} from '../../models/skater';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, of} from 'rxjs';
+import {DialogOptions} from '../../models/dialog-options';
+import {DialogService} from '../../services/dialog.service';
+import {PageService} from '../../services/page.service';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {CheckboxComponent} from '../checkbox/checkbox.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
   selector: 'app-skater',
   templateUrl: './skater.component.html',
   styleUrls: ['./skater.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoadingComponent, IconComponent, CheckboxComponent, AsyncPipe],
+  imports: [LoadingComponent, IconComponent, CheckboxComponent, AsyncPipe]
 })
 export class SkaterComponent implements OnInit, AfterViewInit {
   private leagueService = inject(LeagueService);
@@ -45,22 +37,14 @@ export class SkaterComponent implements OnInit, AfterViewInit {
 
   @ViewChild('primary') primary!: ElementRef;
 
-  state$: StateSubject<SkaterState> = new StateSubject<SkaterState>(
-    SkaterState.create(),
-  );
+  state$: StateSubject<SkaterState> = new StateSubject<SkaterState>(SkaterState.create());
 
   constructor() {
-    this.state$.subscribe((state) => {
-      this.pageService.invoke((page) =>
+    this.state$.subscribe(state => {
+      this.pageService.invoke(page =>
         page
           .reset(state.data.skater?.derbyName || 'New Skater')
-          .withBackButton(() =>
-            RouterTools.goToSkaters(
-              this.router,
-              state.data.leagueId!,
-              state.data.teamId!,
-            ),
-          )
+          .withBackButton(() => RouterTools.goToSkaters(this.router, state.data.leagueId!, state.data.teamId!))
           .withActions([
             {
               text: 'Save',
@@ -69,7 +53,7 @@ export class SkaterComponent implements OnInit, AfterViewInit {
               enabled: state.canSave,
               active: true,
               primary: true,
-              onClick: () => this.save(),
+              onClick: () => this.save()
             },
             {
               text: 'Save & Add Another',
@@ -78,7 +62,7 @@ export class SkaterComponent implements OnInit, AfterViewInit {
               enabled: state.canSave,
               active: false,
               primary: false,
-              onClick: () => this.save(true),
+              onClick: () => this.save(true)
             },
             {
               text: 'Delete',
@@ -87,27 +71,22 @@ export class SkaterComponent implements OnInit, AfterViewInit {
               enabled: !!state.data.skater?.id,
               active: false,
               primary: false,
-              onClick: () => this.delete(),
-            },
-          ]),
+              onClick: () => this.delete()
+            }
+          ])
       );
     });
   }
 
   ngOnInit(): void {
-    RouterTools.observeParamMap(this.route, (params) => {
+    RouterTools.observeParamMap(this.route, params => {
       const leagueId = RouterTools.toNumber(params, 'leagueId');
       const teamId = RouterTools.toNumber(params, 'teamId');
       const skaterId = RouterTools.toNumber(params, 'skaterId');
-      this.state$.invoke((state) =>
-        state.withQueryIds(leagueId, teamId, skaterId),
-      );
+      this.state$.invoke(state => state.withQueryIds(leagueId, teamId, skaterId));
     });
     this.state$
-      .get(
-        (state) =>
-          state.data.leagueId + '' + state.data.teamId + state.data.skaterId,
-      )
+      .get(state => state.data.leagueId + '' + state.data.teamId + state.data.skaterId)
       .subscribe(() => {
         this.refresh();
       });
@@ -124,9 +103,7 @@ export class SkaterComponent implements OnInit, AfterViewInit {
     const skaterId = state.data.skaterId;
 
     if (!leagueId) {
-      this.state$.invoke((state) =>
-        state.refresh(undefined, undefined, undefined, []),
-      );
+      this.state$.invoke(state => state.refresh(undefined, undefined, undefined, []));
       return;
     }
 
@@ -134,16 +111,14 @@ export class SkaterComponent implements OnInit, AfterViewInit {
       this.leagueService.getLeague(leagueId),
       teamId ? this.teamService.getTeam(teamId) : of(undefined),
       skaterId ? this.skaterService.getSkater(skaterId) : of(undefined),
-      this.skaterService.getActions(skaterId),
+      this.skaterService.getActions(skaterId)
     ]).subscribe({
       next: ([league, team, skater, actions]) => {
-        this.state$.invoke((state) =>
-          state.refresh(league, team, skater, actions),
-        );
+        this.state$.invoke(state => state.refresh(league, team, skater, actions));
       },
       error: () => {
         this.notificationService.show(Message.error(`Failed to load skater`));
-      },
+      }
     });
   }
 
@@ -157,29 +132,20 @@ export class SkaterComponent implements OnInit, AfterViewInit {
         isActive: state.data.isActive,
         isJammer: state.data.isJammer,
         isCaptain: state.data.isCaptain,
-        isPivot: state.data.isPivot,
+        isPivot: state.data.isPivot
       };
       this.skaterService.createSkater(newSkater).subscribe({
-        next: (skater) => {
+        next: skater => {
           if (addAnother) {
-            this.notificationService.show(
-              Message.success('Skater added: ' + skater.derbyName),
-            );
+            this.notificationService.show(Message.success('Skater added: ' + skater.derbyName));
             this.refresh();
           } else {
-            RouterTools.goToSkater(
-              this.router,
-              state.data.leagueId!,
-              state.data.teamId!,
-              skater.id,
-            );
+            RouterTools.goToSkater(this.router, state.data.leagueId!, state.data.teamId!, skater.id);
           }
         },
         error: () => {
-          this.notificationService.show(
-            Message.error('Failed to create skater'),
-          );
-        },
+          this.notificationService.show(Message.error('Failed to create skater'));
+        }
       });
       return;
     }
@@ -192,26 +158,19 @@ export class SkaterComponent implements OnInit, AfterViewInit {
       isActive: state.data.isActive,
       isJammer: state.data.isJammer,
       isCaptain: state.data.isCaptain,
-      isPivot: state.data.isPivot,
+      isPivot: state.data.isPivot
     } as Skater;
-    this.skaterService
-      .updateSkater(state.data.skater.id, updatedSkater)
-      .subscribe({
-        next: () => this.refresh(),
-        error: () => {
-          this.notificationService.show(
-            Message.error('Failed to update skater'),
-          );
-        },
-      });
+    this.skaterService.updateSkater(state.data.skater.id, updatedSkater).subscribe({
+      next: () => this.refresh(),
+      error: () => {
+        this.notificationService.show(Message.error('Failed to update skater'));
+      }
+    });
   }
 
   public delete(): void {
     this.dialogService.show(
-      DialogOptions.create(
-        'Delete Skater',
-        'Are you sure you want to delete this skater?',
-      ).withConfirm(() => this.doDelete()),
+      DialogOptions.create('Delete Skater', 'Are you sure you want to delete this skater?').withConfirm(() => this.doDelete())
     );
   }
 
@@ -222,40 +181,36 @@ export class SkaterComponent implements OnInit, AfterViewInit {
     }
     this.skaterService.deleteSkater(state.data.skater.id).subscribe({
       next: () => {
-        RouterTools.goToTeam(
-          this.router,
-          state.data.leagueId!,
-          state.data.teamId!,
-        );
+        RouterTools.goToTeam(this.router, state.data.leagueId!, state.data.teamId!);
         this.notificationService.show(Message.success('Skater deleted'));
       },
       error: () => {
         this.notificationService.show(Message.error('Failed to delete skater'));
-      },
+      }
     });
   }
 
   public withDerbyName(event: Event): void {
-    this.state$.invoke((state) => state.withDerbyName((event.target as HTMLInputElement).value));
+    this.state$.invoke(state => state.withDerbyName((event.target as HTMLInputElement).value));
   }
 
   public withDerbyNumber(event: Event): void {
-    this.state$.invoke((state) => state.withDerbyNumber((event.target as HTMLInputElement).value));
+    this.state$.invoke(state => state.withDerbyNumber((event.target as HTMLInputElement).value));
   }
 
   public withIsActive(checked: boolean): void {
-    this.state$.invoke((state) => state.withIsActive(checked));
+    this.state$.invoke(state => state.withIsActive(checked));
   }
 
   public withIsJammer(checked: boolean): void {
-    this.state$.invoke((state) => state.withIsJammer(checked));
+    this.state$.invoke(state => state.withIsJammer(checked));
   }
 
   public withIsCaptain(checked: boolean): void {
-    this.state$.invoke((state) => state.withIsCaptain(checked));
+    this.state$.invoke(state => state.withIsCaptain(checked));
   }
 
   public withIsPivot(checked: boolean): void {
-    this.state$.invoke((state) => state.withIsPivot(checked));
+    this.state$.invoke(state => state.withIsPivot(checked));
   }
 }

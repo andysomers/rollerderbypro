@@ -1,13 +1,13 @@
-import { Injectable, inject } from '@angular/core';
-import { Observable, tap } from 'rxjs';
-import { User } from '../models/user';
-import { HttpClient } from '@angular/common/http';
-import { environment } from '../../environment';
-import { SessionService } from './session.service';
-import { UserPayload } from '../models/user-payload';
+import {Injectable, inject} from '@angular/core';
+import {Observable, tap} from 'rxjs';
+import {User} from '../models/user';
+import {HttpClient} from '@angular/common/http';
+import {environment} from '../../environment';
+import {SessionService} from './session.service';
+import {UserPayload} from '../models/user-payload';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class UserService {
   private http = inject(HttpClient);
@@ -20,14 +20,12 @@ export class UserService {
   }
 
   public postCurrentUser(user: UserPayload): Observable<User> {
-    return this.http
-      .post<User>(this.userApiUrl + '/current/', user)
-      .pipe(tap(() => this.sessionService.refresh()));
+    return this.http.post<User>(this.userApiUrl + '/current/', user).pipe(tap(() => this.sessionService.refresh()));
   }
 
   public setCurrentTenant(currentTenantId: number | null): Observable<User> {
     return this.http.post<User>(this.userApiUrl + '/current/', {
-      currentTenantId: currentTenantId,
+      currentTenantId: currentTenantId
     });
   }
 
@@ -40,9 +38,7 @@ export class UserService {
   }
 
   public getUserByUsername(username: string): Observable<User> {
-    return this.http.get<User>(
-      this.userApiUrl + '/users/?username=' + username,
-    );
+    return this.http.get<User>(this.userApiUrl + '/users/?username=' + username);
   }
 
   public updateUser(id: number, user: UserPayload): Observable<User> {

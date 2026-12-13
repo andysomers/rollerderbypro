@@ -1,4 +1,4 @@
-import {Injectable} from "@angular/core";
+import {Injectable} from '@angular/core';
 
 /**
  * Synthesises referee-whistle sounds with the Web Audio API (no audio assets).
@@ -10,7 +10,6 @@ import {Injectable} from "@angular/core";
   providedIn: 'root'
 })
 export class SoundService {
-
   private context?: AudioContext;
   private enabled = true;
 
@@ -55,7 +54,7 @@ export class SoundService {
     }
     try {
       if (!this.context) {
-        const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        const Ctor = window.AudioContext || (window as unknown as {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
         if (!Ctor) {
           return undefined;
         }

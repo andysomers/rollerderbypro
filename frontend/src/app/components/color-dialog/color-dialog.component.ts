@@ -9,13 +9,13 @@ import {
   OnInit,
   Output,
   ViewChild,
-  inject,
+  inject
 } from '@angular/core';
-import { Color } from '../../models/color';
-import { Message } from '../../models/message';
-import { ColorService } from '../../services/color.service';
-import { NotificationService } from '../../services/notification.service';
-import { IconComponent } from '../icon/icon.component';
+import {Color} from '../../models/color';
+import {Message} from '../../models/message';
+import {ColorService} from '../../services/color.service';
+import {NotificationService} from '../../services/notification.service';
+import {IconComponent} from '../icon/icon.component';
 
 /**
  * A dialog to add a color, or to edit the given one.
@@ -25,7 +25,7 @@ import { IconComponent } from '../icon/icon.component';
   templateUrl: './color-dialog.component.html',
   styleUrls: ['./color-dialog.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IconComponent],
+  imports: [IconComponent]
 })
 export class ColorDialogComponent implements OnInit, AfterViewInit {
   private colorService = inject(ColorService);
@@ -80,31 +80,23 @@ export class ColorDialogComponent implements OnInit, AfterViewInit {
     if (!name || this.saving) {
       return;
     }
-    if (
-      this.colors.some(
-        (color) =>
-          color.id !== this.color?.id &&
-          color.name.toLowerCase() === name.toLowerCase(),
-      )
-    ) {
+    if (this.colors.some(color => color.id !== this.color?.id && color.name.toLowerCase() === name.toLowerCase())) {
       this.error = 'There is already a color with this name';
       return;
     }
 
     this.saving = true;
-    const payload = { name: name, hex: this.hex };
-    const request = this.color
-      ? this.colorService.update(this.color.id!, payload)
-      : this.colorService.create(payload);
+    const payload = {name: name, hex: this.hex};
+    const request = this.color ? this.colorService.update(this.color.id!, payload) : this.colorService.create(payload);
     request.subscribe({
-      next: (color) => {
+      next: color => {
         this.saving = false;
         this.saveEvent.emit(color);
       },
       error: () => {
         this.saving = false;
         this.notificationService.show(Message.error('Failed to save color'));
-      },
+      }
     });
   }
 

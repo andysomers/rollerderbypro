@@ -23,16 +23,9 @@
             </div>
           }
           @if ((state$ | async)!; as state) {
-            @if (
-              state.inactiveLines.length > 0 && !state.data.showInactiveLines
-            ) {
-              <div
-                class="list-item-secondary"
-                (click)="withShowInactiveLines(true)"
-              >
-                <div class="list-text-more">
-                  Show {{ state.inactiveLines.length }} inactive line(s) ...
-                </div>
+            @if (state.inactiveLines.length > 0 && !state.data.showInactiveLines) {
+              <div class="list-item-secondary" (click)="withShowInactiveLines(true)">
+                <div class="list-text-more">Show {{ state.inactiveLines.length }} inactive line(s) ...</div>
               </div>
             }
           }

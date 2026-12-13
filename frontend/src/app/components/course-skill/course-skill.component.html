@@ -80,23 +80,14 @@
   @if ((state$ | async)!.data.courseParticipantInfos.length > 0) {
     <div class="card">
       <div class="list">
-        @for (
-          info of (state$ | async)!.data.courseParticipantInfos;
-          track info
-        ) {
+        @for (info of (state$ | async)!.data.courseParticipantInfos; track info) {
           <div class="list-item-secondary list-item-disabled">
             <div class="list-text-secondary">
               <div>{{ info.user.displayName }}</div>
             </div>
             <div class="list-actions">
-              <button
-                class="list-action-icon"
-                [class.list-icon-faded]="!info.isPassed"
-                (click)="toggleSkillPassed(info.user.id)"
-              >
-                <app-icon
-                  [name]="info.isPassed ? 'star_full' : 'star'"
-                ></app-icon>
+              <button class="list-action-icon" [class.list-icon-faded]="!info.isPassed" (click)="toggleSkillPassed(info.user.id)">
+                <app-icon [name]="info.isPassed ? 'star_full' : 'star'"></app-icon>
               </button>
             </div>
           </div>

@@ -56,10 +56,7 @@
   }
 
   @if ((state$ | async)!.canEditScore) {
-    @for (
-      sectionInfo of (state$ | async)!.data.courseSkillSectionInfos;
-      track sectionInfo
-    ) {
+    @for (sectionInfo of (state$ | async)!.data.courseSkillSectionInfos; track sectionInfo) {
       <div class="card">
         @if (sectionInfo.category) {
           <div class="card-header">
@@ -81,14 +78,8 @@
                 <div>{{ info.courseSkill.description }}</div>
               </div>
               <div class="list-actions">
-                <button
-                  class="list-action-icon"
-                  [class.list-icon-faded]="!info.isPassed"
-                  (click)="toggleSkillPassed(info.courseSkillId)"
-                >
-                  <app-icon
-                    [name]="info.isPassed ? 'star_full' : 'star'"
-                  ></app-icon>
+                <button class="list-action-icon" [class.list-icon-faded]="!info.isPassed" (click)="toggleSkillPassed(info.courseSkillId)">
+                  <app-icon [name]="info.isPassed ? 'star_full' : 'star'"></app-icon>
                 </button>
               </div>
             </div>

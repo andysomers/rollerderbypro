@@ -1,36 +1,31 @@
-import {
-  Component,
-  OnInit,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { TestService } from '../../services/test.service';
-import { NotificationService } from '../../services/notification.service';
-import { Message } from '../../models/message';
-import { ActivatedRoute, Router } from '@angular/router';
-import { RouterTools } from '../../tools/router.tools';
-import { StateSubject } from '../../tools/state.subject';
-import { forkJoin, Observable, of } from 'rxjs';
-import { TestQuestionService } from '../../services/test-question.service';
-import { SessionService } from '../../services/session.service';
-import { Scope } from '../../models/scope';
-import { Objects } from '../../tools/objects';
-import { Tabs } from '../../models/tabs';
-import { Tab } from '../../models/tab';
-import { PageService } from '../../services/page.service';
-import { PageButton } from '../../models/page.state';
-import { TestQuestionsState } from './test-questions.state';
-import { LoadingComponent } from '../loading/loading.component';
-import { IconComponent } from '../icon/icon.component';
-import { AsyncPipe } from '@angular/common';
-import { MarkdownPipe } from '../../pipes/markdown.pipe';
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {TestService} from '../../services/test.service';
+import {NotificationService} from '../../services/notification.service';
+import {Message} from '../../models/message';
+import {ActivatedRoute, Router} from '@angular/router';
+import {RouterTools} from '../../tools/router.tools';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, Observable, of} from 'rxjs';
+import {TestQuestionService} from '../../services/test-question.service';
+import {SessionService} from '../../services/session.service';
+import {Scope} from '../../models/scope';
+import {Objects} from '../../tools/objects';
+import {Tabs} from '../../models/tabs';
+import {Tab} from '../../models/tab';
+import {PageService} from '../../services/page.service';
+import {PageButton} from '../../models/page.state';
+import {TestQuestionsState} from './test-questions.state';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {AsyncPipe} from '@angular/common';
+import {MarkdownPipe} from '../../pipes/markdown.pipe';
 
 @Component({
   selector: 'app-test-questions',
   templateUrl: './test-questions.component.html',
   styleUrls: ['./test-questions.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoadingComponent, IconComponent, AsyncPipe, MarkdownPipe],
+  imports: [LoadingComponent, IconComponent, AsyncPipe, MarkdownPipe]
 })
 export class TestQuestionsComponent implements OnInit {
   private testService = inject(TestService);
@@ -41,29 +36,19 @@ export class TestQuestionsComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  state$: StateSubject<TestQuestionsState> =
-    new StateSubject<TestQuestionsState>(TestQuestionsState.create());
+  state$: StateSubject<TestQuestionsState> = new StateSubject<TestQuestionsState>(TestQuestionsState.create());
   testsManage$: Observable<boolean>;
 
   constructor() {
-    this.state$.subscribe((state) =>
-      this.pageService.invoke((page) => {
-        const tabs: Tab[] = [
-          Tab.of('Info', true, () =>
-            RouterTools.goToTest(this.router, state.data.testId!),
-          ),
-          Tab.of('Questions', true),
-        ];
+    this.state$.subscribe(state =>
+      this.pageService.invoke(page => {
+        const tabs: Tab[] = [Tab.of('Info', true, () => RouterTools.goToTest(this.router, state.data.testId!)), Tab.of('Questions', true)];
         return page
-          .reset(
-            Objects.isNotNull(state.data.testId)
-              ? state.data.test?.displayName
-              : 'Test',
-          )
+          .reset(Objects.isNotNull(state.data.testId) ? state.data.test?.displayName : 'Test')
           .withBackButton(() => RouterTools.goToTests(this.router))
           .withTabs(Tabs.of(tabs, 1))
           .withActions(this.getButtons(state));
-      }),
+      })
     );
     this.testsManage$ = this.sessionService.hasScope(Scope.TESTS_MANAGE);
   }
@@ -77,7 +62,7 @@ export class TestQuestionsComponent implements OnInit {
         enabled: true,
         active: true,
         primary: true,
-        onClick: () => this.newQuestion(),
+        onClick: () => this.newQuestion()
       },
       {
         text: 'Copy All',
@@ -86,7 +71,7 @@ export class TestQuestionsComponent implements OnInit {
         enabled: true,
         active: false,
         primary: false,
-        onClick: () => this.downloadQuestions(),
+        onClick: () => this.downloadQuestions()
       },
       {
         text: 'Upload Questions',
@@ -95,18 +80,18 @@ export class TestQuestionsComponent implements OnInit {
         enabled: true,
         active: false,
         primary: false,
-        onClick: () => this.uploadQuestions(),
-      },
+        onClick: () => this.uploadQuestions()
+      }
     ];
   }
 
   ngOnInit(): void {
-    RouterTools.observeParamMap(this.route, (params) => {
+    RouterTools.observeParamMap(this.route, params => {
       const testId = RouterTools.toNumber(params, 'testId');
-      this.state$.invoke((state) => state.withQueryId(testId));
+      this.state$.invoke(state => state.withQueryId(testId));
     });
     this.state$
-      .get((state) => '' + state.data.testId)
+      .get(state => '' + state.data.testId)
       .subscribe(() => {
         this.refresh();
       });
@@ -120,27 +105,21 @@ export class TestQuestionsComponent implements OnInit {
     forkJoin([
       testId ? this.testService.oneById(testId) : of(undefined),
       testId ? this.testQuestionService.allByTestId(testId) : of([]),
-      this.testService.getActions(testId),
+      this.testService.getActions(testId)
     ]).subscribe({
       next: ([test, questions, actions]) => {
-        this.state$.invoke((state) =>
-          state.refresh(userId, test, questions, actions),
-        );
+        this.state$.invoke(state => state.refresh(userId, test, questions, actions));
       },
       error: () => {
         this.notificationService.show(Message.error(`Failed to load test`));
-        this.state$.invoke((state) => state.withLoading(false));
-      },
+        this.state$.invoke(state => state.withLoading(false));
+      }
     });
   }
 
   public goToQuestion(testQuestionId: number): void {
     const state = this.state$.getValue();
-    RouterTools.goToTestQuestion(
-      this.router,
-      state.data.testId!,
-      testQuestionId,
-    );
+    RouterTools.goToTestQuestion(this.router, state.data.testId!, testQuestionId);
   }
 
   public newQuestion(): void {
@@ -159,9 +138,7 @@ export class TestQuestionsComponent implements OnInit {
 
     const questionTest = state.toQuestionText();
     navigator.clipboard.writeText(questionTest || '').then(() => {
-      this.notificationService.show(
-        Message.success('Copied questions to clipboard'),
-      );
+      this.notificationService.show(Message.success('Copied questions to clipboard'));
     });
   }
 

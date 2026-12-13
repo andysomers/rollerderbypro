@@ -1,30 +1,30 @@
-import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
-import { GameComponent } from './game.component';
-import { LeagueService } from '../../services/league.service';
-import { TeamService } from '../../services/team.service';
-import { SkaterService } from '../../services/skater.service';
-import { GameService } from '../../services/game.service';
-import { ColorService } from '../../services/color.service';
-import { JamService } from '../../services/jam.service';
-import { TenantService } from '../../services/tenant.service';
-import { SessionService } from '../../services/session.service';
-import { NotificationService } from '../../services/notification.service';
-import { DialogService } from '../../services/dialog.service';
-import { PageService } from '../../services/page.service';
-import { PageState } from '../../models/page.state';
-import { Action } from '../../models/action';
-import { Game } from '../../models/game';
+import {TestBed} from '@angular/core/testing';
+import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
+import {of, throwError} from 'rxjs';
+import {GameComponent} from './game.component';
+import {LeagueService} from '../../services/league.service';
+import {TeamService} from '../../services/team.service';
+import {SkaterService} from '../../services/skater.service';
+import {GameService} from '../../services/game.service';
+import {ColorService} from '../../services/color.service';
+import {JamService} from '../../services/jam.service';
+import {TenantService} from '../../services/tenant.service';
+import {SessionService} from '../../services/session.service';
+import {NotificationService} from '../../services/notification.service';
+import {DialogService} from '../../services/dialog.service';
+import {PageService} from '../../services/page.service';
+import {PageState} from '../../models/page.state';
+import {Action} from '../../models/action';
+import {Game} from '../../models/game';
 
 const colors = [
-  { code: 'bl', name: 'Black', hex: '#000000' },
-  { code: 'pk', name: 'Pink', hex: '#ff00ff' },
+  {code: 'bl', name: 'Black', hex: '#000000'},
+  {code: 'pk', name: 'Pink', hex: '#ff00ff'}
 ];
-const leagues = [{ id: 1, displayName: 'League A' }];
+const leagues = [{id: 1, displayName: 'League A'}];
 const teams = [
-  { id: 1, leagueId: 1, displayName: 'Alpha' },
-  { id: 2, leagueId: 1, displayName: 'Beta' },
+  {id: 1, leagueId: 1, displayName: 'Alpha'},
+  {id: 2, leagueId: 1, displayName: 'Beta'}
 ];
 const start = new Date('2026-03-01T18:00:00Z');
 
@@ -44,7 +44,7 @@ function storedGame(): Game {
     isLive: true,
     isFinished: false,
     liveStreamUrl: 'https://stream.example.com',
-    tenantIds: [3],
+    tenantIds: [3]
   } as unknown as Game;
 }
 
@@ -64,62 +64,62 @@ describe('GameComponent', () => {
   let pageState: PageState;
 
   function configure(gameId?: number, actions: Action[] = [Action.READ, Action.EDIT, Action.DELETE]) {
-    leagueService = { getLeagues: vi.fn().mockReturnValue(of(leagues.map((l) => ({ ...l })))) };
-    teamService = { getTeams: vi.fn().mockReturnValue(of(teams)) };
-    skaterService = { getSkaters: vi.fn().mockReturnValue(of([])) };
+    leagueService = {getLeagues: vi.fn().mockReturnValue(of(leagues.map(l => ({...l}))))};
+    teamService = {getTeams: vi.fn().mockReturnValue(of(teams))};
+    skaterService = {getSkaters: vi.fn().mockReturnValue(of([]))};
     gameService = {
       oneById: vi.fn().mockReturnValue(of(storedGame())),
       getActions: vi.fn().mockReturnValue(of(actions)),
-      create: vi.fn().mockReturnValue(of({ id: 99 })),
+      create: vi.fn().mockReturnValue(of({id: 99})),
       update: vi.fn().mockReturnValue(of(storedGame())),
-      delete: vi.fn().mockReturnValue(of(undefined)),
+      delete: vi.fn().mockReturnValue(of(undefined))
     };
-    colorService = { getColors: vi.fn().mockReturnValue(of(colors)) };
-    jamService = { getJamByGameId: vi.fn().mockReturnValue(of([])) };
+    colorService = {getColors: vi.fn().mockReturnValue(of(colors))};
+    jamService = {getJamByGameId: vi.fn().mockReturnValue(of([]))};
     tenantService = {
       getTenants: vi.fn().mockReturnValue(
         of([
-          { id: 3, name: 'Home', description: 'd' },
-          { id: 4, name: 'Other', description: 'e' },
-        ]),
-      ),
+          {id: 3, name: 'Home', description: 'd'},
+          {id: 4, name: 'Other', description: 'e'}
+        ])
+      )
     };
-    sessionService = { session: { currentTenantId: 3 } };
-    notificationService = { show: vi.fn() };
-    dialogService = { show: vi.fn() };
-    router = { navigate: vi.fn() };
+    sessionService = {session: {currentTenantId: 3}};
+    notificationService = {show: vi.fn()};
+    dialogService = {show: vi.fn()};
+    router = {navigate: vi.fn()};
     pageState = PageState.create({} as Router);
     pageService = {
       invoke: vi.fn().mockImplementation((fn: (p: PageState) => PageState) => {
         pageState = fn(pageState);
-      }),
+      })
     };
-    const params = convertToParamMap(gameId === undefined ? {} : { gameId: String(gameId) });
+    const params = convertToParamMap(gameId === undefined ? {} : {gameId: String(gameId)});
 
     TestBed.configureTestingModule({
       providers: [
         GameComponent,
-        { provide: LeagueService, useValue: leagueService },
-        { provide: TeamService, useValue: teamService },
-        { provide: SkaterService, useValue: skaterService },
-        { provide: GameService, useValue: gameService },
-        { provide: ColorService, useValue: colorService },
-        { provide: JamService, useValue: jamService },
-        { provide: TenantService, useValue: tenantService },
-        { provide: SessionService, useValue: sessionService },
-        { provide: NotificationService, useValue: notificationService },
-        { provide: DialogService, useValue: dialogService },
-        { provide: PageService, useValue: pageService },
-        { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params } } },
-        { provide: Router, useValue: router },
-      ],
+        {provide: LeagueService, useValue: leagueService},
+        {provide: TeamService, useValue: teamService},
+        {provide: SkaterService, useValue: skaterService},
+        {provide: GameService, useValue: gameService},
+        {provide: ColorService, useValue: colorService},
+        {provide: JamService, useValue: jamService},
+        {provide: TenantService, useValue: tenantService},
+        {provide: SessionService, useValue: sessionService},
+        {provide: NotificationService, useValue: notificationService},
+        {provide: DialogService, useValue: dialogService},
+        {provide: PageService, useValue: pageService},
+        {provide: ActivatedRoute, useValue: {paramMap: of(params), snapshot: {paramMap: params}}},
+        {provide: Router, useValue: router}
+      ]
     });
     const comp = TestBed.inject(GameComponent);
     comp.ngOnInit();
     return comp;
   }
 
-  const action = (text: string) => pageState.data.allActions.find((a) => a.text === text)!;
+  const action = (text: string) => pageState.data.allActions.find(a => a.text === text)!;
 
   describe('loading', () => {
     it('an existing game loads the game, its jams and the actions for that id', () => {
@@ -149,11 +149,11 @@ describe('GameComponent', () => {
       configure(7);
       gameService.oneById.mockReturnValue(throwError(() => new Error('x')));
       const comp = TestBed.inject(GameComponent);
-      comp.state$.invoke((s) => s.withLoading(true));
+      comp.state$.invoke(s => s.withLoading(true));
       comp.refresh();
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
-        text: 'Failed to load game',
+        text: 'Failed to load game'
       });
       expect(comp.state$.getValue().data.loading).toBe(false);
     });
@@ -188,16 +188,14 @@ describe('GameComponent', () => {
       const comp = configure(7);
       expect(action('Save').enabled).toBe(false);
 
-      comp.withLocation({ target: { value: 'New rink' } } as unknown as Event);
+      comp.withLocation({target: {value: 'New rink'}} as unknown as Event);
       expect(action('Save').enabled).toBe(true);
 
-      comp.withLiveStreamUrl({ target: { value: 'http://insecure.example.com' } } as unknown as Event);
-      expect(comp.state$.getValue().data.liveStreamUrlError).toBe(
-        'Live Stream URL must start with https://',
-      );
+      comp.withLiveStreamUrl({target: {value: 'http://insecure.example.com'}} as unknown as Event);
+      expect(comp.state$.getValue().data.liveStreamUrlError).toBe('Live Stream URL must start with https://');
       expect(action('Save').enabled).toBe(false);
 
-      comp.withLiveStreamUrl({ target: { value: 'https://ok.example.com' } } as unknown as Event);
+      comp.withLiveStreamUrl({target: {value: 'https://ok.example.com'}} as unknown as Event);
       expect(action('Save').enabled).toBe(true);
     });
 
@@ -219,11 +217,11 @@ describe('GameComponent', () => {
     it('the tabs go to jams, jams 2 and stats of this game (only for a saved game)', () => {
       configure(7);
       const tabs = pageState.data.tabs.tabs;
-      expect(tabs.map((t) => [t.title, t.enabled])).toEqual([
+      expect(tabs.map(t => [t.title, t.enabled])).toEqual([
         ['Info', true],
         ['Jams', true],
         ['Jams 🆕', true],
-        ['Stats', true],
+        ['Stats', true]
       ]);
       tabs[1].onClick!();
       expect(router.navigate).toHaveBeenLastCalledWith(['/games', 7, 'jams']);
@@ -237,14 +235,14 @@ describe('GameComponent', () => {
 
     it('a new game has the jams and stats tabs disabled', () => {
       configure(undefined);
-      expect(pageState.data.tabs.tabs.map((t) => t.enabled)).toEqual([true, false, false, false]);
+      expect(pageState.data.tabs.tabs.map(t => t.enabled)).toEqual([true, false, false, false]);
     });
   });
 
   describe('save', () => {
     it('updating sends the full game with its id, then reloads', () => {
       const comp = configure(7);
-      comp.withLocation({ target: { value: 'Arena' } } as unknown as Event);
+      comp.withLocation({target: {value: 'Arena'}} as unknown as Event);
       gameService.oneById.mockClear();
 
       comp.save();
@@ -265,7 +263,7 @@ describe('GameComponent', () => {
         isLive: true,
         isFinished: false,
         liveStreamUrl: 'https://stream.example.com',
-        tenantIds: [3],
+        tenantIds: [3]
       });
       expect(gameService.create).not.toHaveBeenCalled();
       expect(gameService.oneById).toHaveBeenCalledWith(7);
@@ -274,7 +272,7 @@ describe('GameComponent', () => {
 
     it('a cleared location is sent as undefined, cleared colors as empty strings', () => {
       const comp = configure(7);
-      comp.withLocation({ target: { value: '' } } as unknown as Event);
+      comp.withLocation({target: {value: ''}} as unknown as Event);
       comp.withColor2(undefined);
       comp.save();
       const payload = gameService.update.mock.calls[0][1];
@@ -300,7 +298,7 @@ describe('GameComponent', () => {
         teamColor1: 'bl',
         teamColorName1: 'Black',
         teamColorHex1: '#000000',
-        tenantIds: [3, 4],
+        tenantIds: [3, 4]
       });
     });
 
@@ -310,7 +308,7 @@ describe('GameComponent', () => {
       comp.withTeam1(teams[0] as any);
       comp.withTeam2(teams[1] as any);
       comp.withColor1(colors[1]);
-      comp.withLocation({ target: { value: 'Hall' } } as unknown as Event);
+      comp.withLocation({target: {value: 'Hall'}} as unknown as Event);
       comp.withStartDate(start);
 
       comp.save();
@@ -333,7 +331,7 @@ describe('GameComponent', () => {
         isLive: false,
         isFinished: false,
         liveStreamUrl: '',
-        tenantIds: [3],
+        tenantIds: [3]
       });
       expect(router.navigate).toHaveBeenCalledWith(['/games', 99]);
     });
@@ -344,7 +342,7 @@ describe('GameComponent', () => {
       comp.save();
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
-        text: 'Failed to create game',
+        text: 'Failed to create game'
       });
       expect(router.navigate).not.toHaveBeenCalled();
     });
@@ -356,7 +354,7 @@ describe('GameComponent', () => {
       comp.save();
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
-        text: 'Failed to update game',
+        text: 'Failed to update game'
       });
       expect(gameService.oneById).not.toHaveBeenCalled();
     });
@@ -387,7 +385,7 @@ describe('GameComponent', () => {
       expect(router.navigate).toHaveBeenCalledWith(['/games']);
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'success',
-        text: 'Game deleted',
+        text: 'Game deleted'
       });
     });
 
@@ -398,7 +396,7 @@ describe('GameComponent', () => {
       dialogService.show.mock.calls[0][0].onConfirm();
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
-        text: 'Failed to delete game',
+        text: 'Failed to delete game'
       });
       expect(router.navigate).not.toHaveBeenCalled();
     });
@@ -420,7 +418,7 @@ describe('GameComponent', () => {
         expect(open).toHaveBeenCalledWith('https://stream.example.com', '_blank');
 
         open.mockClear();
-        comp.withLiveStreamUrl({ target: { value: '' } } as unknown as Event);
+        comp.withLiveStreamUrl({target: {value: ''}} as unknown as Event);
         comp.goToLiveStream();
         expect(open).not.toHaveBeenCalled();
       } finally {

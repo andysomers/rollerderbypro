@@ -1,13 +1,13 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { CourseProgress } from '../../models/courses/domain/course-progress';
-import { IconComponent } from '../icon/icon.component';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
+import {CourseProgress} from '../../models/courses/domain/course-progress';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
   selector: 'app-course-progress',
   templateUrl: './course-progress.component.html',
   styleUrls: ['./course-progress.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IconComponent],
+  imports: [IconComponent]
 })
 export class CourseProgressComponent {
   @Input()
@@ -17,6 +17,6 @@ export class CourseProgressComponent {
     isPassed: false,
     canEnroll: false,
     skillsTotal: 0,
-    skillsPassed: 0,
+    skillsPassed: 0
   };
 }

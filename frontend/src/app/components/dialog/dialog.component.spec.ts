@@ -1,9 +1,9 @@
-﻿import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { DialogComponent } from './dialog.component';
-import { DialogService } from '../../services/dialog.service';
-import { DialogOptions } from '../../models/dialog-options';
+﻿import {TestBed, ComponentFixture} from '@angular/core/testing';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {DialogComponent} from './dialog.component';
+import {DialogService} from '../../services/dialog.service';
+import {DialogOptions} from '../../models/dialog-options';
 
 describe('DialogComponent', () => {
   let fixture: ComponentFixture<DialogComponent>;
@@ -11,14 +11,11 @@ describe('DialogComponent', () => {
   let onConfirm: ReturnType<typeof vi.fn<() => void>>;
   let onCancel: ReturnType<typeof vi.fn<() => void>>;
 
-  const el = (selector: string) =>
-    fixture.nativeElement.querySelector(selector) as HTMLElement | null;
+  const el = (selector: string) => fixture.nativeElement.querySelector(selector) as HTMLElement | null;
 
   function show(confirmText = 'Delete', cancelText = 'Keep') {
     service.show(
-      DialogOptions.create('Remove user', 'Really remove?')
-        .withConfirm(onConfirm, confirmText)
-        .withCancel(onCancel, cancelText),
+      DialogOptions.create('Remove user', 'Really remove?').withConfirm(onConfirm, confirmText).withCancel(onCancel, cancelText)
     );
     fixture.detectChanges();
   }
@@ -29,10 +26,10 @@ describe('DialogComponent', () => {
     onCancel = vi.fn();
     TestBed.configureTestingModule({
       imports: [CommonModule, DialogComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      schemas: [NO_ERRORS_SCHEMA]
     })
       // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
-      .overrideComponent(DialogComponent, { set: { imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA] } });
+      .overrideComponent(DialogComponent, {set: {imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA]}});
     service = TestBed.inject(DialogService);
     fixture = TestBed.createComponent(DialogComponent);
     fixture.detectChanges();
@@ -88,31 +85,27 @@ describe('DialogComponent', () => {
 
   it('Escape cancels an open dialog', () => {
     show();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it('Enter confirms an open dialog', () => {
     show();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('clicking the dark area outside the dialog cancels', () => {
     show();
-    el('.dialog-glass-pane')!.dispatchEvent(
-      new MouseEvent('mouseup', { bubbles: true }),
-    );
+    el('.dialog-glass-pane')!.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
   it('clicking inside the dialog does not cancel', () => {
     show();
-    el('.dialog-message')!.dispatchEvent(
-      new MouseEvent('mouseup', { bubbles: true }),
-    );
+    el('.dialog-message')!.dispatchEvent(new MouseEvent('mouseup', {bubbles: true}));
     expect(onCancel).not.toHaveBeenCalled();
     expect(el('.dialog')).not.toBeNull();
   });

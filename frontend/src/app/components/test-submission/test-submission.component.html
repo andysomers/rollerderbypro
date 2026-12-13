@@ -25,10 +25,7 @@
             @if (!(state$ | async)!.showSummary) {
               <div class="field">
                 <label class="field-label">Question</label>
-                <div
-                  class="md-field"
-                  [innerHTML]="(state$ | async)!.currentQuestionText | markdown"
-                ></div>
+                <div class="md-field" [innerHTML]="(state$ | async)!.currentQuestionText | markdown"></div>
                 @if ((state$ | async)!.hasMultipleAnswers) {
                   <div class="field-info">Choose all that apply!</div>
                 }
@@ -36,57 +33,34 @@
               <div class="field">
                 <label class="field-label">
                   Choose the correct
-                  {{
-                    (state$ | async)!.hasMultipleAnswers ? "answers" : "answer"
-                  }}
+                  {{ (state$ | async)!.hasMultipleAnswers ? 'answers' : 'answer' }}
                 </label>
                 <div class="list">
-                  @for (
-                    answer of (state$ | async)!.shuffledAnswers;
-                    track answer
-                  ) {
+                  @for (answer of (state$ | async)!.shuffledAnswers; track answer) {
                     <div
-                      [class.list-item-secondary]="
-                        !(state$ | async)!.isAnswerSelected(answer)
-                      "
-                      [class.list-item-primary]="
-                        (state$ | async)!.isAnswerSelected(answer)
-                      "
-                      [class.list-item-disabled]="
-                        (state$ | async)!.data.finished
-                      "
+                      [class.list-item-secondary]="!(state$ | async)!.isAnswerSelected(answer)"
+                      [class.list-item-primary]="(state$ | async)!.isAnswerSelected(answer)"
+                      [class.list-item-disabled]="(state$ | async)!.data.finished"
                       (click)="withAnswer(answer)"
                     >
                       <div
-                        [class.list-text-secondary]="
-                          !(state$ | async)!.isAnswerSelected(answer)
-                        "
-                        [class.list-text-primary]="
-                          (state$ | async)!.isAnswerSelected(answer)
-                        "
+                        [class.list-text-secondary]="!(state$ | async)!.isAnswerSelected(answer)"
+                        [class.list-text-primary]="(state$ | async)!.isAnswerSelected(answer)"
                         [innerHTML]="answer.text | markdown"
                       ></div>
                       <div class="list-icons">
                         @if ((state$ | async)!.showAsCorrectAnswer(answer)) {
                           <div
-                            [class.list-icon-primary]="
-                              !(state$ | async)!.isAnswerSelected(answer)
-                            "
-                            [class.list-icon-primary-inverted]="
-                              (state$ | async)!.isAnswerSelected(answer)
-                            "
+                            [class.list-icon-primary]="!(state$ | async)!.isAnswerSelected(answer)"
+                            [class.list-icon-primary-inverted]="(state$ | async)!.isAnswerSelected(answer)"
                           >
                             <app-icon name="check_circle"></app-icon>
                           </div>
                         }
                         @if ((state$ | async)!.showAsWrongAnswer(answer)) {
                           <div
-                            [class.list-icon-primary]="
-                              !(state$ | async)!.isAnswerSelected(answer)
-                            "
-                            [class.list-icon-primary-inverted]="
-                              (state$ | async)!.isAnswerSelected(answer)
-                            "
+                            [class.list-icon-primary]="!(state$ | async)!.isAnswerSelected(answer)"
+                            [class.list-icon-primary-inverted]="(state$ | async)!.isAnswerSelected(answer)"
                           >
                             <app-icon name="error"></app-icon>
                           </div>
@@ -99,12 +73,7 @@
               @if ((state$ | async)!.showRationale()) {
                 <div class="field">
                   <label class="field-label">Rationale</label>
-                  <div
-                    class="md-field"
-                    [innerHTML]="
-                      (state$ | async)!.currentRationaleText | markdown
-                    "
-                  ></div>
+                  <div class="md-field" [innerHTML]="(state$ | async)!.currentRationaleText | markdown"></div>
                 </div>
               }
             } @else {
@@ -119,11 +88,7 @@
               </div>
             }
             <div class="field-actions">
-              <button
-                class="field-action-secondary"
-                [disabled]="(state$ | async)!.data.cardIndex <= 0"
-                (click)="goToPrevious()"
-              >
+              <button class="field-action-secondary" [disabled]="(state$ | async)!.data.cardIndex <= 0" (click)="goToPrevious()">
                 <app-icon name="arrow_backward"></app-icon>
               </button>
               <div class="progress">
@@ -135,16 +100,11 @@
                   </div>
                 }
               </div>
-              @if (
-                (state$ | async)!.data.cardIndex >=
-                (state$ | async)!.data.cards.length - 1
-              ) {
+              @if ((state$ | async)!.data.cardIndex >= (state$ | async)!.data.cards.length - 1) {
                 <button
                   class="field-action-secondary"
                   [class.field-action-primary]="(state$ | async)!.hasAnswered"
-                  [class.field-action-secondary]="
-                    !(state$ | async)!.hasAnswered
-                  "
+                  [class.field-action-secondary]="!(state$ | async)!.hasAnswered"
                   [disabled]="(state$ | async)!.showSummary"
                   (click)="finish()"
                 >
@@ -154,9 +114,7 @@
                 <button
                   class="field-action-secondary"
                   [class.field-action-primary]="(state$ | async)!.hasAnswered"
-                  [class.field-action-secondary]="
-                    !(state$ | async)!.hasAnswered
-                  "
+                  [class.field-action-secondary]="!(state$ | async)!.hasAnswered"
                   [disabled]="!(state$ | async)!.canGoNext"
                   (click)="goToNext()"
                 >

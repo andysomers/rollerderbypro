@@ -2,12 +2,7 @@
   <div class="progress-container">
     @if (progress.skillsTotal > 0) {
       <div class="progress-circle">
-        <div
-          class="progress-ring"
-          [style]="
-            '--progress: ' + progress.skillsPassed / progress.skillsTotal
-          "
-        >
+        <div class="progress-ring" [style]="'--progress: ' + progress.skillsPassed / progress.skillsTotal">
           <div class="progress-content">
             <app-icon name="favorite_full" />
           </div>

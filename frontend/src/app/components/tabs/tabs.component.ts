@@ -1,14 +1,14 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
-import { Tabs } from '../../models/tabs';
-import { Tab } from '../../models/tab';
-import { IconComponent } from '../icon/icon.component';
+import {Component, Input, ChangeDetectionStrategy} from '@angular/core';
+import {Tabs} from '../../models/tabs';
+import {Tab} from '../../models/tab';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
   selector: 'app-tabs',
   templateUrl: './tabs.component.html',
   styleUrls: ['./tabs.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IconComponent],
+  imports: [IconComponent]
 })
 export class TabsComponent {
   @Input() tabs: Tabs = Tabs.of([]);

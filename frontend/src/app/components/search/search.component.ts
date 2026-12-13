@@ -1,20 +1,12 @@
-import {
-  Component,
-  ElementRef,
-  EventEmitter,
-  HostListener,
-  Output,
-  ViewChild,
-  ChangeDetectionStrategy,
-} from '@angular/core';
-import { IconComponent } from '../icon/icon.component';
+import {Component, ElementRef, EventEmitter, HostListener, Output, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
   selector: 'app-search',
   templateUrl: './search.component.html',
   styleUrls: ['./search.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [IconComponent],
+  imports: [IconComponent]
 })
 export class SearchComponent {
   @ViewChild('search') searchField!: ElementRef;
@@ -22,9 +14,7 @@ export class SearchComponent {
   visible = false;
 
   @Output()
-  public searchEvent: EventEmitter<string | undefined> = new EventEmitter<
-    string | undefined
-  >();
+  public searchEvent: EventEmitter<string | undefined> = new EventEmitter<string | undefined>();
 
   public toggle(): void {
     this.visible = !this.visible;

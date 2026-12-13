@@ -1,8 +1,5 @@
 <div class="tabs-container">
-  <div
-    class="tabs-center"
-    [class.tabs-center-with-back]="tabs.goBack !== undefined"
-  >
+  <div class="tabs-center" [class.tabs-center-with-back]="tabs.goBack !== undefined">
     @if (tabs.goBack !== undefined) {
       <div class="tab-back" (click)="goBack()">
         <app-icon name="arrow_backward"></app-icon>

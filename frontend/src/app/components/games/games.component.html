@@ -2,10 +2,7 @@
   @if (!(state$ | async)!.data.loading) {
     <div class="card">
       <div class="list">
-        @for (
-          gameInfo of (state$ | async)!.data.filteredGameInfos;
-          track gameInfo
-        ) {
+        @for (gameInfo of (state$ | async)!.data.filteredGameInfos; track gameInfo) {
           @if (!!gameInfo.group) {
             <div class="list-group">
               {{ gameInfo.group }}
@@ -19,7 +16,7 @@
                 {{ gameInfo.team2?.displayName }}
               </div>
               <div>
-                {{ gameInfo.game.startDate | date: "yyyy-MM-dd HH:mm" }} &#64;
+                {{ gameInfo.game.startDate | date: 'yyyy-MM-dd HH:mm' }} &#64;
                 {{ gameInfo.game.location }}
               </div>
             </div>

@@ -1,19 +1,14 @@
-import {
-  Component,
-  OnInit,
-  ChangeDetectionStrategy,
-  inject,
-} from '@angular/core';
-import { Router } from '@angular/router';
-import { SessionService } from '../../services/session.service';
-import { SessionTools } from '../../tools/session.tools';
-import { Scope } from '../../models/scope';
-import { RouterTools } from '../../tools/router.tools';
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {Router} from '@angular/router';
+import {SessionService} from '../../services/session.service';
+import {SessionTools} from '../../tools/session.tools';
+import {Scope} from '../../models/scope';
+import {RouterTools} from '../../tools/router.tools';
 
 @Component({
   selector: 'app-admin-redirect',
   template: '',
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class AdminRedirectComponent implements OnInit {
   private sessionService = inject(SessionService);

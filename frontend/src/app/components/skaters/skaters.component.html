@@ -6,10 +6,7 @@
     <div class="cards">
       <div class="card">
         <div class="list">
-          @for (
-            skater of (state$ | async)!.data.filteredSkaters;
-            track skater
-          ) {
+          @for (skater of (state$ | async)!.data.filteredSkaters; track skater) {
             <div class="list-item-secondary" (click)="goToSkater(skater)">
               <div class="list-text-secondary">
                 <div>{{ skater.derbyNumber }}</div>
@@ -40,17 +37,9 @@
             </div>
           }
           @if ((state$ | async)!; as state) {
-            @if (
-              state.inactiveSkaters.length > 0 &&
-              !state.data.showInactiveSkaters
-            ) {
-              <div
-                class="list-item-secondary"
-                (click)="withShowInactiveSkaters(true)"
-              >
-                <div class="list-text-more">
-                  Show {{ state.inactiveSkaters.length }} inactive skater(s) ...
-                </div>
+            @if (state.inactiveSkaters.length > 0 && !state.data.showInactiveSkaters) {
+              <div class="list-item-secondary" (click)="withShowInactiveSkaters(true)">
+                <div class="list-text-more">Show {{ state.inactiveSkaters.length }} inactive skater(s) ...</div>
               </div>
             }
           }

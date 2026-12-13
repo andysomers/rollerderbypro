@@ -5,10 +5,7 @@
   @if (!(state$ | async)!.data.loading) {
     <div class="card">
       <div class="list">
-        @for (
-          teamInfo of (state$ | async)!.data.filteredTeamInfos;
-          track teamInfo
-        ) {
+        @for (teamInfo of (state$ | async)!.data.filteredTeamInfos; track teamInfo) {
           <div class="list-item-secondary" (click)="goToTeam(teamInfo.team)">
             <div class="list-text-secondary">
               <div>

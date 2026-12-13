@@ -103,11 +103,7 @@
               [value]="(state$ | async)!.data.liveStreamUrl"
               (input)="withLiveStreamUrl($event)"
             />
-            <button
-              class="button-icon-secondary"
-              [disabled]="!(state$ | async)!.data.liveStreamUrl"
-              (click)="goToLiveStream()"
-            >
+            <button class="button-icon-secondary" [disabled]="!(state$ | async)!.data.liveStreamUrl" (click)="goToLiveStream()">
               <app-icon name="open"></app-icon>
             </button>
           </div>

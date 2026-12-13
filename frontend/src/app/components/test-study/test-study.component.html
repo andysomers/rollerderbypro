@@ -33,9 +33,7 @@
             }
             @if ((state$ | async)!.data.questions.length > 0) {
               <div class="list-item-secondary" (click)="goBack()">
-                <div class="list-text-message-clickable">
-                  All done, good job!
-                </div>
+                <div class="list-text-message-clickable">All done, good job!</div>
               </div>
             }
           </div>
@@ -44,10 +42,7 @@
           <div class="form">
             <div class="field">
               <label class="field-label">Question</label>
-              <div
-                class="md-field"
-                [innerHTML]="(state$ | async)!.question | markdown"
-              ></div>
+              <div class="md-field" [innerHTML]="(state$ | async)!.question | markdown"></div>
             </div>
             @if ((state$ | async)!.data.isAnswerVisible) {
               <div class="field">
@@ -55,10 +50,7 @@
                 <div class="list">
                   @for (answer of (state$ | async)!.answers; track answer) {
                     <div class="list-item-secondary list-item-disabled">
-                      <div
-                        class="list-text-secondary"
-                        [innerHTML]="answer | markdown"
-                      ></div>
+                      <div class="list-text-secondary" [innerHTML]="answer | markdown"></div>
                     </div>
                   }
                 </div>
@@ -67,28 +59,17 @@
             @if ((state$ | async)!.data.isRationaleVisible) {
               <div class="field">
                 <label class="field-label">Rationale</label>
-                <div
-                  class="md-field"
-                  [innerHTML]="(state$ | async)!.rationale | markdown"
-                ></div>
+                <div class="md-field" [innerHTML]="(state$ | async)!.rationale | markdown"></div>
               </div>
             }
             <div class="field-actions">
               @if (!(state$ | async)!.data.isAnswerVisible) {
-                <button class="field-action-secondary" (click)="showAnswer()">
-                  Show Answer
-                </button>
+                <button class="field-action-secondary" (click)="showAnswer()">Show Answer</button>
               }
               @if ((state$ | async)!.data.isAnswerVisible) {
-                <button class="field-action-secondary" (click)="onHard()">
-                  Hard
-                </button>
-                <button class="field-action-secondary" (click)="onGood()">
-                  Good
-                </button>
-                <button class="field-action-secondary" (click)="onEasy()">
-                  Easy
-                </button>
+                <button class="field-action-secondary" (click)="onHard()">Hard</button>
+                <button class="field-action-secondary" (click)="onGood()">Good</button>
+                <button class="field-action-secondary" (click)="onEasy()">Easy</button>
               }
             </div>
           </div>

@@ -1,12 +1,6 @@
 <div class="search" [class.search-visible]="visible">
   <div class="search-field-container" [class.search-field-visible]="visible">
-    <input
-      type="text"
-      class="search-field"
-      #search
-      placeholder="Search ..."
-      (input)="onInput($event)"
-    />
+    <input type="text" class="search-field" #search placeholder="Search ..." (input)="onInput($event)" />
   </div>
   @if (!visible) {
     <button class="search-button" (click)="toggle()">

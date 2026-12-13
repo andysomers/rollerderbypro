@@ -1,20 +1,20 @@
-import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
-import { JamsComponent } from './jams.component';
-import { TeamService } from '../../services/team.service';
-import { SkaterService } from '../../services/skater.service';
-import { GameService } from '../../services/game.service';
-import { JamService } from '../../services/jam.service';
-import { TeamLineService } from '../../services/team-line.service';
-import { NotificationService } from '../../services/notification.service';
-import { DialogService } from '../../services/dialog.service';
-import { PageService } from '../../services/page.service';
-import { ActivatedRoute, Router } from '@angular/router';
-import { Game } from '../../models/game';
-import { Jam } from '../../models/jam';
-import { Skater } from '../../models/skater';
-import { Action } from '../../models/action';
-import { DialogOptions } from '../../models/dialog-options';
+import {TestBed} from '@angular/core/testing';
+import {of, throwError} from 'rxjs';
+import {JamsComponent} from './jams.component';
+import {TeamService} from '../../services/team.service';
+import {SkaterService} from '../../services/skater.service';
+import {GameService} from '../../services/game.service';
+import {JamService} from '../../services/jam.service';
+import {TeamLineService} from '../../services/team-line.service';
+import {NotificationService} from '../../services/notification.service';
+import {DialogService} from '../../services/dialog.service';
+import {PageService} from '../../services/page.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {Game} from '../../models/game';
+import {Jam} from '../../models/jam';
+import {Skater} from '../../models/skater';
+import {Action} from '../../models/action';
+import {DialogOptions} from '../../models/dialog-options';
 
 function makeGame(isLive = true): Game {
   return {
@@ -27,7 +27,7 @@ function makeGame(isLive = true): Game {
     isLive,
     isFinished: false,
     liveStreamUrl: '',
-    tenantIds: [],
+    tenantIds: []
   } as Game;
 }
 
@@ -40,22 +40,22 @@ function makeSkater(id: number, teamId: number, isJammer = true): Skater {
     isActive: true,
     isJammer,
     isCaptain: false,
-    isPivot: false,
+    isPivot: false
   };
 }
 
 function makeJam(period: number, jamNumber: number, extra: Partial<Jam> = {}): Jam {
-  return { id: period * 100 + jamNumber, gameId: 71, period, jamNumber, ...extra };
+  return {id: period * 100 + jamNumber, gameId: 71, period, jamNumber, ...extra};
 }
 
 describe('JamsComponent editing', () => {
   let jamService: any, gameService: any, notificationService: any, dialogService: any;
   let comp: JamsComponent;
 
-  const team = (id: number) => ({ id, leagueId: 1, displayName: 'T' + id }) as any;
+  const team = (id: number) => ({id, leagueId: 1, displayName: 'T' + id}) as any;
 
-  function seed(jams: Jam[], opts: { actions?: Action[]; game?: Game } = {}) {
-    comp.state$.invoke((s) =>
+  function seed(jams: Jam[], opts: {actions?: Action[]; game?: Game} = {}) {
+    comp.state$.invoke(s =>
       s
         .withQueryId(71)
         .refresh(
@@ -67,8 +67,8 @@ describe('JamsComponent editing', () => {
           [],
           opts.game ?? makeGame(),
           jams,
-          opts.actions ?? [Action.EDIT],
-        ),
+          opts.actions ?? [Action.EDIT]
+        )
     );
   }
 
@@ -78,9 +78,7 @@ describe('JamsComponent editing', () => {
   }
 
   function stateJam(period: number, jamNumber: number): Jam | undefined {
-    return comp.state$
-      .getValue()
-      .data.jams.find((j) => j.period === period && j.jamNumber === jamNumber);
+    return comp.state$.getValue().data.jams.find(j => j.period === period && j.jamNumber === jamNumber);
   }
 
   beforeEach(() => {
@@ -88,62 +86,58 @@ describe('JamsComponent editing', () => {
       // The server echoes the posted fields merged into the stored jam.
       createOrUpdateJam: vi.fn().mockImplementation((payload: Partial<Jam>) =>
         of({
-          ...(comp.state$
-            .getValue()
-            .data.jams.find(
-              (j) => j.period === payload.period && j.jamNumber === payload.jamNumber,
-            ) ?? {}),
-          ...payload,
-        } as Jam),
+          ...(comp.state$.getValue().data.jams.find(j => j.period === payload.period && j.jamNumber === payload.jamNumber) ?? {}),
+          ...payload
+        } as Jam)
       ),
-      deleteJam: vi.fn().mockReturnValue(of(undefined)),
+      deleteJam: vi.fn().mockReturnValue(of(undefined))
     };
-    gameService = { update: vi.fn() };
-    notificationService = { show: vi.fn() };
-    dialogService = { show: vi.fn() };
+    gameService = {update: vi.fn()};
+    notificationService = {show: vi.fn()};
+    dialogService = {show: vi.fn()};
 
     TestBed.configureTestingModule({
       providers: [
         JamsComponent,
-        { provide: TeamService, useValue: {} },
-        { provide: SkaterService, useValue: {} },
-        { provide: TeamLineService, useValue: {} },
-        { provide: GameService, useValue: gameService },
-        { provide: JamService, useValue: jamService },
-        { provide: NotificationService, useValue: notificationService },
-        { provide: DialogService, useValue: dialogService },
-        { provide: PageService, useValue: { invoke: vi.fn() } },
-        { provide: ActivatedRoute, useValue: {} },
-        { provide: Router, useValue: {} },
-      ],
+        {provide: TeamService, useValue: {}},
+        {provide: SkaterService, useValue: {}},
+        {provide: TeamLineService, useValue: {}},
+        {provide: GameService, useValue: gameService},
+        {provide: JamService, useValue: jamService},
+        {provide: NotificationService, useValue: notificationService},
+        {provide: DialogService, useValue: dialogService},
+        {provide: PageService, useValue: {invoke: vi.fn()}},
+        {provide: ActivatedRoute, useValue: {}},
+        {provide: Router, useValue: {}}
+      ]
     });
     comp = TestBed.inject(JamsComponent);
   });
 
   describe('scores', () => {
-    beforeEach(() => seed([makeJam(1, 1, { team1Score: 3, team2Score: 0 }), makeJam(1, 2)]));
+    beforeEach(() => seed([makeJam(1, 1, {team1Score: 3, team2Score: 0}), makeJam(1, 2)]));
 
     it('typed score is sent as a number for the right jam and team', () => {
-      comp.withTeam1Score(0, 1, { target: { value: '7' } } as unknown as Event);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 2, team1Score: 7 });
+      comp.withTeam1Score(0, 1, {target: {value: '7'}} as unknown as Event);
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 2, team1Score: 7});
 
-      comp.withTeam2Score(0, 0, { target: { value: '12' } } as unknown as Event);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team2Score: 12 });
+      comp.withTeam2Score(0, 0, {target: {value: '12'}} as unknown as Event);
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team2Score: 12});
     });
 
     it('typing 0 is allowed, a negative score is never sent', () => {
-      comp.withTeam1Score(0, 0, { target: { value: '0' } } as unknown as Event);
+      comp.withTeam1Score(0, 0, {target: {value: '0'}} as unknown as Event);
       expect(lastPayload().team1Score).toBe(0);
       expect(jamService.createOrUpdateJam).toHaveBeenCalledTimes(1);
 
-      comp.withTeam1Score(0, 0, { target: { value: '-1' } } as unknown as Event);
-      comp.withTeam2Score(0, 0, { target: { value: '-5' } } as unknown as Event);
+      comp.withTeam1Score(0, 0, {target: {value: '-1'}} as unknown as Event);
+      comp.withTeam2Score(0, 0, {target: {value: '-5'}} as unknown as Event);
       expect(jamService.createOrUpdateJam).toHaveBeenCalledTimes(1);
     });
 
     it('decrease subtracts one from the current score', () => {
       comp.decreaseTeam1Score(0, 0);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team1Score: 2 });
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team1Score: 2});
     });
 
     it('decrease at 0 sends nothing (score never goes below 0)', () => {
@@ -153,10 +147,10 @@ describe('JamsComponent editing', () => {
     });
 
     it('decrease works down to exactly 0', () => {
-      comp.withTeam2Score(0, 0, { target: { value: '1' } } as unknown as Event);
+      comp.withTeam2Score(0, 0, {target: {value: '1'}} as unknown as Event);
       jamService.createOrUpdateJam.mockClear();
       comp.decreaseTeam2Score(0, 0);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team2Score: 0 });
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team2Score: 0});
     });
 
     it('increase adds one by default and the given amount otherwise', () => {
@@ -166,7 +160,7 @@ describe('JamsComponent editing', () => {
       comp.increaseTeam1Score(0, 0, 4);
       expect(lastPayload().team1Score).toBe(8);
       comp.increaseTeam2Score(0, 1);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 2, team2Score: 1 });
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 2, team2Score: 1});
       comp.increaseTeam2Score(0, 1, 4);
       expect(lastPayload().team2Score).toBe(5);
     });
@@ -182,7 +176,7 @@ describe('JamsComponent editing', () => {
       expect(notificationService.show).toHaveBeenCalledTimes(1);
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
-        text: 'Failed to save jam',
+        text: 'Failed to save jam'
       });
       expect(stateJam(1, 1)!.team1Score).toBe(3);
     });
@@ -193,7 +187,7 @@ describe('JamsComponent editing', () => {
 
     it('lead: sends the chosen value, -1 when cleared', () => {
       comp.withLead(1, 0, 2);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 2, jamNumber: 1, lead: 2 });
+      expect(lastPayload()).toEqual({gameId: 71, period: 2, jamNumber: 1, lead: 2});
       comp.withLead(0, 0, undefined as any);
       expect(lastPayload().lead).toBe(-1);
       comp.withLead(0, 0, 0);
@@ -202,9 +196,9 @@ describe('JamsComponent editing', () => {
 
     it('jammers: send the skater id per team, -1 when cleared', () => {
       comp.withTeam1Jammer(0, 0, makeSkater(10, 1));
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team1JammerId: 10 });
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team1JammerId: 10});
       comp.withTeam2Jammer(0, 0, makeSkater(21, 2));
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team2JammerId: 21 });
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team2JammerId: 21});
       comp.withTeam1Jammer(0, 0, undefined);
       expect(lastPayload().team1JammerId).toBe(-1);
       comp.withTeam2Jammer(0, 0, undefined);
@@ -213,23 +207,23 @@ describe('JamsComponent editing', () => {
 
     it('blockers: slot 0 is the pivot, 1-3 the blockers, per team', () => {
       const s = makeSkater(11, 1);
-      const expected: { team: string; field: string }[] = [
-        { team: '0-0', field: 'team1PivotId' },
-        { team: '0-1', field: 'team1Blocker1Id' },
-        { team: '0-2', field: 'team1Blocker2Id' },
-        { team: '0-3', field: 'team1Blocker3Id' },
-        { team: '1-0', field: 'team2PivotId' },
-        { team: '1-1', field: 'team2Blocker1Id' },
-        { team: '1-2', field: 'team2Blocker2Id' },
-        { team: '1-3', field: 'team2Blocker3Id' },
+      const expected: {team: string; field: string}[] = [
+        {team: '0-0', field: 'team1PivotId'},
+        {team: '0-1', field: 'team1Blocker1Id'},
+        {team: '0-2', field: 'team1Blocker2Id'},
+        {team: '0-3', field: 'team1Blocker3Id'},
+        {team: '1-0', field: 'team2PivotId'},
+        {team: '1-1', field: 'team2Blocker1Id'},
+        {team: '1-2', field: 'team2Blocker2Id'},
+        {team: '1-3', field: 'team2Blocker3Id'}
       ];
       for (const e of expected) {
         const [team, slot] = e.team.split('-').map(Number);
         comp.withBlocker(0, 0, team, slot, s);
-        expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, [e.field]: 11 });
+        expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, [e.field]: 11});
       }
       comp.withBlocker(0, 0, 1, 2, undefined);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team2Blocker2Id: -1 });
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team2Blocker2Id: -1});
     });
 
     it('blockers: unknown slot or team sends nothing', () => {
@@ -240,10 +234,10 @@ describe('JamsComponent editing', () => {
     });
 
     it('lines: send the line id per team, -1 when cleared', () => {
-      comp.withTeam1Line(0, 0, { id: 5, teamId: 1, displayName: 'A', isActive: true });
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team1LineId: 5 });
-      comp.withTeam2Line(0, 0, { id: 6, teamId: 2, displayName: 'B', isActive: true });
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team2LineId: 6 });
+      comp.withTeam1Line(0, 0, {id: 5, teamId: 1, displayName: 'A', isActive: true});
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team1LineId: 5});
+      comp.withTeam2Line(0, 0, {id: 6, teamId: 2, displayName: 'B', isActive: true});
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team2LineId: 6});
       comp.withTeam1Line(0, 0, undefined);
       expect(lastPayload().team1LineId).toBe(-1);
       comp.withTeam2Line(0, 0, undefined);
@@ -252,9 +246,9 @@ describe('JamsComponent editing', () => {
 
     it('star pass: sends the checkbox value, including false', () => {
       comp.withTeam1StarPass(0, 0, true);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team1StarPass: true });
+      expect(lastPayload()).toEqual({gameId: 71, period: 1, jamNumber: 1, team1StarPass: true});
       comp.withTeam2StarPass(1, 0, true);
-      expect(lastPayload()).toEqual({ gameId: 71, period: 2, jamNumber: 1, team2StarPass: true });
+      expect(lastPayload()).toEqual({gameId: 71, period: 2, jamNumber: 1, team2StarPass: true});
       comp.withTeam1StarPass(0, 0, false);
       expect(lastPayload().team1StarPass).toBe(false);
       comp.withTeam2StarPass(0, 0, false);
@@ -264,58 +258,54 @@ describe('JamsComponent editing', () => {
 
   describe('penalties', () => {
     const penalties = [
-      { skaterId: 10, code: 'X' },
-      { skaterId: 11, code: 'Y' },
-      { skaterId: 10, code: 'Z' },
+      {skaterId: 10, code: 'X'},
+      {skaterId: 11, code: 'Y'},
+      {skaterId: 10, code: 'Z'}
     ];
-    const laps = [{ skaterId: 10, segment: 1, lane: 1 }];
+    const laps = [{skaterId: 10, segment: 1, lane: 1}];
 
     beforeEach(() =>
       seed([
         makeJam(1, 1, {
           team1JammerId: 10,
           team2JammerId: 20,
-          extraData: JSON.stringify({ penalties, laps }),
+          extraData: JSON.stringify({penalties, laps})
         }),
-        makeJam(1, 2), // no jammer
-      ]),
+        makeJam(1, 2) // no jammer
+      ])
     );
 
     it('fewer penalties drops the surplus ones of that jammer only', () => {
       comp.withJammerPenaltyCount(0, 0, 0, 1);
       const p = lastPayload();
-      expect(p).toMatchObject({ gameId: 71, period: 1, jamNumber: 1 });
+      expect(p).toMatchObject({gameId: 71, period: 1, jamNumber: 1});
       expect(JSON.parse(p.extraData)).toEqual({
         penalties: [
-          { skaterId: 11, code: 'Y' },
-          { skaterId: 10, code: 'X' },
+          {skaterId: 11, code: 'Y'},
+          {skaterId: 10, code: 'X'}
         ],
-        laps,
+        laps
       });
     });
 
     it('count 0 removes all penalties of the jammer', () => {
       comp.withJammerPenaltyCount(0, 0, 0, 0);
-      expect(JSON.parse(lastPayload().extraData).penalties).toEqual([{ skaterId: 11, code: 'Y' }]);
+      expect(JSON.parse(lastPayload().extraData).penalties).toEqual([{skaterId: 11, code: 'Y'}]);
     });
 
     it('more penalties adds placeholder "?" penalties after the existing ones', () => {
       comp.withJammerPenaltyCount(0, 0, 0, 3);
       expect(JSON.parse(lastPayload().extraData).penalties).toEqual([
-        { skaterId: 11, code: 'Y' },
-        { skaterId: 10, code: 'X' },
-        { skaterId: 10, code: 'Z' },
-        { skaterId: 10, code: '?' },
+        {skaterId: 11, code: 'Y'},
+        {skaterId: 10, code: 'X'},
+        {skaterId: 10, code: 'Z'},
+        {skaterId: 10, code: '?'}
       ]);
     });
 
     it('uses the jammer of the requested team', () => {
       comp.withJammerPenaltyCount(0, 0, 1, 2);
-      expect(JSON.parse(lastPayload().extraData).penalties).toEqual([
-        ...penalties,
-        { skaterId: 20, code: '?' },
-        { skaterId: 20, code: '?' },
-      ]);
+      expect(JSON.parse(lastPayload().extraData).penalties).toEqual([...penalties, {skaterId: 20, code: '?'}, {skaterId: 20, code: '?'}]);
     });
 
     it('a negative count sends nothing', () => {
@@ -330,7 +320,7 @@ describe('JamsComponent editing', () => {
     });
 
     it('sends nothing when the user may not edit', () => {
-      seed([makeJam(1, 1, { team1JammerId: 10 })], { actions: [Action.READ] });
+      seed([makeJam(1, 1, {team1JammerId: 10})], {actions: [Action.READ]});
       comp.withJammerPenaltyCount(0, 0, 0, 1);
       expect(jamService.createOrUpdateJam).not.toHaveBeenCalled();
     });
@@ -338,9 +328,9 @@ describe('JamsComponent editing', () => {
 
   describe('laps', () => {
     const laps = [
-      { skaterId: 10, segment: 1, lane: 1 },
-      { skaterId: 11, segment: 2, lane: 2 },
-      { skaterId: 10, segment: 3, lane: 3 },
+      {skaterId: 10, segment: 1, lane: 1},
+      {skaterId: 11, segment: 2, lane: 2},
+      {skaterId: 10, segment: 3, lane: 3}
     ];
 
     beforeEach(() =>
@@ -348,30 +338,30 @@ describe('JamsComponent editing', () => {
         makeJam(1, 1, {
           team1JammerId: 10,
           team2JammerId: 20,
-          extraData: JSON.stringify({ penalties: [], laps }),
+          extraData: JSON.stringify({penalties: [], laps})
         }),
-        makeJam(1, 2),
-      ]),
+        makeJam(1, 2)
+      ])
     );
 
     it('withLap appends a lap for the jammer of the team', () => {
-      comp.withLap(0, 0, 0, { segment: 4, lane: 2 });
+      comp.withLap(0, 0, 0, {segment: 4, lane: 2});
       const p = lastPayload();
-      expect(p).toMatchObject({ gameId: 71, period: 1, jamNumber: 1 });
-      expect(JSON.parse(p.extraData).laps).toEqual([...laps, { skaterId: 10, segment: 4, lane: 2 }]);
+      expect(p).toMatchObject({gameId: 71, period: 1, jamNumber: 1});
+      expect(JSON.parse(p.extraData).laps).toEqual([...laps, {skaterId: 10, segment: 4, lane: 2}]);
 
       // the first lap is stored now; team 2's jammer gets the next one
-      comp.withLap(0, 0, 1, { segment: 0, lane: 1 });
+      comp.withLap(0, 0, 1, {segment: 0, lane: 1});
       expect(JSON.parse(lastPayload().extraData).laps).toEqual([
         ...laps,
-        { skaterId: 10, segment: 4, lane: 2 },
-        { skaterId: 20, segment: 0, lane: 1 },
+        {skaterId: 10, segment: 4, lane: 2},
+        {skaterId: 20, segment: 0, lane: 1}
       ]);
     });
 
     it('withLap sends nothing without a jam or a jammer', () => {
-      comp.withLap(1, 0, 0, { segment: 1, lane: 1 });
-      comp.withLap(0, 1, 0, { segment: 1, lane: 1 });
+      comp.withLap(1, 0, 0, {segment: 1, lane: 1});
+      comp.withLap(0, 1, 0, {segment: 1, lane: 1});
       expect(jamService.createOrUpdateJam).not.toHaveBeenCalled();
     });
 
@@ -414,11 +404,9 @@ describe('JamsComponent editing', () => {
       comp.deleteLastJam(0);
       dialogService.show.mock.calls[0][0].onConfirm();
       expect(jamService.deleteJam).toHaveBeenCalledWith(71, 1, 2);
-      expect(
-        comp.state$.getValue().data.jams.map((j) => [j.period, j.jamNumber]),
-      ).toEqual([
+      expect(comp.state$.getValue().data.jams.map(j => [j.period, j.jamNumber])).toEqual([
         [1, 1],
-        [2, 1],
+        [2, 1]
       ]);
     });
 
@@ -441,7 +429,7 @@ describe('JamsComponent editing', () => {
       dialogService.show.mock.calls[0][0].onConfirm();
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
-        text: 'Failed to delete jam',
+        text: 'Failed to delete jam'
       });
       expect(comp.state$.getValue().data.jams.length).toBe(3);
     });
@@ -449,17 +437,17 @@ describe('JamsComponent editing', () => {
 
   describe('live and finished toggles', () => {
     it('going live needs no confirmation and sends isLive true', () => {
-      seed([], { game: makeGame(false) });
-      gameService.update.mockReturnValue(of({ ...makeGame(false), isLive: true }));
+      seed([], {game: makeGame(false)});
+      gameService.update.mockReturnValue(of({...makeGame(false), isLive: true}));
       comp.toggleLiveStatistics();
       expect(dialogService.show).not.toHaveBeenCalled();
-      expect(gameService.update).toHaveBeenCalledWith(71, { isLive: true });
+      expect(gameService.update).toHaveBeenCalledWith(71, {isLive: true});
       expect(comp.state$.getValue().data.game!.isLive).toBe(true);
     });
 
     it('ending live statistics asks first and only updates once confirmed', () => {
-      seed([], { game: makeGame(true) });
-      gameService.update.mockReturnValue(of({ ...makeGame(true), isLive: false }));
+      seed([], {game: makeGame(true)});
+      gameService.update.mockReturnValue(of({...makeGame(true), isLive: false}));
       comp.toggleLiveStatistics();
 
       expect(dialogService.show).toHaveBeenCalledTimes(1);
@@ -467,12 +455,12 @@ describe('JamsComponent editing', () => {
       expect(gameService.update).not.toHaveBeenCalled();
 
       dialogService.show.mock.calls[0][0].onConfirm();
-      expect(gameService.update).toHaveBeenCalledWith(71, { isLive: false });
+      expect(gameService.update).toHaveBeenCalledWith(71, {isLive: false});
       expect(comp.state$.getValue().data.game!.isLive).toBe(false);
     });
 
     it('cancelling the live dialog changes nothing', () => {
-      seed([], { game: makeGame(true) });
+      seed([], {game: makeGame(true)});
       comp.toggleLiveStatistics();
       dialogService.show.mock.calls[0][0].onCancel();
       expect(gameService.update).not.toHaveBeenCalled();
@@ -486,20 +474,20 @@ describe('JamsComponent editing', () => {
     });
 
     it('a failed live update shows an error', () => {
-      seed([], { game: makeGame(false) });
+      seed([], {game: makeGame(false)});
       gameService.update.mockReturnValue(throwError(() => new Error('x')));
       comp.toggleLiveStatistics();
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
-        text: 'Failed to toggle live statistics',
+        text: 'Failed to toggle live statistics'
       });
     });
 
     it('toggleGameFinished flips isFinished without asking', () => {
       seed([]);
-      gameService.update.mockReturnValue(of({ ...makeGame(), isFinished: true }));
+      gameService.update.mockReturnValue(of({...makeGame(), isFinished: true}));
       comp.toggleGameFinished();
-      expect(gameService.update).toHaveBeenCalledWith(71, { isFinished: true });
+      expect(gameService.update).toHaveBeenCalledWith(71, {isFinished: true});
       expect(comp.state$.getValue().data.game!.isFinished).toBe(true);
     });
   });
@@ -518,10 +506,10 @@ describe('JamsComponent editing', () => {
         period: 1,
         jamNumber: 3,
         team1Score: 0,
-        team2Score: 0,
+        team2Score: 0
       });
       comp.newJam(1);
-      expect(lastPayload()).toMatchObject({ period: 2, jamNumber: 2 });
+      expect(lastPayload()).toMatchObject({period: 2, jamNumber: 2});
     });
 
     it('starts a period at jam 1', () => {
@@ -532,17 +520,17 @@ describe('JamsComponent editing', () => {
         period: 2,
         jamNumber: 1,
         team1Score: 0,
-        team2Score: 0,
+        team2Score: 0
       });
     });
 
     it('with auto complete it pre-fills the jammers that rotate', () => {
       // Each team alternates two jammers: the next jam repeats the older one.
       seed([
-        makeJam(1, 1, { team1JammerId: 10, team2JammerId: 20 }),
-        makeJam(1, 2, { team1JammerId: 11, team2JammerId: 21 }),
-        makeJam(1, 3, { team1JammerId: 10, team2JammerId: 20 }),
-        makeJam(1, 4, { team1JammerId: 11, team2JammerId: 21 }),
+        makeJam(1, 1, {team1JammerId: 10, team2JammerId: 20}),
+        makeJam(1, 2, {team1JammerId: 11, team2JammerId: 21}),
+        makeJam(1, 3, {team1JammerId: 10, team2JammerId: 20}),
+        makeJam(1, 4, {team1JammerId: 11, team2JammerId: 21})
       ]);
       comp.toggleSmartCompletion();
       comp.newJam(0);
@@ -553,16 +541,16 @@ describe('JamsComponent editing', () => {
         team1Score: 0,
         team2Score: 0,
         team1JammerId: 10,
-        team2JammerId: 20,
+        team2JammerId: 20
       });
     });
 
     it('toggling auto complete twice turns the pre-fill off again', () => {
       seed([
-        makeJam(1, 1, { team1JammerId: 10, team2JammerId: 20 }),
-        makeJam(1, 2, { team1JammerId: 11, team2JammerId: 21 }),
-        makeJam(1, 3, { team1JammerId: 10, team2JammerId: 20 }),
-        makeJam(1, 4, { team1JammerId: 11, team2JammerId: 21 }),
+        makeJam(1, 1, {team1JammerId: 10, team2JammerId: 20}),
+        makeJam(1, 2, {team1JammerId: 11, team2JammerId: 21}),
+        makeJam(1, 3, {team1JammerId: 10, team2JammerId: 20}),
+        makeJam(1, 4, {team1JammerId: 11, team2JammerId: 21})
       ]);
       comp.toggleSmartCompletion();
       comp.toggleSmartCompletion();

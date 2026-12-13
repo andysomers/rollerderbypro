@@ -17,16 +17,9 @@
           </div>
         }
         @if ((state$ | async)!; as state) {
-          @if (
-            state.inactiveCourses.length > 0 && !state.data.showInactiveCourses
-          ) {
-            <div
-              class="list-item-secondary"
-              (click)="withShowInactiveCourses(true)"
-            >
-              <div class="list-text-more">
-                Show {{ state.inactiveCourses.length }} inactive course(s) ...
-              </div>
+          @if (state.inactiveCourses.length > 0 && !state.data.showInactiveCourses) {
+            <div class="list-item-secondary" (click)="withShowInactiveCourses(true)">
+              <div class="list-text-more">Show {{ state.inactiveCourses.length }} inactive course(s) ...</div>
             </div>
           }
         }

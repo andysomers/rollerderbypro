@@ -9,10 +9,7 @@
           @for (color of (state$ | async)!.data.filteredColors; track color) {
             <div class="list-item-secondary" (click)="showDialog(color)">
               <div class="list-text-secondary color-row">
-                <span
-                  class="color-swatch"
-                  [style.background-color]="color.hex"
-                ></span>
+                <span class="color-swatch" [style.background-color]="color.hex"></span>
                 <span>{{ color.name }}</span>
               </div>
               <div class="list-text-secondary">{{ color.hex }}</div>

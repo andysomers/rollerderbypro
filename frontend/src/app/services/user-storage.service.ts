@@ -1,10 +1,10 @@
-import { Injectable, inject } from '@angular/core';
-import { Objects } from '../tools/objects';
-import { SessionService } from './session.service';
-import { AbstractStorageService } from './abstract-storage.service';
+import {Injectable, inject} from '@angular/core';
+import {Objects} from '../tools/objects';
+import {SessionService} from './session.service';
+import {AbstractStorageService} from './abstract-storage.service';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class UserStorageService extends AbstractStorageService {
   private sessionService = inject(SessionService);

@@ -7,34 +7,22 @@
       @if (!state.data.loading) {
         <div class="cards">
           @if (state.data.currentTenant; as tenant) {
-            <div
-              class="home-card home-tenant-card"
-              data-testid="home-tenant-card"
-            >
+            <div class="home-card home-tenant-card" data-testid="home-tenant-card">
               <div class="home-title">
                 <app-icon name="groups"></app-icon>
                 Current League
               </div>
               <div class="home-tenant-banner">
-                <div
-                  class="home-tenant-logo"
-                  [style.background-color]="tenantBadgeBg(tenant)"
-                  [style.color]="tenantBadgeText(tenant)"
-                >
+                <div class="home-tenant-logo" [style.background-color]="tenantBadgeBg(tenant)" [style.color]="tenantBadgeText(tenant)">
                   @if (tenant.logoData) {
-                    <img
-                      [src]="tenant.logoData"
-                      [alt]="tenant.name + ' logo'"
-                    />
+                    <img [src]="tenant.logoData" [alt]="tenant.name + ' logo'" />
                   } @else {
                     <span>{{ tenantBadge(tenant) }}</span>
                   }
                 </div>
                 <div class="home-tenant-body">
                   <div class="home-tenant-info">
-                    <div class="home-tenant-caption">
-                      You are currently logged into
-                    </div>
+                    <div class="home-tenant-caption">You are currently logged into</div>
                     <div class="home-tenant-name">{{ tenant.name }}</div>
                     @if (tenant.description) {
                       <div class="home-tenant-description">
@@ -43,10 +31,7 @@
                     }
                   </div>
                   @if (state.derbyNumber) {
-                    <div
-                      class="home-tenant-number"
-                      data-testid="home-derby-number"
-                    >
+                    <div class="home-tenant-number" data-testid="home-derby-number">
                       <div class="home-tenant-caption">Derby number</div>
                       <div class="home-tenant-name">
                         {{ state.derbyNumber }}
@@ -61,7 +46,7 @@
                         [disabled]="switchingTenant"
                         (click)="openTenantSelector()"
                       >
-                        {{ switchingTenant ? "Saving..." : "Change" }}
+                        {{ switchingTenant ? 'Saving...' : 'Change' }}
                       </button>
                       <app-select
                         #tenantSelect
@@ -82,24 +67,12 @@
             </div>
           }
           @if (state.data.liveGameInfo) {
-            <ng-template
-              [ngTemplateOutlet]="games"
-              [ngTemplateOutletContext]="{ state: state }"
-            ></ng-template>
+            <ng-template [ngTemplateOutlet]="games" [ngTemplateOutletContext]="{state: state}"></ng-template>
           }
-          <ng-template
-            [ngTemplateOutlet]="learning"
-            [ngTemplateOutletContext]="{ state: state }"
-          ></ng-template>
-          <ng-template
-            [ngTemplateOutlet]="courses"
-            [ngTemplateOutletContext]="{ state: state }"
-          ></ng-template>
+          <ng-template [ngTemplateOutlet]="learning" [ngTemplateOutletContext]="{state: state}"></ng-template>
+          <ng-template [ngTemplateOutlet]="courses" [ngTemplateOutletContext]="{state: state}"></ng-template>
           @if (!state.data.liveGameInfo) {
-            <ng-template
-              [ngTemplateOutlet]="games"
-              [ngTemplateOutletContext]="{ state: state }"
-            ></ng-template>
+            <ng-template [ngTemplateOutlet]="games" [ngTemplateOutletContext]="{state: state}"></ng-template>
           }
         </div>
       }
@@ -108,25 +81,15 @@
 }
 
 <ng-template #learning let-state="state">
-  @if (
-    (testsRead$ | async) &&
-    (state.data.mandatoryTests.length > 0 || state.data.otherTests.length > 0)
-  ) {
+  @if ((testsRead$ | async) && (state.data.mandatoryTests.length > 0 || state.data.otherTests.length > 0)) {
     <div class="home-card" data-testid="home-study-card">
       <div class="home-title">
         <app-icon name="psychology"></app-icon>
         Study Corner
       </div>
       <div class="tiles home-tiles">
-        @for (
-          test of state.data.mandatoryTests;
-          track trackById($index, test)
-        ) {
-          <div
-            class="tile-secondary home-tile"
-            [attr.data-testid]="'home-test-tile-' + test.id"
-            (click)="goToTest(test.id)"
-          >
+        @for (test of state.data.mandatoryTests; track trackById($index, test)) {
+          <div class="tile-secondary home-tile" [attr.data-testid]="'home-test-tile-' + test.id" (click)="goToTest(test.id)">
             <div class="tile-top">
               <app-icon name="edit"></app-icon>
               <div class="home-tile-title">{{ test.displayName }}</div>
@@ -136,17 +99,11 @@
           </div>
         }
         @if (state.data.otherTests.length > 0) {
-          <div
-            class="tile-more home-tile home-tile-more"
-            data-testid="home-test-explore"
-            (click)="goToTests()"
-          >
+          <div class="tile-more home-tile home-tile-more" data-testid="home-test-explore" (click)="goToTests()">
             <div class="tile-top">
               <app-icon name="psychology"></app-icon>
               <div class="home-tile-title">Practice Library</div>
-              <div class="home-tile-subtitle">
-                Discover all available practice tests
-              </div>
+              <div class="home-tile-subtitle">Discover all available practice tests</div>
             </div>
             <div class="tile-bottom">Explore Tests</div>
           </div>
@@ -165,24 +122,13 @@
       </div>
       <div class="tiles home-tiles">
         @if (state.data.liveGameInfo; as info) {
-          <div
-            class="tile-primary home-tile"
-            data-testid="home-live-tile"
-            (click)="goToLive()"
-          >
+          <div class="tile-primary home-tile" data-testid="home-live-tile" (click)="goToLive()">
             <div class="tile-top">
               <app-icon name="live"></app-icon>
               <div class="home-tile-title">{{ info.matchup }}</div>
               <div class="home-tile-subtitle">
-                {{
-                  info.game.startDate
-                    ? (info.game.startDate | date: "yyyy-MM-dd HH:mm")
-                    : ""
-                }}{{
-                  info.game.startDate && info.game.location?.trim()
-                    ? " @ "
-                    : ""
-                }}{{ info.game.location?.trim() || "" }}
+                {{ info.game.startDate ? (info.game.startDate | date: 'yyyy-MM-dd HH:mm') : ''
+                }}{{ info.game.startDate && info.game.location?.trim() ? ' @ ' : '' }}{{ info.game.location?.trim() || '' }}
               </div>
             </div>
             <div class="tile-bottom home-tile-live">
@@ -191,55 +137,27 @@
             </div>
           </div>
         }
-        @for (
-          info of state.data.upcomingGameInfos;
-          track trackByGameInfo($index, info)
-        ) {
-          <div
-            class="tile-secondary home-tile"
-            [attr.data-testid]="'home-game-upcoming-' + info.game.id"
-            (click)="goToGame(info.game.id)"
-          >
+        @for (info of state.data.upcomingGameInfos; track trackByGameInfo($index, info)) {
+          <div class="tile-secondary home-tile" [attr.data-testid]="'home-game-upcoming-' + info.game.id" (click)="goToGame(info.game.id)">
             <div class="tile-top">
               <app-icon name="whistle"></app-icon>
               <div class="home-tile-title">{{ info.matchup }}</div>
               <div class="home-tile-subtitle">
-                {{
-                  info.game.startDate
-                    ? (info.game.startDate | date: "yyyy-MM-dd HH:mm")
-                    : ""
-                }}{{
-                  info.game.startDate && info.game.location?.trim()
-                    ? " @ "
-                    : ""
-                }}{{ info.game.location?.trim() || "" }}
+                {{ info.game.startDate ? (info.game.startDate | date: 'yyyy-MM-dd HH:mm') : ''
+                }}{{ info.game.startDate && info.game.location?.trim() ? ' @ ' : '' }}{{ info.game.location?.trim() || '' }}
               </div>
             </div>
             <div class="tile-bottom">Upcoming</div>
           </div>
         }
-        @for (
-          info of state.data.recentGameInfos;
-          track trackByGameInfo($index, info)
-        ) {
-          <div
-            class="tile-secondary home-tile"
-            [attr.data-testid]="'home-game-recent-' + info.game.id"
-            (click)="goToGame(info.game.id)"
-          >
+        @for (info of state.data.recentGameInfos; track trackByGameInfo($index, info)) {
+          <div class="tile-secondary home-tile" [attr.data-testid]="'home-game-recent-' + info.game.id" (click)="goToGame(info.game.id)">
             <div class="tile-top">
               <app-icon name="score"></app-icon>
               <div class="home-tile-title">{{ info.matchup }}</div>
               <div class="home-tile-subtitle">
-                {{
-                  info.game.startDate
-                    ? (info.game.startDate | date: "yyyy-MM-dd HH:mm")
-                    : ""
-                }}{{
-                  info.game.startDate && info.game.location?.trim()
-                    ? " @ "
-                    : ""
-                }}{{ info.game.location?.trim() || "" }}
+                {{ info.game.startDate ? (info.game.startDate | date: 'yyyy-MM-dd HH:mm') : ''
+                }}{{ info.game.startDate && info.game.location?.trim() ? ' @ ' : '' }}{{ info.game.location?.trim() || '' }}
               </div>
             </div>
             <div class="tile-bottom">
@@ -260,9 +178,7 @@
             <div class="tile-top">
               <app-icon name="library"></app-icon>
               <div class="home-tile-title">Game Archive</div>
-              <div class="home-tile-subtitle">
-                Browse upcoming and recent games
-              </div>
+              <div class="home-tile-subtitle">Browse upcoming and recent games</div>
             </div>
             <div class="tile-bottom">Explore Games</div>
           </div>
@@ -280,14 +196,8 @@
         Courses
       </div>
       <div class="tiles home-tiles">
-        @for (
-          info of state.data.courseInfos;
-          track trackByCourseId($index, info)
-        ) {
-          <div
-            class="tile-secondary home-tile"
-            (click)="goToCourse(info.courseId)"
-          >
+        @for (info of state.data.courseInfos; track trackByCourseId($index, info)) {
+          <div class="tile-secondary home-tile" (click)="goToCourse(info.courseId)">
             <div class="tile-top">
               <app-icon name="school"></app-icon>
               <div class="home-tile-title">{{ info.displayName }}</div>
@@ -296,9 +206,7 @@
             <div class="tile-bottom">
               @if (info.progress.isEnrolled && info.progress.skillsTotal > 0) {
                 <div class="home-tile-progress">
-                  <app-course-progress
-                    [progress]="info.progress"
-                  ></app-course-progress>
+                  <app-course-progress [progress]="info.progress"></app-course-progress>
                   <span>{{ info.progressLabel }}</span>
                 </div>
               } @else {
@@ -311,9 +219,7 @@
           <div class="tile-top">
             <app-icon name="school"></app-icon>
             <div class="home-tile-title">Course Catalog</div>
-            <div class="home-tile-subtitle">
-              Discover all courses and enrollments
-            </div>
+            <div class="home-tile-subtitle">Discover all courses and enrollments</div>
           </div>
           <div class="tile-bottom">Explore Courses</div>
         </div>

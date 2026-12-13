@@ -1,26 +1,19 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
-import { Observable } from 'rxjs';
-import { SessionService } from './services/session.service';
-import { PageComponent } from './components/page/page.component';
-import { IconComponent } from './components/icon/icon.component';
-import { RouterOutlet } from '@angular/router';
-import { NotificationsComponent } from './components/notifications/notifications.component';
-import { DialogComponent } from './components/dialog/dialog.component';
-import { AsyncPipe } from '@angular/common';
+import {Component, ChangeDetectionStrategy, inject} from '@angular/core';
+import {Observable} from 'rxjs';
+import {SessionService} from './services/session.service';
+import {PageComponent} from './components/page/page.component';
+import {IconComponent} from './components/icon/icon.component';
+import {RouterOutlet} from '@angular/router';
+import {NotificationsComponent} from './components/notifications/notifications.component';
+import {DialogComponent} from './components/dialog/dialog.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [
-    PageComponent,
-    IconComponent,
-    RouterOutlet,
-    NotificationsComponent,
-    DialogComponent,
-    AsyncPipe,
-  ],
+  imports: [PageComponent, IconComponent, RouterOutlet, NotificationsComponent, DialogComponent, AsyncPipe]
 })
 export class AppComponent {
   private sessionService = inject(SessionService);

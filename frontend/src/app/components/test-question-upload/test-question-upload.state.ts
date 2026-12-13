@@ -1,7 +1,7 @@
-import {Test} from "../../models/learning/domain/test";
-import {TestQuestion} from "../../models/learning/domain/test-question";
-import {Action} from "../../models/action";
-import {TestQuestionAnswer} from "../../models/learning/domain/test-question-answer";
+import {Test} from '../../models/learning/domain/test';
+import {TestQuestion} from '../../models/learning/domain/test-question';
+import {Action} from '../../models/action';
+import {TestQuestionAnswer} from '../../models/learning/domain/test-question-answer';
 
 export interface TestQuestionUploadData {
   testId?: number;
@@ -34,7 +34,7 @@ export class TestQuestionUploadState {
       candidates: [],
       dirty: false,
       isUploading: false,
-      loading: true,
+      loading: true
     });
   }
 
@@ -66,28 +66,28 @@ export class TestQuestionUploadState {
       candidates: [],
       dirty: false,
       isUploading: false,
-      loading: false,
+      loading: false
     });
   }
 
   public withLoading(loading: boolean): TestQuestionUploadState {
     return new TestQuestionUploadState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
   public withQueryId(testId: number | undefined): TestQuestionUploadState {
     return new TestQuestionUploadState({
       ...this.data,
-      testId: testId,
+      testId: testId
     });
   }
 
   public withIsUploading(isUploading: boolean): TestQuestionUploadState {
     return new TestQuestionUploadState({
       ...this.data,
-      isUploading: isUploading,
+      isUploading: isUploading
     });
   }
 
@@ -96,14 +96,14 @@ export class TestQuestionUploadState {
       ...this.data,
       candidates: this.data.candidates.filter(c => c !== candidate),
       questions: [...this.data.questions, question].sort((a, b) => a.question.localeCompare(b.question)),
-      dirty: true,
+      dirty: true
     });
   }
 
   public withText(text: string): TestQuestionUploadState {
     return new TestQuestionUploadState({
       ...this.data,
-      text: text,
+      text: text
     }).calculateCandidates();
   }
 
@@ -111,7 +111,7 @@ export class TestQuestionUploadState {
     if (!this.data.test) {
       return new TestQuestionUploadState({
         ...this.data,
-        candidates: [],
+        candidates: []
       });
     }
 
@@ -122,7 +122,6 @@ export class TestQuestionUploadState {
     const incompleteLines = [];
     const duplicateQuestions = [];
     for (let i = 0; i < lines.length; i++) {
-
       // Skip empty lines
       const line = lines[i].trim();
       if (!line) {
@@ -170,7 +169,7 @@ export class TestQuestionUploadState {
         }
         answerArray.push({
           text: answerText,
-          isCorrect: isCorrect,
+          isCorrect: isCorrect
         });
       }
 
@@ -183,7 +182,7 @@ export class TestQuestionUploadState {
         id: undefined,
         testId: this.data.test.id,
         question: questionText,
-        answers: answerArray,
+        answers: answerArray
       } as Partial<TestQuestion>;
       candidates.push(candidate);
       questionTexts.push(questionText.toLowerCase());
@@ -193,7 +192,7 @@ export class TestQuestionUploadState {
       candidates: candidates,
       dirty: candidates.length > 0,
       textError: incompleteLines.length > 0 ? 'Incomplete or faulty questions found on lines: ' + incompleteLines.join(', ') : undefined,
-      textInfo: duplicateQuestions.length > 0 ? 'Skipped duplicate questions found on lines: ' + duplicateQuestions.join(', ') : undefined,
+      textInfo: duplicateQuestions.length > 0 ? 'Skipped duplicate questions found on lines: ' + duplicateQuestions.join(', ') : undefined
     });
   }
 }

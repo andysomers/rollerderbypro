@@ -3,10 +3,7 @@
     <div class="card">
       <div class="list">
         @for (info of (state$ | async)!.data.filteredInfos; track info) {
-          <div
-            class="list-item-secondary"
-            (click)="goToCourseParticipant(info.course, info.participant)"
-          >
+          <div class="list-item-secondary" (click)="goToCourseParticipant(info.course, info.participant)">
             <div class="list-text-secondary">
               <div>{{ info.displayName }}</div>
             </div>
@@ -39,10 +36,7 @@
         @if ((state$ | async)!; as state) {
           @if (state.data.inactiveInfos.length > 0) {
             <div class="list-item-secondary" (click)="withShowInactive(true)">
-              <div class="list-text-more">
-                Show {{ state.data.inactiveInfos.length }} inactive
-                participant(s) ...
-              </div>
+              <div class="list-text-more">Show {{ state.data.inactiveInfos.length }} inactive participant(s) ...</div>
             </div>
           }
         }

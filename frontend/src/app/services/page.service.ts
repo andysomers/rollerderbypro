@@ -1,10 +1,10 @@
-import { Injectable, inject } from '@angular/core';
-import { PageState } from '../models/page.state';
-import { Router } from '@angular/router';
-import { StateSubject } from '../tools/state.subject';
+import {Injectable, inject} from '@angular/core';
+import {PageState} from '../models/page.state';
+import {Router} from '@angular/router';
+import {StateSubject} from '../tools/state.subject';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class PageService {
   private _page$: StateSubject<PageState>;

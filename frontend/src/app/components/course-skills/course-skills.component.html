@@ -1,9 +1,6 @@
 <div class="page">
   @if (!(state$ | async)!.data.loading) {
-    @for (
-      skillSection of (state$ | async)!.data.sectionInfos;
-      track skillSection
-    ) {
+    @for (skillSection of (state$ | async)!.data.sectionInfos; track skillSection) {
       <div class="card">
         @if (skillSection.category) {
           <div class="card-header">
@@ -20,10 +17,7 @@
                 {{ info.subCategory }}
               </div>
             }
-            <div
-              class="list-item-secondary"
-              (click)="goToCourseSkill(info.course, info.courseSkill)"
-            >
+            <div class="list-item-secondary" (click)="goToCourseSkill(info.course, info.courseSkill)">
               <div class="list-text-secondary">
                 <div>{{ info.courseSkill.displayName }}</div>
                 <div>{{ info.courseSkill.description }}</div>
@@ -54,9 +48,7 @@
         <div class="card">
           <div class="list">
             <div class="list-item-secondary" (click)="withShowInactive(true)">
-              <div class="list-text-more">
-                Show {{ state.data.inactiveInfos.length }} inactive skill(s) ...
-              </div>
+              <div class="list-text-more">Show {{ state.data.inactiveInfos.length }} inactive skill(s) ...</div>
             </div>
           </div>
         </div>

@@ -884,9 +884,12 @@ def jams(request):
         is_update = jam is not None
         serializer = JamSerializer(jam, data=request.data, partial=is_update)
         if serializer.is_valid():
+            previous_game_id = jam.game_id if is_update else None
             with transaction.atomic():
                 jam = serializer.save()
                 recalculate_game_score(jam.game_id)
+                if previous_game_id is not None and previous_game_id != jam.game_id:
+                    recalculate_game_score(previous_game_id)
             response_status = status.HTTP_200_OK if is_update else status.HTTP_201_CREATED
             return Response(JamSerializer(jam).data, status=response_status)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -909,9 +912,12 @@ def jams(request):
 
         serializer = JamSerializer(jam, data=request.data, partial=True)
         if serializer.is_valid():
+            previous_game_id = jam.game_id
             with transaction.atomic():
                 jam = serializer.save()
                 recalculate_game_score(jam.game_id)
+                if previous_game_id != jam.game_id:
+                    recalculate_game_score(previous_game_id)
             return Response(JamSerializer(jam).data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

@@ -6,10 +6,12 @@
 #   scripts/app.sh restart    # stop + start (use after backend/frontend code changes)
 #   scripts/app.sh status     # containers and whether the URL answers
 #   scripts/app.sh logs [svc] # last 50 log lines (default: all services)
-#   scripts/app.sh reset --yes  # DELETES ALL DATA (down -v) and starts from an empty Home League
+#   scripts/app.sh seed       # add fake demo data (skaters, teams, a game with jams, courses); safe to repeat
+#   scripts/app.sh reset --yes [--seed]  # DELETES ALL DATA (down -v) and starts from an empty Home League
+#                                        # (--seed then adds the demo data)
 #
 # WEB_PORT overrides the port (default 8080). Login: admin@rollerderby.pro / password.
-# There is no seed-data command in the repo: the app starts empty. Reset gets you back to that.
+# The app starts empty; `seed` runs the seed_demo_data management command (fake data only, never deletes).
 . "$(dirname "$0")/lib.sh"
 cd "$ROOT" || exit 1
 PORT="${WEB_PORT:-8080}"
@@ -33,8 +35,10 @@ case "${1:-}" in
     docker compose ps --format 'table {{.Service}}\t{{.Status}}'
     curl -fs -o /dev/null "$URL/" && echo "✓ $URL answers" || echo "✗ $URL does not answer" ;;
   logs) docker compose logs --tail 50 "${@:2}" ;;
+  seed) run_quiet "seed demo data" docker compose exec -T api python manage.py seed_demo_data ;;
   reset)
-    [ "${2:-}" = --yes ] || { echo "reset deletes all local data; re-run with --yes"; exit 2; }
-    run_quiet "docker compose down -v" docker compose down -v && start ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    [ "${2:-}" = --yes ] || { echo "reset deletes all local data; re-run with --yes [--seed]"; exit 2; }
+    run_quiet "docker compose down -v" docker compose down -v && start || exit $?
+    [ "${3:-}" = --seed ] && run_quiet "seed demo data" docker compose exec -T api python manage.py seed_demo_data ;;
+  *) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

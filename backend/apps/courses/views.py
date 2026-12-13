@@ -7,7 +7,7 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
-from apps.users.models import Tenant
+from apps.users.models import Tenant, User
 from rest_framework.permissions import IsAuthenticated
 from apps.users.scopes import Scope, get_scopes_for_user
 
@@ -72,6 +72,11 @@ def parse_and_validate_tenant_ids(user, tenant_ids):
             )
 
     return normalized_ids, None
+
+
+def user_is_in_active_tenant(actor, user_id):
+    """True when the user id belongs to someone in the actor's active tenant."""
+    return User.objects.filter(id=user_id, tenants__id=actor.current_tenant_id).exists()
 
 
 def write_requires_current_tenant(user):
@@ -579,6 +584,9 @@ def skill_users(request):
         ).exists():
             return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
 
+        if user_id and not user_is_in_active_tenant(request.user, user_id):
+            return Response({'userId': 'User is not in the active tenant'}, status=status.HTTP_400_BAD_REQUEST)
+
         if user_id and course_skill_id and CourseSkillUser.objects.filter(
             user_id=user_id,
             course_skill_id=course_skill_id,
@@ -614,6 +622,10 @@ def skill_users(request):
             course__in=scoped_courses(request.user),
         ).exists():
             return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+
+        user_id = request.data.get('userId')
+        if user_id and not user_is_in_active_tenant(request.user, user_id):
+            return Response({'userId': 'User is not in the active tenant'}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = CourseSkillUserSerializer(su, data=request.data, partial=True)
         if serializer.is_valid():

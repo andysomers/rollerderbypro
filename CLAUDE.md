@@ -1,0 +1,30 @@
+# rollerderbypro
+
+Django REST backend + Angular frontend. Read README.md only if you need deployment or Keycloak details.
+
+## Layout
+- `backend/apps/{authentication,courses,learning,stats,users}`: each app has `models.py`, `serializers.py`, `views.py`, `urls.py`, `tests*.py`. Settings in `backend/config/settings/` (`dev` uses SQLite).
+- `frontend/src/app/{components,services,models,pipes,directives,interceptors,tools}`: Angular, specs sit next to the code (`*.spec.ts`).
+- `whatsnew.md`: user-facing changelog.
+
+## Scripts (prefer these over raw commands)
+All in `scripts/`; they print a one-line summary on success and only the failures otherwise (`VERBOSE=1` streams everything, failures also point to a full log file).
+They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
+- `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
+- `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
+- `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).
+- `scripts/app.sh start|stop|restart|status|logs|reset --yes`: Andy's local app on port 8080 (docker compose). `reset` deletes all data.
+- `scripts/merge-main.sh [--push]`: merge `origin/main` into the current branch, keeping both sides of `whatsnew.md` conflicts.
+- `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
+
+## Running tests
+- Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
+- While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
+- To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
+
+## Conventions
+- Start new work on a fresh branch from `main` and open a PR to `main`. Follow-ups on the same feature go on the existing branch/PR.
+- `whatsnew.md`: add an entry only for functional changes (not dependency updates or tests), under a `## YYYY-MM-DD` heading for the merge date, newest first. When merging main, keep both entries on conflicts.
+- Tests are functional (user-facing behaviour). Don't add separate tests for helpers already covered.
+- If a test uncovers a bug, don't write a test that locks it in. Report it (files and lines) in the PR and ask before fixing.
+- Dependencies: apply safe patch/minor updates; hold off on major upgrades unless asked.

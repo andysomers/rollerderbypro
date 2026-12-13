@@ -247,4 +247,129 @@ describe('Jams2State', () => {
         .canEditJams,
     ).toBe(true);
   });
+
+  describe('team names', () => {
+    it('falls back to Team 1 and Team 2 before the teams are loaded', () => {
+      const state = Jams2State.create();
+      expect(state.team1Name).toBe('Team 1');
+      expect(state.team2Name).toBe('Team 2');
+    });
+
+    it('uses the display names once loaded', () => {
+      const state = buildState();
+      expect(state.team1Name).toBe('Team Alpha');
+      expect(state.team2Name).toBe('Team Bravo');
+    });
+  });
+
+  describe('without a selected jam', () => {
+    it('has no editor, no jam and no laps when the game has no jams', () => {
+      const state = buildState({ jams: [] });
+      expect(state.selectedJam).toBeUndefined();
+      expect(state.selectedEditor).toBeUndefined();
+      expect(state.selectedItem).toBeUndefined();
+      expect(state.selectedLaps(0)).toEqual([]);
+      expect(state.selectedLaps(1)).toEqual([]);
+    });
+
+    it('starts the rail on period 1 and numbers the first jam 1', () => {
+      const state = buildState({ jams: [] });
+      expect(state.railPeriod).toBe(1);
+      expect(state.railItems).toEqual([]);
+      expect(state.nextJamNumber(1)).toBe(1);
+      expect(state.nextJamNumber(2)).toBe(1);
+    });
+
+    it('has no editor when the selection points at a jam that does not exist', () => {
+      const state = buildState({ jams: [jam(1)] }).withSelection(2, 7);
+      expect(state.selectedEditor).toBeUndefined();
+      expect(state.selectedItem).toBeUndefined();
+    });
+  });
+
+  describe('editing permission without a game', () => {
+    it('needs the edit action even before the game is loaded', () => {
+      const noGame = (actions: Action[]) =>
+        Jams2State.create().refresh(
+          team(1, 'A'),
+          team(2, 'B'),
+          [],
+          [],
+          [],
+          [],
+          undefined,
+          [],
+          actions,
+        );
+      expect(noGame([]).canEditJams).toBe(false);
+      expect(noGame([Action.READ]).canEditJams).toBe(false);
+    });
+  });
+
+  describe('rail periods', () => {
+    it('keeps jams of period 0 and 3 off the rail', () => {
+      const state = buildState({
+        jams: [
+          jam(1, { period: 0 }),
+          jam(1, { period: 1 }),
+          jam(1, { period: 2 }),
+          jam(1, { period: 3 }),
+        ],
+      });
+      expect(state.data.jams.length).toBe(4);
+      expect(state.data.periodRailItems.map((items) => items.length)).toEqual([
+        1, 1,
+      ]);
+      expect(state.nextJamNumber(1)).toBe(2);
+      expect(state.nextJamNumber(3)).toBe(1); // no rail for period 3
+    });
+
+    it('shows period 1 until the second period has a jam', () => {
+      expect(buildState({ jams: [jam(1), jam(2)] }).railPeriod).toBe(1);
+      expect(
+        buildState({ jams: [jam(1), jam(1, { period: 2 })] }).railPeriod,
+      ).toBe(2);
+    });
+
+    it('lets the user switch the shown period', () => {
+      const state = buildState({
+        jams: [jam(1), jam(1, { period: 2 })],
+      }).withRailPeriod(1);
+      expect(state.railPeriod).toBe(1);
+      expect(state.railItems.map((item) => item.period)).toEqual([1]);
+    });
+  });
+
+  describe('jam numbering and the last jam', () => {
+    it('numbers the next jam after the highest one, even with a gap', () => {
+      const state = buildState({ jams: [jam(1), jam(4)] });
+      expect(state.nextJamNumber(1)).toBe(5);
+    });
+
+    it('knows the last jam of each period separately', () => {
+      const state = buildState({
+        jams: [jam(1), jam(2), jam(1, { period: 2 })],
+      });
+      expect(state.isLastJamInPeriod(1, 2)).toBe(true);
+      expect(state.isLastJamInPeriod(1, 1)).toBe(false);
+      expect(state.isLastJamInPeriod(2, 1)).toBe(true);
+    });
+  });
+
+  describe('rail item fallbacks', () => {
+    it('shows no jammer number when the jammer is unknown or not on the roster', () => {
+      const state = buildState({
+        skaters1: [skater(10, 1, 'Alpha', { derbyNumber: '010' })],
+        jams: [jam(1, { team1JammerId: 99, team2JammerId: undefined })],
+      });
+      expect(state.railItems[0].team1JammerNumber).toBe('');
+      expect(state.railItems[0].team2JammerNumber).toBe('');
+    });
+
+    it('shows no lead when the lead is unset', () => {
+      const item = buildState({ jams: [jam(1)] }).railItems[0];
+      expect(item.team1Lead).toBe(false);
+      expect(item.team2Lead).toBe(false);
+    });
+  });
 });

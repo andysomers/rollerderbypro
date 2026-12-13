@@ -10,6 +10,7 @@ import { DialogService } from '../../services/dialog.service';
 import { NotificationService } from '../../services/notification.service';
 import { PageService } from '../../services/page.service';
 import { DialogOptions } from '../../models/dialog-options';
+import { Message } from '../../models/message';
 
 const PINK = { id: 1, code: 'pink', name: 'Pink', hex: '#ff77cc' };
 const BLACK = { id: 2, code: 'black', name: 'Black', hex: '#000000' };
@@ -21,6 +22,10 @@ describe('ColorsComponent', () => {
   function all(selector: string): any[] {
     fixture.detectChanges();
     return Array.from(fixture.nativeElement.querySelectorAll(selector));
+  }
+
+  function row(name: string): any {
+    return all('.color-row').find((candidate) => candidate.textContent.trim() === name);
   }
 
   function button(text: string): any {
@@ -84,7 +89,7 @@ describe('ColorsComponent', () => {
   });
 
   it('edits a color', () => {
-    all('.color-row')[1].click();
+    row('Pink').click();
     rename('Hot pink');
     button('Save').click();
     expect(colorService.update).toHaveBeenCalledTimes(1);
@@ -97,7 +102,7 @@ describe('ColorsComponent', () => {
   });
 
   it('can save a color under its own name, but not under that of another', () => {
-    all('.color-row')[1].click();
+    row('Pink').click();
     rename('black');
     button('Save').click();
     expect(colorService.update).not.toHaveBeenCalled();
@@ -124,7 +129,7 @@ describe('ColorsComponent', () => {
   });
 
   it('only deletes a color after confirmation', () => {
-    all('.color-row')[1].click();
+    row('Pink').click();
     button('Delete').click();
     expect(colorService.delete).not.toHaveBeenCalled();
     const options = vi.mocked(dialogService.show).mock
@@ -134,15 +139,22 @@ describe('ColorsComponent', () => {
     expect(colorService.delete).toHaveBeenCalledTimes(1);
     expect(colorService.delete).toHaveBeenCalledWith(1);
     expect(colorService.getColors).toHaveBeenCalledTimes(2);
+    expect(notificationService.show).toHaveBeenCalledWith(
+      Message.success('Color deleted'),
+    );
   });
 
   it('reports a failed delete', () => {
     colorService.delete.mockReturnValue(throwError(() => new Error()));
-    all('.color-row')[1].click();
+    row('Pink').click();
     button('Delete').click();
     (
       vi.mocked(dialogService.show).mock.lastCall[0] as DialogOptions
     ).onConfirm();
     expect(notificationService.show).toHaveBeenCalledTimes(1);
+    expect(notificationService.show).toHaveBeenCalledWith(
+      Message.error('Failed to delete color'),
+    );
+    expect(colorService.getColors).toHaveBeenCalledTimes(1); // list not reloaded
   });
 });

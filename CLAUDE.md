@@ -10,7 +10,7 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 ## Scripts (prefer these over raw commands)
 All in `scripts/`; they print a one-line summary on success and only the failures otherwise (`VERBOSE=1` streams everything, failures also point to a full log file).
 They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
-- `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests, e.g. `scripts/test-backend.sh courses`.
+- `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
 - `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).
 - `scripts/app.sh start|stop|restart|status|logs|reset --yes`: Andy's local app on port 8080 (docker compose). `reset` deletes all data.
@@ -18,7 +18,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
 
 ## Running tests
-- Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
+- Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
 - While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
 - To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
 

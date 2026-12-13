@@ -4,6 +4,10 @@
 
 ## 2026-12-13
 
+### Skill page uses the same pass mark as the rest of the app
+
+- On a course skill's page, a skater now counts as passed from a trainer score of 60, like everywhere else. Before, only a score of 100 showed the star. Clicking the star on a passed skater now really clears the pass; before, the screen said "Score updated" but the pass stayed. The star on a course participant's page works the same way.
+
 ### Notification bars disappear again
 
 - The green and red notification bars (such as "Score updated") now always disappear after 5 seconds. Before, one could stay on screen until you reloaded the page.

@@ -91,7 +91,7 @@ export class CourseParticipantState {
     if (existingCourseSkillUser) {
       return {
         ...existingCourseSkillUser,
-        trainerScore: existingCourseSkillUser.trainerScore === 100 ? undefined : 100,
+        trainerScore: CourseTools.isPassed(existingCourseSkillUser) ? undefined : 100,
       }
     }
 

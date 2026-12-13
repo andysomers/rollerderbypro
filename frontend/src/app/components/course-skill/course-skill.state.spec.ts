@@ -145,6 +145,16 @@ describe('CourseSkillState', () => {
       expect(s.data.courseParticipantInfos.map(i => [i.user.displayName, i.isPassed])).toEqual([['Amy', false], ['Zoe', true]]);
     });
 
+    it('counts a trainer score from 60 as passed, like the other course views', () => {
+      const s = loaded(skill(), [Action.EDIT], users, [participant(1), participant(2), participant(3)], [csu(1, 60), csu(2, 59), csu(3, 85)]);
+      expect(s.data.courseParticipantInfos.map(i => [i.user.displayName, i.isPassed])).toEqual([['Amy', false], ['Bob', true], ['Zoe', true]]);
+    });
+
+    it('un-passes a skater with a passing score below 100 when the star is toggled', () => {
+      const s = loaded(skill(), [Action.EDIT], users, [participant(1)], [csu(1, 70)]);
+      expect(s.toCourseSkillUser(1).trainerScore).toBeUndefined();
+    });
+
     it('does not count a full score of another skill', () => {
       const s = loaded(skill(), [Action.EDIT], users, [participant(1), participant(2)], [csu(1, undefined), csu(2, 100, 99)]);
       expect(s.data.courseParticipantInfos.map(i => i.isPassed)).toEqual([false, false]);

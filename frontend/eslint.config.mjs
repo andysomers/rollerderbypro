@@ -9,6 +9,17 @@ export default tseslint.config(
     files: ['**/*.ts'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended, ...angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
+    rules: {
+      // Deliberately off: the components use the default change detection (Eager) and mutate fields
+      // outside Angular events (dialog callbacks, timers). Moving to OnPush needs a per-component
+      // review, e.g. ColorsComponent no longer shows a newly added colour under OnPush.
+      '@angular-eslint/prefer-on-push-component-change-detection': 'off',
+    },
+  },
+  {
+    // Specs mock services and fake DOM events with loose types.
+    files: ['**/*.spec.ts'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
   {
     files: ['**/*.html'],

@@ -1,6 +1,5 @@
 import {League} from "../../models/league";
 import {Team} from "../../models/team";
-import {Skater} from "../../models/skater";
 import {TeamLine} from "../../models/team-line";
 import {Action} from "../../models/action";
 import {SearchTools} from "../../tools/search.tools";

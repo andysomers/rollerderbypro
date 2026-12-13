@@ -188,16 +188,16 @@ describe('GameComponent', () => {
       const comp = configure(7);
       expect(action('Save').enabled).toBe(false);
 
-      comp.withLocation({ target: { value: 'New rink' } });
+      comp.withLocation({ target: { value: 'New rink' } } as unknown as Event);
       expect(action('Save').enabled).toBe(true);
 
-      comp.withLiveStreamUrl({ target: { value: 'http://insecure.example.com' } });
+      comp.withLiveStreamUrl({ target: { value: 'http://insecure.example.com' } } as unknown as Event);
       expect(comp.state$.getValue().data.liveStreamUrlError).toBe(
         'Live Stream URL must start with https://',
       );
       expect(action('Save').enabled).toBe(false);
 
-      comp.withLiveStreamUrl({ target: { value: 'https://ok.example.com' } });
+      comp.withLiveStreamUrl({ target: { value: 'https://ok.example.com' } } as unknown as Event);
       expect(action('Save').enabled).toBe(true);
     });
 
@@ -244,7 +244,7 @@ describe('GameComponent', () => {
   describe('save', () => {
     it('updating sends the full game with its id, then reloads', () => {
       const comp = configure(7);
-      comp.withLocation({ target: { value: 'Arena' } });
+      comp.withLocation({ target: { value: 'Arena' } } as unknown as Event);
       gameService.oneById.mockClear();
 
       comp.save();
@@ -274,7 +274,7 @@ describe('GameComponent', () => {
 
     it('a cleared location is sent as undefined, cleared colors as empty strings', () => {
       const comp = configure(7);
-      comp.withLocation({ target: { value: '' } });
+      comp.withLocation({ target: { value: '' } } as unknown as Event);
       comp.withColor2(undefined);
       comp.save();
       const payload = gameService.update.mock.calls[0][1];
@@ -310,7 +310,7 @@ describe('GameComponent', () => {
       comp.withTeam1(teams[0] as any);
       comp.withTeam2(teams[1] as any);
       comp.withColor1(colors[1]);
-      comp.withLocation({ target: { value: 'Hall' } });
+      comp.withLocation({ target: { value: 'Hall' } } as unknown as Event);
       comp.withStartDate(start);
 
       comp.save();
@@ -420,7 +420,7 @@ describe('GameComponent', () => {
         expect(open).toHaveBeenCalledWith('https://stream.example.com', '_blank');
 
         open.mockClear();
-        comp.withLiveStreamUrl({ target: { value: '' } });
+        comp.withLiveStreamUrl({ target: { value: '' } } as unknown as Event);
         comp.goToLiveStream();
         expect(open).not.toHaveBeenCalled();
       } finally {

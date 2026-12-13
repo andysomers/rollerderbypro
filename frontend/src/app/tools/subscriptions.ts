@@ -1,8 +1,10 @@
+import { Subscription } from "rxjs";
+
 export class Subscriptions {
 
-  private readonly subscriptions: any[] = [];
+  private readonly subscriptions: Subscription[] = [];
 
-  public add(subscription: any): void {
+  public add(subscription: Subscription): void {
     this.subscriptions.push(subscription);
   }
 

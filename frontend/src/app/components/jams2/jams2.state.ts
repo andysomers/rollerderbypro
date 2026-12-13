@@ -170,7 +170,7 @@ export class Jams2State {
     const team1Pivot = this.findSkater(0, jam.team1PivotId);
     const team2Pivot = this.findSkater(1, jam.team2PivotId);
     const penalties = (skater?: Skater) => skater ? extra.penalties.filter(p => p.skaterId === skater.id).length : 0;
-    const blocker = (teamIndex: number, blockerIndex: number, isPivot: boolean, skaterId: any): Jams2Blocker => {
+    const blocker = (teamIndex: number, blockerIndex: number, isPivot: boolean, skaterId: number | undefined): Jams2Blocker => {
       const skater = this.findSkater(teamIndex, skaterId);
       return {
         teamIndex,
@@ -212,7 +212,7 @@ export class Jams2State {
     };
   }
 
-  private findSkater(teamIndex: number, skaterId: any): Skater | undefined {
+  private findSkater(teamIndex: number, skaterId: number | undefined): Skater | undefined {
     if (skaterId == null) {
       return undefined;
     }

@@ -119,8 +119,8 @@ export class TestQuestionUploadState {
     const lines = text.trim().split('\n');
     const candidates: Partial<TestQuestion>[] = [];
     const questionTexts = this.data.questions.map(q => q.question.toLowerCase());
-    let incompleteLines = [];
-    let duplicateQuestions = [];
+    const incompleteLines = [];
+    const duplicateQuestions = [];
     for (let i = 0; i < lines.length; i++) {
 
       // Skip empty lines

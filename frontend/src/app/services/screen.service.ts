@@ -1,12 +1,13 @@
-import {Injectable} from "@angular/core";
-import {BreakpointObserver, BreakpointState} from "@angular/cdk/layout";
-import {ScreenSize} from "../models/screen-size";
-import {BehaviorSubject, Observable} from "rxjs";
+import { Injectable, inject } from '@angular/core';
+import { BreakpointObserver, BreakpointState } from '@angular/cdk/layout';
+import { ScreenSize } from '../models/screen-size';
+import { BehaviorSubject, Observable } from 'rxjs';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class ScreenService {
+  private breakpointObserver = inject(BreakpointObserver);
 
   private static readonly SCREEN_SIZES = [
     ScreenSize.S_768, // 0 - 768
@@ -17,13 +18,17 @@ export class ScreenService {
   ];
   private static readonly MEDIA_QUERIES = ScreenService.toMediaQueries();
 
-  private _size$: BehaviorSubject<ScreenSize> = new BehaviorSubject<ScreenSize>(ScreenSize.XXL_MAX);
+  private _size$: BehaviorSubject<ScreenSize> = new BehaviorSubject<ScreenSize>(
+    ScreenSize.XXL_MAX,
+  );
 
-  constructor(private breakpointObserver: BreakpointObserver) {
-    this.breakpointObserver.observe(ScreenService.MEDIA_QUERIES).subscribe(result => {
-      this.updateScreenSize(result);
-    });
-    this._size$.subscribe(size => {
+  constructor() {
+    this.breakpointObserver
+      .observe(ScreenService.MEDIA_QUERIES)
+      .subscribe((result) => {
+        this.updateScreenSize(result);
+      });
+    this._size$.subscribe((size) => {
       console.debug(`Screen size: ${size.name} (breakpoint: ${size.width})`);
     });
     this.updateInitialScreenSize();
@@ -65,7 +70,9 @@ export class ScreenService {
         result.push(`(min-width: ${size.width}px)`);
       } else {
         const nextSize = ScreenService.SCREEN_SIZES[i + 1];
-        result.push(`(min-width: ${size.width}px) and (max-width: ${nextSize.width - 1}px)`);
+        result.push(
+          `(min-width: ${size.width}px) and (max-width: ${nextSize.width - 1}px)`,
+        );
       }
     }
     return result;

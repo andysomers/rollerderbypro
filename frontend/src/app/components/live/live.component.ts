@@ -1,44 +1,71 @@
-import {Component, OnDestroy, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {StateSubject} from "../../tools/state.subject";
-import {LiveMode, LiveState, VersusMode} from "./live.state";
-import {TeamService} from "../../services/team.service";
-import {SkaterService} from "../../services/skater.service";
-import {GameService} from "../../services/game.service";
-import {ColorService} from "../../services/color.service";
-import {JamService} from "../../services/jam.service";
-import {catchError, forkJoin, Observable, of} from "rxjs";
-import {TeamLineService} from "../../services/team-line.service";
-import {RouterTools} from "../../tools/router.tools";
-import {ActivatedRoute, Router} from "@angular/router";
-import {Objects} from "../../tools/objects";
-import {Game} from "../../models/game";
-import {Team} from "../../models/team";
-import {Skater} from "../../models/skater";
-import {TeamLine} from "../../models/team-line";
-import {Jam} from "../../models/jam";
-import {JamMerge} from "../../tools/jam-merge";
-import {Tabs} from "../../models/tabs";
-import {Tab} from "../../models/tab";
-import {PageService} from "../../services/page.service";
-import {Chart, registerables} from "chart.js";
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  ChangeDetectionStrategy,
+  inject,
+} from '@angular/core';
+import { StateSubject } from '../../tools/state.subject';
+import { LiveMode, LiveState, VersusMode } from './live.state';
+import { TeamService } from '../../services/team.service';
+import { SkaterService } from '../../services/skater.service';
+import { GameService } from '../../services/game.service';
+import { ColorService } from '../../services/color.service';
+import { JamService } from '../../services/jam.service';
+import { catchError, forkJoin, Observable, of } from 'rxjs';
+import { TeamLineService } from '../../services/team-line.service';
+import { RouterTools } from '../../tools/router.tools';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Objects } from '../../tools/objects';
+import { Game } from '../../models/game';
+import { Team } from '../../models/team';
+import { Skater } from '../../models/skater';
+import { TeamLine } from '../../models/team-line';
+import { Jam } from '../../models/jam';
+import { JamMerge } from '../../tools/jam-merge';
+import { Tabs } from '../../models/tabs';
+import { Tab } from '../../models/tab';
+import { PageService } from '../../services/page.service';
+import { Chart, registerables } from 'chart.js';
+import { IconComponent } from '../icon/icon.component';
+import { NgTemplateOutlet, AsyncPipe } from '@angular/common';
+import { TrackComponent } from '../track/track.component';
+import { ChartComponent } from '../chart/chart.component';
 
 Chart.register(...registerables);
 
 @Component({
-    selector: 'app-live',
-    templateUrl: './live.component.html',
-    styleUrls: ['./live.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-live',
+  templateUrl: './live.component.html',
+  styleUrls: ['./live.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [
+    IconComponent,
+    NgTemplateOutlet,
+    TrackComponent,
+    ChartComponent,
+    AsyncPipe,
+  ],
 })
 export class LiveComponent implements OnInit, OnDestroy {
+  private teamService = inject(TeamService);
+  private teamLineService = inject(TeamLineService);
+  private skaterService = inject(SkaterService);
+  private gameService = inject(GameService);
+  private colorService = inject(ColorService);
+  private jamService = inject(JamService);
+  private pageService = inject(PageService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   protected readonly VersusMode = VersusMode;
 
-  state$: StateSubject<LiveState> = new StateSubject<LiveState>(LiveState.create());
+  state$: StateSubject<LiveState> = new StateSubject<LiveState>(
+    LiveState.create(),
+  );
   backgroundColors$: Observable<string[]>;
 
-  private interval: any;
+  private interval: ReturnType<typeof setTimeout> | undefined;
 
   // Static per-game data, fetched once when the game loads and reused on every poll.
   private team1?: Team;
@@ -52,67 +79,70 @@ export class LiveComponent implements OnInit, OnDestroy {
   private jams: Jam[] = [];
   private since?: string;
 
-  constructor(private teamService: TeamService,
-              private teamLineService: TeamLineService,
-              private skaterService: SkaterService,
-              private gameService: GameService,
-              private colorService: ColorService,
-              private jamService: JamService,
-              private pageService: PageService,
-              private route: ActivatedRoute,
-              private router: Router) {
-    this.backgroundColors$ = this.state$.get(state => state.data.backgroundColors);
-    this.state$.subscribe(state => {
-      this.pageService.invoke(page => page.reset(state.teamName(0) + ' vs ' + state.teamName(1))
-        .withBackButton(() => this.goToGames())
-        .withTabs(Tabs.of([
-          Tab.of('Info', true, () => this.goToGame()),
-          Tab.of('Jams', true, () => this.goToGameJams()),
-          Tab.of('Jams 🆕', true, () => this.goToGameJams2()),
-          Tab.of('Stats'),
-        ], 3))
-        .withActions([
-          {
-            text: 'Performance',
-            icon: 'versus',
-            visible: true,
-            enabled: state.skaterPerformanceAvailable(),
-            primary: false,
-            active: state.data.mode === LiveMode.SKATER_PERFORMANCE,
-            onClick: () => this.goTo(LiveMode.SKATER_PERFORMANCE)
-          },
-          {
-            text: 'Jams',
-            icon: 'laps',
-            visible: true,
-            enabled: state.jamsAvailable(),
-            primary: false,
-            active: state.data.mode === LiveMode.JAMS,
-            onClick: () => this.goTo(LiveMode.JAMS)
-          },
-          {
-            text: 'Escapes',
-            icon: 'fire',
-            visible: true,
-            enabled: state.escapesAvailable(),
-            primary: false,
-            active: state.data.mode === LiveMode.ESCAPES,
-            onClick: () => this.goTo(LiveMode.ESCAPES)
-          }
-        ])
-      )
+  constructor() {
+    this.backgroundColors$ = this.state$.get(
+      (state) => state.data.backgroundColors,
+    );
+    this.state$.subscribe((state) => {
+      this.pageService.invoke((page) =>
+        page
+          .reset(state.teamName(0) + ' vs ' + state.teamName(1))
+          .withBackButton(() => this.goToGames())
+          .withTabs(
+            Tabs.of(
+              [
+                Tab.of('Info', true, () => this.goToGame()),
+                Tab.of('Jams', true, () => this.goToGameJams()),
+                Tab.of('Jams 🆕', true, () => this.goToGameJams2()),
+                Tab.of('Stats'),
+              ],
+              3,
+            ),
+          )
+          .withActions([
+            {
+              text: 'Performance',
+              icon: 'versus',
+              visible: true,
+              enabled: state.skaterPerformanceAvailable(),
+              primary: false,
+              active: state.data.mode === LiveMode.SKATER_PERFORMANCE,
+              onClick: () => this.goTo(LiveMode.SKATER_PERFORMANCE),
+            },
+            {
+              text: 'Jams',
+              icon: 'laps',
+              visible: true,
+              enabled: state.jamsAvailable(),
+              primary: false,
+              active: state.data.mode === LiveMode.JAMS,
+              onClick: () => this.goTo(LiveMode.JAMS),
+            },
+            {
+              text: 'Escapes',
+              icon: 'fire',
+              visible: true,
+              enabled: state.escapesAvailable(),
+              primary: false,
+              active: state.data.mode === LiveMode.ESCAPES,
+              onClick: () => this.goTo(LiveMode.ESCAPES),
+            },
+          ]),
+      );
     });
   }
 
   ngOnInit(): void {
-    RouterTools.observeParamMap(this.route, params => {
+    RouterTools.observeParamMap(this.route, (params) => {
       const gameId = RouterTools.toNumber(params, 'gameId');
       const mode = Objects.ifNull(params.get('mode'), undefined);
-      this.state$.invoke(state => state.withQueryParams(gameId, mode));
+      this.state$.invoke((state) => state.withQueryParams(gameId, mode));
     });
-    this.state$.get(state => state.data.gameId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get((state) => state.data.gameId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   ngOnDestroy(): void {
@@ -123,12 +153,12 @@ export class LiveComponent implements OnInit, OnDestroy {
     this.resetPeriodicRefresh();
     const gameObserver = {
       next: (game: Game | undefined) => {
-        this.state$.invoke(state => state.refreshGame(game));
+        this.state$.invoke((state) => state.refreshGame(game));
         this.loadStaticThenPoll(game);
       },
       error: () => {
-        this.state$.invoke(state => state.refreshGame(undefined));
-      }
+        this.state$.invoke((state) => state.refreshGame(undefined));
+      },
     };
 
     const gameId = this.state$.getValue().data.gameId;
@@ -162,8 +192,17 @@ export class LiveComponent implements OnInit, OnDestroy {
       // Only used to tell chart bars apart, so the page also works without.
       this.colorService.getColors().pipe(catchError(() => of([]))),
     ]).subscribe({
-      next: ([team1, team2, skaters1, skaters2, lines1, lines2, jams, colors]) => {
-        this.state$.invoke(state => state.withColors(colors));
+      next: ([
+        team1,
+        team2,
+        skaters1,
+        skaters2,
+        lines1,
+        lines2,
+        jams,
+        colors,
+      ]) => {
+        this.state$.invoke((state) => state.withColors(colors));
         this.team1 = team1;
         this.team2 = team2;
         this.skaters1 = skaters1;
@@ -177,7 +216,7 @@ export class LiveComponent implements OnInit, OnDestroy {
       },
       error: () => {
         console.error(`Failed to load game data`);
-      }
+      },
     });
   }
 
@@ -201,14 +240,16 @@ export class LiveComponent implements OnInit, OnDestroy {
         ? this.jamService.getJamDelta(game.id, since)
         : this.jamService.getJamByGameId(game.id),
     }).subscribe({
-      next: ({game: freshGame, jams}) => {
-        this.jams = Array.isArray(jams) ? jams : JamMerge.merge(this.jams, jams);
+      next: ({ game: freshGame, jams }) => {
+        this.jams = Array.isArray(jams)
+          ? jams
+          : JamMerge.merge(this.jams, jams);
         this.since = JamMerge.latestUpdatedOn(this.jams);
         this.applyState(freshGame);
       },
       error: () => {
         console.error(`Failed to load jams`);
-      }
+      },
     });
   }
 
@@ -216,25 +257,35 @@ export class LiveComponent implements OnInit, OnDestroy {
     if (!this.team1 || !this.team2) {
       return;
     }
-    this.state$.invoke(state => state.refresh(
-      this.team1!, this.team2!, this.skaters1, this.skaters2, this.lines1, this.lines2, game, this.jams));
+    this.state$.invoke((state) =>
+      state.refresh(
+        this.team1!,
+        this.team2!,
+        this.skaters1,
+        this.skaters2,
+        this.lines1,
+        this.lines2,
+        game,
+        this.jams,
+      ),
+    );
   }
 
   public goToGame(): void {
     const state = this.state$.getValue();
-    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id);
+    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id)!;
     RouterTools.goToGame(this.router, gameId);
   }
 
   public goToGameJams(): void {
     const state = this.state$.getValue();
-    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id);
+    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id)!;
     RouterTools.goToGameJams(this.router, gameId);
   }
 
   public goToGameJams2(): void {
     const state = this.state$.getValue();
-    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id);
+    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id)!;
     RouterTools.goToGameJams2(this.router, gameId);
   }
 
@@ -243,20 +294,20 @@ export class LiveComponent implements OnInit, OnDestroy {
   }
 
   public withJammerVsJammerMode(mode: VersusMode): void {
-    this.state$.invoke(state => state.withJammerVsJammerMode(mode));
+    this.state$.invoke((state) => state.withJammerVsJammerMode(mode));
   }
 
   public withJammerVsLineMode(mode: VersusMode): void {
-    this.state$.invoke(state => state.withJammerVsLineMode(mode));
+    this.state$.invoke((state) => state.withJammerVsLineMode(mode));
   }
 
   public withJammerVsPivotMode(mode: VersusMode): void {
-    this.state$.invoke(state => state.withJammerVsPivotMode(mode));
+    this.state$.invoke((state) => state.withJammerVsPivotMode(mode));
   }
 
   private goTo(mode: LiveMode): void {
     const state = this.state$.getValue();
-    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id);
+    const gameId = Objects.ifNull(state.data.gameId, state.data.game?.id)!;
     RouterTools.goToGameStats(this.router, gameId!, mode);
   }
 }

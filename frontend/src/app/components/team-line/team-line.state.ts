@@ -65,7 +65,7 @@ export class TeamLineState {
       actions: actions,
       displayName: line?.displayName || '',
       displayNameError: '',
-      isActive: !!line ? line.isActive : true,
+      isActive: line ? line.isActive : true,
       dirty: false,
       loading: false,
     }).validate();

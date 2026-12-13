@@ -15,7 +15,7 @@ export class JamExtraData {
       return JamExtraData.empty();
     }
 
-    const candidate = typeof json === 'string' ? JSON.parse(json) : json as any;
+    const candidate = typeof json === 'string' ? JSON.parse(json) : json as Record<string, unknown>;
     return new JamExtraData(candidate.penalties || [], candidate.laps || []);
   }
 

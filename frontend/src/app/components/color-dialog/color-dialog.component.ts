@@ -1,25 +1,38 @@
 import {
-  AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild
-} from "@angular/core";
-import {Color} from "../../models/color";
-import {Message} from "../../models/message";
-import {ColorService} from "../../services/color.service";
-import {NotificationService} from "../../services/notification.service";
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnInit,
+  Output,
+  ViewChild,
+  inject,
+} from '@angular/core';
+import { Color } from '../../models/color';
+import { Message } from '../../models/message';
+import { ColorService } from '../../services/color.service';
+import { NotificationService } from '../../services/notification.service';
+import { IconComponent } from '../icon/icon.component';
 
 /**
  * A dialog to add a color, or to edit the given one.
  */
 @Component({
-    selector: 'app-color-dialog',
-    templateUrl: './color-dialog.component.html',
-    styleUrls: ['./color-dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-color-dialog',
+  templateUrl: './color-dialog.component.html',
+  styleUrls: ['./color-dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [IconComponent],
 })
 export class ColorDialogComponent implements OnInit, AfterViewInit {
+  private colorService = inject(ColorService);
+  private notificationService = inject(NotificationService);
 
-  @ViewChild("glassPane") glassPane?: ElementRef;
-  @ViewChild("nameInput") nameInput?: ElementRef;
+  @ViewChild('glassPane') glassPane?: ElementRef;
+  @ViewChild('nameInput') nameInput?: ElementRef;
 
   @Input()
   public color?: Color;
@@ -42,10 +55,6 @@ export class ColorDialogComponent implements OnInit, AfterViewInit {
   public hex: string = '#00aaaa';
   public error: string = '';
 
-  constructor(private colorService: ColorService,
-              private notificationService: NotificationService) {
-  }
-
   ngOnInit(): void {
     if (this.color) {
       this.name = this.color.name;
@@ -57,13 +66,13 @@ export class ColorDialogComponent implements OnInit, AfterViewInit {
     setTimeout(() => this.nameInput?.nativeElement.focus());
   }
 
-  public withName(event: any): void {
-    this.name = event.target.value;
+  public withName(event: Event): void {
+    this.name = (event.target as HTMLInputElement).value;
     this.error = '';
   }
 
-  public withHex(event: any): void {
-    this.hex = event.target.value;
+  public withHex(event: Event): void {
+    this.hex = (event.target as HTMLInputElement).value;
   }
 
   public save(): void {
@@ -71,23 +80,31 @@ export class ColorDialogComponent implements OnInit, AfterViewInit {
     if (!name || this.saving) {
       return;
     }
-    if (this.colors.some(color => color.id !== this.color?.id && color.name.toLowerCase() === name.toLowerCase())) {
+    if (
+      this.colors.some(
+        (color) =>
+          color.id !== this.color?.id &&
+          color.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
       this.error = 'There is already a color with this name';
       return;
     }
 
     this.saving = true;
-    const payload = {name: name, hex: this.hex};
-    const request = this.color ? this.colorService.update(this.color.id!, payload) : this.colorService.create(payload);
+    const payload = { name: name, hex: this.hex };
+    const request = this.color
+      ? this.colorService.update(this.color.id!, payload)
+      : this.colorService.create(payload);
     request.subscribe({
-      next: color => {
+      next: (color) => {
         this.saving = false;
         this.saveEvent.emit(color);
       },
       error: () => {
         this.saving = false;
         this.notificationService.show(Message.error('Failed to save color'));
-      }
+      },
     });
   }
 

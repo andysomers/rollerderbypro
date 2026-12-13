@@ -1,4 +1,3 @@
-import {Objects} from "../../../tools/objects";
 
 export class TestDifficulty {
 

@@ -1,9 +1,11 @@
 """
 Django development settings.
 """
+import os
 import sys
 
 from .base import *  # noqa: F401, F403
+from .base import DATABASES
 
 DEBUG = True
 
@@ -21,7 +23,7 @@ CSRF_TRUSTED_ORIGINS = [
 CSRF_COOKIE_SECURE = False
 
 # Database - use docker service name
-DATABASES['default']['HOST'] = os.environ.get('DB_HOST', 'mysql')  # noqa: F405
+DATABASES['default']['HOST'] = os.environ.get('DB_HOST', 'mysql')
 
 # Use SQLite for tests (faster and doesn't require special DB permissions)
 if 'test' in sys.argv:

@@ -3,7 +3,6 @@ import {Team} from "../../models/team";
 import {Skater} from "../../models/skater";
 import {Action} from "../../models/action";
 import {SearchTools} from "../../tools/search.tools";
-import {Objects} from "../../tools/objects";
 
 export interface TeamData {
   leagueId?: number;

@@ -8,19 +8,19 @@ describe('AdminRedirectComponent', () => {
   let router: { navigate: ReturnType<typeof vi.fn> };
 
   function open(scopes: string[] | undefined) {
-    const session = scopes === undefined ? undefined : {scopes};
+    const session = scopes === undefined ? undefined : { scopes };
     TestBed.configureTestingModule({
-      declarations: [AdminRedirectComponent],
+      imports: [AdminRedirectComponent],
       providers: [
-        {provide: Router, useValue: router},
-        {provide: SessionService, useValue: {session}},
+        { provide: Router, useValue: router },
+        { provide: SessionService, useValue: { session } },
       ],
     });
     TestBed.createComponent(AdminRedirectComponent).detectChanges();
   }
 
   beforeEach(() => {
-    router = {navigate: vi.fn()};
+    router = { navigate: vi.fn() };
   });
 
   it('sends a visitor without session to access denied', () => {

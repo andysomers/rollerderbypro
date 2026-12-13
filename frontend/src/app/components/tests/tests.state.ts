@@ -94,7 +94,7 @@ export class TestsState {
       tests.filter(test => test.type === TestType.TEST).sort(this.sortFunc()),
     ];
     const practiceTests: Test[][] = [];
-    for (let category of TestCategory.VALUES) {
+    for (const category of TestCategory.VALUES) {
       const testsForCategory = tests.filter(test => ![TestType.MANDATORY, TestType.TEST].includes(test.type) && test.category === category);
       practiceTests.push(testsForCategory.sort(this.sortFunc()));
     }

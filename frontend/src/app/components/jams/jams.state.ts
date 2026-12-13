@@ -171,7 +171,7 @@ export class JamsState {
     const skaters = teamIndex === 0 ? this.data.skaters1 : this.data.skaters2;
     const extraDatas = this.data.jamExtraDatas;
 
-    let laps: LapInfo[] = [];
+    const laps: LapInfo[] = [];
     for (let i = 0; i < extraDatas.length; i++) {
       const extraData = extraDatas[i];
       const jam = this.data.jams[i];

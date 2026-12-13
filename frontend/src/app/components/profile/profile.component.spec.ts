@@ -88,8 +88,7 @@ describe('ProfileComponent derby number', () => {
       show: vi.fn().mockName('NotificationService.show'),
     };
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [ProfileComponent, CheckboxComponent],
+      imports: [CommonModule, ProfileComponent, CheckboxComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: UserService, useValue: userService },
@@ -107,7 +106,9 @@ describe('ProfileComponent derby number', () => {
         { provide: TenantService, useValue: {} },
         { provide: Router, useValue: {} },
       ],
-    });
+    })
+      .overrideComponent(ProfileComponent, { set: { imports: [CommonModule, CheckboxComponent], schemas: [NO_ERRORS_SCHEMA] } })
+      .overrideComponent(CheckboxComponent, { set: { imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA] } });
   });
 
   it('is saved for all tenants by default', () => {
@@ -152,7 +153,7 @@ describe('ProfileComponent derby number', () => {
 
   it('stays the same when only other fields change', () => {
     const page = create({ 1: '7', 2: '' });
-    page.comp.withPronouns({ target: { value: 'they/them' } });
+    page.comp.withPronouns({ target: { value: 'they/them' } } as unknown as Event);
     const payload = page.save();
     expect(payload.derbyNumbers).toEqual({});
     expect(payload.pronouns).toBe('they/them');

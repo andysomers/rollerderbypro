@@ -124,7 +124,7 @@ export class TestStudyState {
 
   private validateCards(candidates: CardData[] | undefined): boolean {
     return !!candidates && candidates.length > 0 && candidates.filter(card => {
-      const hasProperties = card && card.hasOwnProperty('questionIndex') && card.hasOwnProperty('hard') && card.hasOwnProperty('good') && card.hasOwnProperty('easy');
+      const hasProperties = card && Object.hasOwn(card, 'questionIndex') && Object.hasOwn(card, 'hard') && Object.hasOwn(card, 'good') && Object.hasOwn(card, 'easy');
       if (!hasProperties) {
         return false;
       }

@@ -7,9 +7,15 @@ describe('DateComponent', () => {
   let fixture: ComponentFixture<DateComponent>;
   let emitted: (Date | undefined)[];
 
-  const inputs = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('input')) as HTMLInputElement[];
-  const values = () => inputs().map(i => i.value);
-  const buttons = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')) as HTMLButtonElement[];
+  const inputs = () =>
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('input'),
+    ) as HTMLInputElement[];
+  const values = () => inputs().map((i) => i.value);
+  const buttons = () =>
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ) as HTMLButtonElement[];
 
   function enter(index: number, value: string) {
     inputs()[index].value = value;
@@ -28,13 +34,14 @@ describe('DateComponent', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [DateComponent],
+      imports: [CommonModule, DateComponent],
       schemas: [NO_ERRORS_SCHEMA],
-    });
+    })
+      // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+      .overrideComponent(DateComponent, { set: { imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA] } });
     fixture = TestBed.createComponent(DateComponent);
     emitted = [];
-    fixture.componentInstance.dateEvent.subscribe(d => emitted.push(d));
+    fixture.componentInstance.dateEvent.subscribe((d) => emitted.push(d));
     fixture.detectChanges();
   });
 
@@ -152,12 +159,12 @@ describe('DateComponent', () => {
     it('disables all fields and hides the buttons', () => {
       fixture.componentInstance.disabled = true;
       fixture.detectChanges();
-      expect(inputs().every(i => i.disabled)).toBe(true);
+      expect(inputs().every((i) => i.disabled)).toBe(true);
       expect(buttons().length).toBe(0);
     });
 
     it('is enabled with buttons by default', () => {
-      expect(inputs().every(i => !i.disabled)).toBe(true);
+      expect(inputs().every((i) => !i.disabled)).toBe(true);
       expect(buttons().length).toBe(2);
     });
   });

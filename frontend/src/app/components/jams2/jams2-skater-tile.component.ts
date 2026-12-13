@@ -1,20 +1,27 @@
-import {Component, EventEmitter, Input, Output, ViewChild, ChangeDetectionStrategy} from "@angular/core";
-import {Skater} from "../../models/skater";
-import {RendererTools} from "../../tools/renderer.tools";
-import {SelectComponent} from "../select/select.component";
+import {
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  ViewChild,
+  ChangeDetectionStrategy,
+} from '@angular/core';
+import { Skater } from '../../models/skater';
+import { RendererTools } from '../../tools/renderer.tools';
+import { SelectComponent } from '../select/select.component';
+import { IconComponent } from '../icon/icon.component';
 
 // Reusable jersey-style skater tile: a large number with the name below, an
 // optional corner role icon (jammer/pivot) and an optional penalty footer.
 // Clicking the body opens the shared skater-selection dialog.
 @Component({
-    selector: 'app-jams2-skater-tile',
-    templateUrl: './jams2-skater-tile.component.html',
-    styleUrls: ['./jams2-skater-tile.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-jams2-skater-tile',
+  templateUrl: './jams2-skater-tile.component.html',
+  styleUrls: ['./jams2-skater-tile.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [IconComponent, SelectComponent],
 })
 export class Jams2SkaterTileComponent {
-
   protected readonly RendererTools = RendererTools;
 
   @ViewChild('select') select?: SelectComponent;

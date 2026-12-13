@@ -1,16 +1,13 @@
-import {Injectable} from "@angular/core";
-import {Objects} from "../tools/objects";
-import {SessionService} from "./session.service";
-import {AbstractStorageService} from "./abstract-storage.service";
+import { Injectable, inject } from '@angular/core';
+import { Objects } from '../tools/objects';
+import { SessionService } from './session.service';
+import { AbstractStorageService } from './abstract-storage.service';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class UserStorageService extends AbstractStorageService {
-
-  constructor(private sessionService: SessionService) {
-    super();
-  }
+  private sessionService = inject(SessionService);
 
   public override set<A>(key: string, value: A | undefined): void {
     const userId = this.getUserId();

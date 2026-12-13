@@ -1,7 +1,6 @@
 import {League} from "../../models/league";
 import {Team} from "../../models/team";
 import {SearchTools} from "../../tools/search.tools";
-import {GameInfo} from "../games/games.state";
 
 export interface TeamInfo {
   team: Team;

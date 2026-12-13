@@ -2,26 +2,26 @@ import equal from "fast-deep-equal";
 
 export class Objects {
 
-  public static isEqual(current: any, next: any): boolean {
+  public static isEqual(current: unknown, next: unknown): boolean {
     return equal(current, next);
   }
 
-  public static isNull(obj: any): boolean {
+  public static isNull(obj: unknown): boolean {
     return obj === null || obj === undefined;
   }
 
-  public static isNotNull(obj: any): boolean {
+  public static isNotNull(obj: unknown): boolean {
     return !Objects.isNull(obj);
   }
 
-  public static ifNull(obj: any, defaultValue: any): any {
-    return Objects.isNull(obj) ? defaultValue : obj;
+  public static ifNull<T, D = T>(obj: T | null | undefined, defaultValue: D): T | D {
+    return obj === null || obj === undefined ? defaultValue : obj;
   }
 
-  public static toNumber(value: any): number | undefined {
+  public static toNumber(value: unknown): number | undefined {
     try {
       return Objects.isNull(value) || isNaN(Number(value)) ? undefined : Number(value);
-    } catch (e) {
+    } catch {
       return undefined;
     }
   }

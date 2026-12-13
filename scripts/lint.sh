@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linters and type checks: Ruff (backend), ESLint and tsc (frontend).
+# Linters and type checks: Ruff (backend), ESLint and type check (frontend).
 #
 #   scripts/lint.sh            # everything
 #   scripts/lint.sh --fast     # Ruff + ESLint only (what the pre-commit hook runs; skips tsc)
@@ -8,9 +8,8 @@
 # Prints one line per tool on success and only the findings otherwise (VERBOSE=1 for all output).
 # Without Ruff or Node 22+ on this computer it runs in Docker.
 #
-# Existing ESLint findings are baselined in frontend/eslint-suppressions.json: they don't fail,
-# new ones do. After fixing some, shrink the baseline with `npx eslint . --prune-suppressions`
-# (in frontend/). Existing Ruff findings are ignored per file in backend/ruff.toml.
+# There is no baseline: every finding fails. Rules are switched off only deliberately, with the reason
+# next to it in frontend/eslint.config.mjs.
 . "$(dirname "$0")/lib.sh"
 
 fast=0; fix=0
@@ -41,7 +40,7 @@ frontend_setup || exit 1
 eslint_args=(npx eslint . --max-warnings 0); [ $fix -eq 1 ] && eslint_args+=(--fix)
 run_quiet "eslint (frontend)" frontend_run "${eslint_args[@]}" || rc=1
 if [ $fast -eq 0 ]; then
-  run_quiet "tsc (frontend)" frontend_run npm run typecheck --silent || rc=1
+  run_quiet "type check (frontend)" frontend_run npm run typecheck --silent || rc=1
 fi
 
 [ $rc -eq 0 ] && echo "Lint passed." || echo "Lint failed."

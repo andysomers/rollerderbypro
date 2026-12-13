@@ -86,7 +86,7 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      - name: Type check (tsc)
+      - name: Type check (app incl. templates, specs)
         run: npm run typecheck
 
       # Vitest with jsdom: no browser needed. Coverage counts every file under

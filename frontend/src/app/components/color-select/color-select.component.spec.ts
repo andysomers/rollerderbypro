@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import type { Mock } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
@@ -56,13 +58,15 @@ describe('ColorSelectComponent', () => {
       show: vi.fn().mockName('NotificationService.show'),
     };
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [
+      imports: [
+        CommonModule,
         ColorSelectComponent,
         ColorDialogComponent,
         SelectComponent,
       ],
       providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(), // icons request their SVGs; never answered here
         { provide: ColorService, useValue: colorService },
         { provide: NotificationService, useValue: notificationService },
       ],

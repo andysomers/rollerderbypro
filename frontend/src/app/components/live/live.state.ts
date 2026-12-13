@@ -273,7 +273,8 @@ export class LiveState {
   }
 
   public get showSkaters(): boolean {
-    return false && this.data.mode === LiveMode.SKATER_PERFORMANCE && this.skatersAvailable();
+    // Switched off (was `false && ...`); restore `this.data.mode === LiveMode.SKATER_PERFORMANCE && this.skatersAvailable()` to enable.
+    return false;
   }
 
   public get showJammerVsJammer(): boolean {
@@ -662,7 +663,7 @@ export class LiveState {
 
   private updateLineRelScores(): LiveState {
     let maxScore = 1;
-    for (let teamLines of this.data.lineInfos) {
+    for (const teamLines of this.data.lineInfos) {
       for (const lineInfo of teamLines) {
         maxScore = Math.max(maxScore, lineInfo.score);
         maxScore = Math.max(maxScore, lineInfo.scoreMin);

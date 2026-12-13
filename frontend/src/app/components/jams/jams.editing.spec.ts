@@ -124,20 +124,20 @@ describe('JamsComponent editing', () => {
     beforeEach(() => seed([makeJam(1, 1, { team1Score: 3, team2Score: 0 }), makeJam(1, 2)]));
 
     it('typed score is sent as a number for the right jam and team', () => {
-      comp.withTeam1Score(0, 1, { target: { value: '7' } });
+      comp.withTeam1Score(0, 1, { target: { value: '7' } } as unknown as Event);
       expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 2, team1Score: 7 });
 
-      comp.withTeam2Score(0, 0, { target: { value: '12' } });
+      comp.withTeam2Score(0, 0, { target: { value: '12' } } as unknown as Event);
       expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team2Score: 12 });
     });
 
     it('typing 0 is allowed, a negative score is never sent', () => {
-      comp.withTeam1Score(0, 0, { target: { value: '0' } });
+      comp.withTeam1Score(0, 0, { target: { value: '0' } } as unknown as Event);
       expect(lastPayload().team1Score).toBe(0);
       expect(jamService.createOrUpdateJam).toHaveBeenCalledTimes(1);
 
-      comp.withTeam1Score(0, 0, { target: { value: '-1' } });
-      comp.withTeam2Score(0, 0, { target: { value: '-5' } });
+      comp.withTeam1Score(0, 0, { target: { value: '-1' } } as unknown as Event);
+      comp.withTeam2Score(0, 0, { target: { value: '-5' } } as unknown as Event);
       expect(jamService.createOrUpdateJam).toHaveBeenCalledTimes(1);
     });
 
@@ -153,7 +153,7 @@ describe('JamsComponent editing', () => {
     });
 
     it('decrease works down to exactly 0', () => {
-      comp.withTeam2Score(0, 0, { target: { value: '1' } });
+      comp.withTeam2Score(0, 0, { target: { value: '1' } } as unknown as Event);
       jamService.createOrUpdateJam.mockClear();
       comp.decreaseTeam2Score(0, 0);
       expect(lastPayload()).toEqual({ gameId: 71, period: 1, jamNumber: 1, team2Score: 0 });

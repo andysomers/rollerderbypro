@@ -1,21 +1,18 @@
-import {Injectable} from "@angular/core";
-import {environment} from "../../environment";
-import { HttpClient } from "@angular/common/http";
-import {Observable} from "rxjs";
-import {TeamLine} from "../models/team-line";
-import {Action} from "../models/action";
-import {Url} from "../models/url";
-
+import { Injectable, inject } from '@angular/core';
+import { environment } from '../../environment';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { TeamLine } from '../models/team-line';
+import { Action } from '../models/action';
+import { Url } from '../models/url';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class TeamLineService {
+  private http = inject(HttpClient);
 
   private teamLines = Url.create(environment.backendUrl + '/stats/team-lines');
-
-  constructor(private http: HttpClient) {
-  }
 
   public getTeamLines(): Observable<TeamLine[]> {
     return this.http.get<TeamLine[]>(this.teamLines.path);
@@ -33,7 +30,10 @@ export class TeamLineService {
     return this.http.post<TeamLine>(this.teamLines.path, teamLine);
   }
 
-  public updateTeamLine(id: number, teamLine: Partial<TeamLine>): Observable<TeamLine> {
+  public updateTeamLine(
+    id: number,
+    teamLine: Partial<TeamLine>,
+  ): Observable<TeamLine> {
     return this.http.put<TeamLine>(`${this.teamLines.path}?id=${id}`, teamLine);
   }
 

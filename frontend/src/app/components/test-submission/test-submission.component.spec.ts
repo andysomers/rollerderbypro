@@ -18,7 +18,12 @@ import { TestType } from '../../models/learning/domain/test-type';
 
 const STORAGE_KEY = 'test.fill-in.7';
 
-function question(id: number, text: string, answers: [string, boolean][], rationale?: string): any {
+function question(
+  id: number,
+  text: string,
+  answers: [string, boolean][],
+  rationale?: string,
+): any {
   return {
     id,
     testId: 7,
@@ -29,10 +34,25 @@ function question(id: number, text: string, answers: [string, boolean][], ration
 }
 
 // Q1: one right answer (A); Q2: one right answer (C).
-const Q1 = question(1, 'Q1', [['A', true], ['B', false]], 'Because A');
-const Q2 = question(2, 'Q2', [['C', true], ['D', false]]);
+const Q1 = question(
+  1,
+  'Q1',
+  [
+    ['A', true],
+    ['B', false],
+  ],
+  'Because A',
+);
+const Q2 = question(2, 'Q2', [
+  ['C', true],
+  ['D', false],
+]);
 // Q3: two right answers.
-const Q3 = question(3, 'Q3', [['E', true], ['F', true], ['G', false]]);
+const Q3 = question(3, 'Q3', [
+  ['E', true],
+  ['F', true],
+  ['G', false],
+]);
 
 function card(q: any, answers: number[] = []): any {
   return {
@@ -68,17 +88,20 @@ describe('TestSubmissionComponent', () => {
       of({ id: 7, displayName: 'Rules test', type: o.type ?? TestType.TEST }),
     );
     questionService.allByTestId.mockReturnValue(of(questions));
-    userStorage.get.mockReturnValue(o.persisted ?? (o.submission ? undefined : questions.map((q) => card(q))));
+    userStorage.get.mockReturnValue(
+      o.persisted ?? (o.submission ? undefined : questions.map((q) => card(q))),
+    );
     if (o.submission) {
       submissionService.oneById.mockReturnValue(of(o.submission));
     }
     const params = convertToParamMap({
       testId: '7',
-      ...(o.submissionId === undefined ? {} : { submissionId: String(o.submissionId) }),
+      ...(o.submissionId === undefined
+        ? {}
+        : { submissionId: String(o.submissionId) }),
     });
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [TestSubmissionComponent, MarkdownPipe],
+      imports: [CommonModule, TestSubmissionComponent, MarkdownPipe],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: TestService, useValue: testService },
@@ -102,10 +125,15 @@ describe('TestSubmissionComponent', () => {
             },
           },
         },
-        { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(params), snapshot: { paramMap: params } },
+        },
         { provide: Router, useValue: router },
       ],
-    });
+    })
+      // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+      .overrideComponent(TestSubmissionComponent, { set: { imports: [CommonModule, MarkdownPipe], schemas: [NO_ERRORS_SCHEMA] } });
     const fixture = TestBed.createComponent(TestSubmissionComponent);
     fixture.detectChanges();
     return fixture;
@@ -119,21 +147,28 @@ describe('TestSubmissionComponent', () => {
     (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
   const answerRows = (f: ComponentFixture<any>) =>
-    qa(f, '.field .list > div').filter((e) => e.querySelector('.list-text-secondary, .list-text-primary'));
+    qa(f, '.field .list > div').filter((e) =>
+      e.querySelector('.list-text-secondary, .list-text-primary'),
+    );
   const answerTexts = (f: ComponentFixture<any>) =>
-    answerRows(f).map((e) => text(e.querySelector('.list-text-secondary, .list-text-primary')));
+    answerRows(f).map((e) =>
+      text(e.querySelector('.list-text-secondary, .list-text-primary')),
+    );
   const selected = (f: ComponentFixture<any>) =>
     answerRows(f)
       .filter((e) => e.classList.contains('list-item-primary'))
       .map((e) => text(e.querySelector('.list-text-primary')));
   const choose = (f: ComponentFixture<any>, answer: string) => {
     const row = answerRows(f).find(
-      (e) => text(e.querySelector('.list-text-secondary, .list-text-primary')) === answer,
+      (e) =>
+        text(e.querySelector('.list-text-secondary, .list-text-primary')) ===
+        answer,
     )!;
     row.click();
     f.detectChanges();
   };
-  const buttons = (f: ComponentFixture<any>) => qa(f, '.field-actions button') as HTMLButtonElement[];
+  const buttons = (f: ComponentFixture<any>) =>
+    qa(f, '.field-actions button') as HTMLButtonElement[];
   const previous = (f: ComponentFixture<any>) => buttons(f)[0];
   const forward = (f: ComponentFixture<any>) => buttons(f)[1];
   const click = (f: ComponentFixture<any>, b: HTMLButtonElement) => {
@@ -142,7 +177,11 @@ describe('TestSubmissionComponent', () => {
   };
   const progress = (f: ComponentFixture<any>) => text(q(f, '.progress'));
   const icons = (f: ComponentFixture<any>) =>
-    answerRows(f).map((e) => Array.from(e.querySelectorAll('app-icon')).map((i) => i.getAttribute('name')));
+    answerRows(f).map((e) =>
+      Array.from(e.querySelectorAll('app-icon')).map((i) =>
+        i.getAttribute('name'),
+      ),
+    );
 
   beforeEach(() => {
     testService = { oneById: vi.fn() };
@@ -198,8 +237,7 @@ describe('TestSubmissionComponent', () => {
       testService.oneById.mockReturnValue(throwError(() => new Error('x')));
       const params = convertToParamMap({ testId: '7' });
       TestBed.configureTestingModule({
-        imports: [CommonModule],
-        declarations: [TestSubmissionComponent, MarkdownPipe],
+        imports: [CommonModule, TestSubmissionComponent, MarkdownPipe],
         schemas: [NO_ERRORS_SCHEMA],
         providers: [
           { provide: TestService, useValue: testService },
@@ -207,13 +245,27 @@ describe('TestSubmissionComponent', () => {
           { provide: TestSubmissionService, useValue: submissionService },
           { provide: NotificationService, useValue: notificationService },
           { provide: UserStorageService, useValue: userStorage },
-          { provide: SessionService, useValue: { session: { userId: 5, displayName: 'Jane' }, hasScope: () => of(false) } },
+          {
+            provide: SessionService,
+            useValue: {
+              session: { userId: 5, displayName: 'Jane' },
+              hasScope: () => of(false),
+            },
+          },
           { provide: DialogService, useValue: dialogService },
-          { provide: PageService, useValue: { invoke: (fn: any) => (pageState = fn(pageState)) } },
-          { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params } } },
+          {
+            provide: PageService,
+            useValue: { invoke: (fn: any) => (pageState = fn(pageState)) },
+          },
+          {
+            provide: ActivatedRoute,
+            useValue: { paramMap: of(params), snapshot: { paramMap: params } },
+          },
           { provide: Router, useValue: router },
         ],
-      });
+      })
+        // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+        .overrideComponent(TestSubmissionComponent, { set: { imports: [CommonModule, MarkdownPipe], schemas: [NO_ERRORS_SCHEMA] } });
       questionService.allByTestId.mockReturnValue(of([Q1]));
       const f = TestBed.createComponent(TestSubmissionComponent);
       f.detectChanges();
@@ -321,7 +373,10 @@ describe('TestSubmissionComponent', () => {
     });
 
     it('does not show a rationale for a question without one', () => {
-      const f = create({ type: TestType.PRACTICE, persisted: [card(Q2), card(Q1)] });
+      const f = create({
+        type: TestType.PRACTICE,
+        persisted: [card(Q2), card(Q1)],
+      });
       choose(f, 'C');
       expect(qa(f, '.field-label').map(text)).not.toContain('Rationale');
     });
@@ -380,7 +435,9 @@ describe('TestSubmissionComponent', () => {
       });
       expect(text(qa(f, '.summary-title')[0])).toBe("Jane's score:");
       expect(text(q(f, '.summary-score'))).toBe('50%');
-      expect(text(qa(f, '.summary-title')[1])).toBe('Keep practicing! (70% to pass)');
+      expect(text(qa(f, '.summary-title')[1])).toBe(
+        'Keep practicing! (70% to pass)',
+      );
     });
 
     it('a full score is "Perfect!" and the saved progress is cleared', () => {
@@ -396,7 +453,9 @@ describe('TestSubmissionComponent', () => {
     it('a failed submit shows an error and keeps the questions open', () => {
       const f = create();
       fillIn(f, 'A', 'C');
-      submissionService.create.mockReturnValue(throwError(() => new Error('x')));
+      submissionService.create.mockReturnValue(
+        throwError(() => new Error('x')),
+      );
       click(f, forward(f));
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({
         type: 'error',
@@ -413,7 +472,9 @@ describe('TestSubmissionComponent', () => {
       userStorage.set.mockClear();
       f.componentInstance.withAnswer(Q2.answers[1]);
       expect(userStorage.set).not.toHaveBeenCalled();
-      expect(f.componentInstance.state$.getValue().data.cards[1].answer.answers).toEqual([0]);
+      expect(
+        f.componentInstance.state$.getValue().data.cards[1].answer.answers,
+      ).toEqual([0]);
     });
   });
 
@@ -430,7 +491,7 @@ describe('TestSubmissionComponent', () => {
       ],
     };
 
-    it('fetches that submission and shows its score straight away, under its owner\'s name', () => {
+    it("fetches that submission and shows its score straight away, under its owner's name", () => {
       const f = create({ submissionId: 11, submission });
       expect(submissionService.oneById).toHaveBeenCalledWith(11);
       expect(text(qa(f, '.summary-title')[0])).toBe("Bob's score:");
@@ -442,13 +503,24 @@ describe('TestSubmissionComponent', () => {
     it('a weak result gets the encouraging slogan, a passing one "Well done!"', () => {
       let f = create({
         submissionId: 11,
-        submission: { ...submission, answers: [{ testQuestionId: 1, answers: [1] }, { testQuestionId: 2, answers: [1] }] },
+        submission: {
+          ...submission,
+          answers: [
+            { testQuestionId: 1, answers: [1] },
+            { testQuestionId: 2, answers: [1] },
+          ],
+        },
       });
       expect(text(q(f, '.summary-score'))).toBe('0%');
-      expect(text(qa(f, '.summary-title')[1])).toBe('Better luck next time! (70% to pass)');
+      expect(text(qa(f, '.summary-title')[1])).toBe(
+        'Better luck next time! (70% to pass)',
+      );
       TestBed.resetTestingModule();
 
-      const Q4 = question(4, 'Q4', [['H', true], ['I', false]]);
+      const Q4 = question(4, 'Q4', [
+        ['H', true],
+        ['I', false],
+      ]);
       f = create({
         submissionId: 11,
         questions: [Q1, Q2, Q3, Q4],
@@ -481,7 +553,9 @@ describe('TestSubmissionComponent', () => {
         },
       });
       expect(text(q(f, '.summary-score'))).toBe('50%');
-      expect(text(qa(f, '.summary-title')[1])).toBe('Keep practicing! (70% to pass)');
+      expect(text(qa(f, '.summary-title')[1])).toBe(
+        'Keep practicing! (70% to pass)',
+      );
     });
 
     it('cannot be answered again', () => {
@@ -503,7 +577,11 @@ describe('TestSubmissionComponent', () => {
 
       dialogService.show.mock.calls[0][0].onConfirm();
       expect(router.navigate).toHaveBeenCalledWith(['/tests', 7]);
-      expect(f.componentInstance.state$.getValue().data.cards.every((c) => c.answer.answers.length === 0)).toBe(true);
+      expect(
+        f.componentInstance.state$
+          .getValue()
+          .data.cards.every((c) => c.answer.answers.length === 0),
+      ).toBe(true);
     });
 
     it('cancelling keeps the answers and stays', () => {
@@ -518,7 +596,13 @@ describe('TestSubmissionComponent', () => {
     it('a finished result closes without asking', () => {
       const f = create({
         submissionId: 11,
-        submission: { id: 11, testId: 7, userId: 6, isFinished: true, answers: [] },
+        submission: {
+          id: 11,
+          testId: 7,
+          userId: 6,
+          isFinished: true,
+          answers: [],
+        },
       });
       f.componentInstance.close();
       expect(dialogService.show).not.toHaveBeenCalled();

@@ -92,15 +92,16 @@ describe('HomeComponent', () => {
       },
       hasScope: (scope: Scope) =>
         session$.pipe(map((s) => !!s && s.scopes.includes(scope as string))),
-      withCurrentTenant: vi.fn().mockImplementation((id: number) =>
-        session$.next({ ...session$.value, currentTenantId: id }),
-      ),
+      withCurrentTenant: vi
+        .fn()
+        .mockImplementation((id: number) =>
+          session$.next({ ...session$.value, currentTenantId: id }),
+        ),
       refreshToken: vi.fn().mockReturnValue(of(true)),
     };
     pageState = PageState.create({} as Router);
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [HomeComponent],
+      imports: [CommonModule, HomeComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: Router, useValue: router },
@@ -125,7 +126,9 @@ describe('HomeComponent', () => {
           },
         },
       ],
-    });
+    })
+      // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+      .overrideComponent(HomeComponent, { set: { imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA] } });
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
     return fixture;
@@ -158,10 +161,14 @@ describe('HomeComponent', () => {
     participantService = { allByUserId: vi.fn().mockReturnValue(of([])) };
     skillService = { all: vi.fn().mockReturnValue(of([])) };
     skillUserService = { allByUserId: vi.fn().mockReturnValue(of([])) };
-    tenantService = { getTenants: vi.fn().mockReturnValue(of([tenant(1), tenant(2)])) };
+    tenantService = {
+      getTenants: vi.fn().mockReturnValue(of([tenant(1), tenant(2)])),
+    };
     userService = { setCurrentTenant: vi.fn() };
     themeService = {
-      badgeColors: vi.fn().mockReturnValue({ background: '#111111', text: '#eeeeee' }),
+      badgeColors: vi
+        .fn()
+        .mockReturnValue({ background: '#111111', text: '#eeeeee' }),
       applyTenant: vi.fn(),
       reset: vi.fn(),
     };
@@ -181,7 +188,9 @@ describe('HomeComponent', () => {
     });
 
     it('without home access nothing is shown or requested', () => {
-      const f = create({ scopes: scopes(Scope.GAMES_READ, Scope.TESTS_READ, Scope.COURSES_READ) });
+      const f = create({
+        scopes: scopes(Scope.GAMES_READ, Scope.TESTS_READ, Scope.COURSES_READ),
+      });
       expect(q(f, '[data-testid="home-root"]')).toBeNull();
       expect(testService.all).not.toHaveBeenCalled();
       expect(gameService.all).not.toHaveBeenCalled();
@@ -231,7 +240,10 @@ describe('HomeComponent', () => {
   describe('current league card', () => {
     it('shows the league name, description and the derby number for that league', () => {
       tenantService.getTenants.mockReturnValue(
-        of([tenant(1, { name: 'Rollers', description: 'Best league' }), tenant(2)]),
+        of([
+          tenant(1, { name: 'Rollers', description: 'Best league' }),
+          tenant(2),
+        ]),
       );
       const f = create();
       const card = q(f, '[data-testid="home-tenant-card"]');
@@ -246,16 +258,26 @@ describe('HomeComponent', () => {
     });
 
     it('shows the initials badge when the league has no logo, the logo otherwise', () => {
-      tenantService.getTenants.mockReturnValue(of([tenant(1, { shortName: ' abcde ' }), tenant(2)]));
+      tenantService.getTenants.mockReturnValue(
+        of([tenant(1, { shortName: ' abcde ' }), tenant(2)]),
+      );
       let f = create();
       expect(text(q(f, '.home-tenant-logo span'))).toBe('ABCD');
       expect(q(f, '.home-tenant-logo img')).toBeNull();
-      expect(q(f, '.home-tenant-logo')!.style.backgroundColor).toBe('rgb(17, 17, 17)');
+      expect(q(f, '.home-tenant-logo')!.style.backgroundColor).toBe(
+        'rgb(17, 17, 17)',
+      );
       expect(q(f, '.home-tenant-logo')!.style.color).toBe('rgb(238, 238, 238)');
       TestBed.resetTestingModule();
 
       tenantService.getTenants.mockReturnValue(
-        of([tenant(1, { name: 'Rollers', logoData: 'data:image/png;base64,AAAA' }), tenant(2)]),
+        of([
+          tenant(1, {
+            name: 'Rollers',
+            logoData: 'data:image/png;base64,AAAA',
+          }),
+          tenant(2),
+        ]),
       );
       f = create();
       const img = q(f, '.home-tenant-logo img') as HTMLImageElement;
@@ -280,12 +302,16 @@ describe('HomeComponent', () => {
 
     it('falls back to the current league alone when the session lists none of the loaded ones', () => {
       const f = create({ tenantIds: [9] });
-      expect(f.componentInstance.availableTenants.map((t) => t.id)).toEqual([1]);
+      expect(f.componentInstance.availableTenants.map((t) => t.id)).toEqual([
+        1,
+      ]);
       expect(q(f, '.home-tenant-change-button')).toBeNull();
     });
 
     it('a failed league lookup hides the league card', () => {
-      tenantService.getTenants.mockReturnValue(throwError(() => new Error('x')));
+      tenantService.getTenants.mockReturnValue(
+        throwError(() => new Error('x')),
+      );
       const f = create();
       expect(q(f, '[data-testid="home-tenant-card"]')).toBeNull();
       expect(f.componentInstance.availableTenants).toEqual([]);
@@ -294,9 +320,15 @@ describe('HomeComponent', () => {
     it('badge text: short name upper-cased and cut to 4, else the compact name, else TEN', () => {
       const comp = create().componentInstance;
       expect(comp.tenantBadge(tenant(1, { shortName: 'rd' }))).toBe('RD');
-      expect(comp.tenantBadge(tenant(1, { shortName: '  ', name: 'The Rollers' }))).toBe('THER');
-      expect(comp.tenantBadge(tenant(1, { shortName: undefined, name: 'ab' }))).toBe('AB');
-      expect(comp.tenantBadge(tenant(1, { shortName: '', name: '   ' }))).toBe('TEN');
+      expect(
+        comp.tenantBadge(tenant(1, { shortName: '  ', name: 'The Rollers' })),
+      ).toBe('THER');
+      expect(
+        comp.tenantBadge(tenant(1, { shortName: undefined, name: 'ab' })),
+      ).toBe('AB');
+      expect(comp.tenantBadge(tenant(1, { shortName: '', name: '   ' }))).toBe(
+        'TEN',
+      );
     });
   });
 
@@ -318,7 +350,9 @@ describe('HomeComponent', () => {
     });
 
     it('lists each public mandatory test as a tile that opens the test', () => {
-      testService.all.mockReturnValue(of([mandatory(1), mandatory(2), mandatory(3, { isPublic: false })]));
+      testService.all.mockReturnValue(
+        of([mandatory(1), mandatory(2), mandatory(3, { isPublic: false })]),
+      );
       const f = create();
       const tiles = qa(f, '[data-testid^="home-test-tile-"]');
       expect(tiles.map((t) => t.getAttribute('data-testid'))).toEqual([
@@ -374,7 +408,11 @@ describe('HomeComponent', () => {
     it('shows the live game first with matchup, start, location and opens its stats', () => {
       gameService.all.mockReturnValue(
         of([
-          game(1, { isLive: true, startDate: local('2024-06-15', 11, 30), location: ' Arena ' }),
+          game(1, {
+            isLive: true,
+            startDate: local('2024-06-15', 11, 30),
+            location: ' Arena ',
+          }),
           game(2, { startDate: local('2024-06-20', 18, 30) }),
         ]),
       );
@@ -395,10 +433,12 @@ describe('HomeComponent', () => {
         ]),
       );
       const f = create();
-      expect(text(q(f, '[data-testid="home-live-tile"] .home-tile-subtitle'))).toBe('Hall');
-      expect(text(q(f, '[data-testid="home-game-upcoming-2"] .home-tile-subtitle'))).toBe(
-        '2024-06-20 18:30',
-      );
+      expect(
+        text(q(f, '[data-testid="home-live-tile"] .home-tile-subtitle')),
+      ).toBe('Hall');
+      expect(
+        text(q(f, '[data-testid="home-game-upcoming-2"] .home-tile-subtitle')),
+      ).toBe('2024-06-20 18:30');
     });
 
     it('a live game appears once: not also as upcoming or recent', () => {
@@ -411,7 +451,9 @@ describe('HomeComponent', () => {
     });
 
     it('lists upcoming games as "Upcoming" tiles that open the game', () => {
-      gameService.all.mockReturnValue(of([game(2, { startDate: local('2024-06-20') })]));
+      gameService.all.mockReturnValue(
+        of([game(2, { startDate: local('2024-06-20') })]),
+      );
       const f = create();
       const tile = q(f, '[data-testid="home-game-upcoming-2"]')!;
       expect(text(tile)).toContain('Upcoming');
@@ -429,19 +471,27 @@ describe('HomeComponent', () => {
         ]),
       );
       const f = create();
-      expect(text(q(f, '[data-testid="home-game-recent-3"] .home-score'))).toBe('3-5');
+      expect(text(q(f, '[data-testid="home-game-recent-3"] .home-score'))).toBe(
+        '3-5',
+      );
       expect(q(f, '[data-testid="home-game-recent-4"] .home-score')).toBeNull();
-      expect(text(q(f, '[data-testid="home-game-recent-4"] .tile-bottom'))).toBe('Finished');
-      expect(text(q(f, '[data-testid="home-game-recent-5"] .home-score'))).toBe('0-0');
+      expect(
+        text(q(f, '[data-testid="home-game-recent-4"] .tile-bottom')),
+      ).toBe('Finished');
+      expect(text(q(f, '[data-testid="home-game-recent-5"] .home-score'))).toBe(
+        '0-0',
+      );
     });
 
     it('unknown teams are shown as Team 1 / Team 2', () => {
       teamService.getTeams.mockReturnValue(of([]));
-      gameService.all.mockReturnValue(of([game(2, { startDate: local('2024-06-20') })]));
-      const f = create();
-      expect(text(q(f, '[data-testid="home-game-upcoming-2"] .home-tile-title'))).toBe(
-        'Team 1 vs Team 2',
+      gameService.all.mockReturnValue(
+        of([game(2, { startDate: local('2024-06-20') })]),
       );
+      const f = create();
+      expect(
+        text(q(f, '[data-testid="home-game-upcoming-2"] .home-tile-title')),
+      ).toBe('Team 1 vs Team 2');
     });
 
     it('offers the game archive whenever there are games, and opens the games list', () => {
@@ -459,7 +509,9 @@ describe('HomeComponent', () => {
       expect(q(f, '[data-testid="home-games-card"]')).toBeNull();
       TestBed.resetTestingModule();
 
-      gameService.all.mockReturnValue(of([game(1, { startDate: local('2024-06-20') })]));
+      gameService.all.mockReturnValue(
+        of([game(1, { startDate: local('2024-06-20') })]),
+      );
       f = create({
         scopes: scopes(Scope.HOME_READ, Scope.GAMES_READ, Scope.TEAMS_READ),
       });
@@ -468,14 +520,28 @@ describe('HomeComponent', () => {
 
     it('cards order: a live game goes above study and courses, otherwise below them', () => {
       const tests = [
-        { id: 1, displayName: 'T', description: '', type: TestType.MANDATORY, isPublic: true },
+        {
+          id: 1,
+          displayName: 'T',
+          description: '',
+          type: TestType.MANDATORY,
+          isPublic: true,
+        },
       ];
       const courses = [
-        { id: 1, displayName: 'C', description: '', category: 'A', isActive: true },
+        {
+          id: 1,
+          displayName: 'C',
+          description: '',
+          category: 'A',
+          isActive: true,
+        },
       ];
       testService.all.mockReturnValue(of(tests));
       courseService.all.mockReturnValue(of(courses));
-      gameService.all.mockReturnValue(of([game(2, { startDate: local('2024-06-20') })]));
+      gameService.all.mockReturnValue(
+        of([game(2, { startDate: local('2024-06-20') })]),
+      );
       let f = create();
       expect(cardIds(f)).toEqual([
         'home-tenant-card',
@@ -504,7 +570,11 @@ describe('HomeComponent', () => {
       category,
       isActive: true,
     });
-    const participant = (courseId: number, status: CourseStatus, over: any = {}) => ({
+    const participant = (
+      courseId: number,
+      status: CourseStatus,
+      over: any = {},
+    ) => ({
       id: courseId,
       courseId,
       userId: 5,
@@ -512,7 +582,11 @@ describe('HomeComponent', () => {
       isActive: true,
       ...over,
     });
-    const skill = (id: number, courseId: number, isActive = true) => ({ id, courseId, isActive });
+    const skill = (id: number, courseId: number, isActive = true) => ({
+      id,
+      courseId,
+      isActive,
+    });
     const skillUser = (courseSkillId: number, trainerScore?: number) => ({
       id: courseSkillId,
       userId: 5,
@@ -536,7 +610,9 @@ describe('HomeComponent', () => {
           participant(4, CourseStatus.ENROLLED),
         ]),
       );
-      skillService.all.mockReturnValue(of([skill(11, 1), skill(12, 1), skill(13, 1, false)]));
+      skillService.all.mockReturnValue(
+        of([skill(11, 1), skill(12, 1), skill(13, 1, false)]),
+      );
       skillUserService.allByUserId.mockReturnValue(
         of([skillUser(11, 70), skillUser(12, 59), skillUser(13, 100)]),
       );
@@ -546,20 +622,27 @@ describe('HomeComponent', () => {
     it('lists only the courses the user takes or passed, sorted, without sort prefixes', () => {
       const f = setup();
       const tiles = qa(f, '[data-testid="home-courses-card"] .home-tile');
-      expect(tiles.map((t) => text(t.querySelector('.home-tile-title')))).toEqual([
-        'Intro',
-        'Basics',
-        'Extra',
-        'Course Catalog',
-      ]);
-      expect(text(tiles[0].querySelector('.home-tile-subtitle'))).toBe('About 2');
+      expect(
+        tiles.map((t) => text(t.querySelector('.home-tile-title'))),
+      ).toEqual(['Intro', 'Basics', 'Extra', 'Course Catalog']);
+      expect(text(tiles[0].querySelector('.home-tile-subtitle'))).toBe(
+        'About 2',
+      );
     });
 
     it('shows progress: passed, skills passed of active skills (pass mark 60), or in progress', () => {
       const f = setup();
-      const bottoms = qa(f, '[data-testid="home-courses-card"] .home-tile .tile-bottom').map(text);
+      const bottoms = qa(
+        f,
+        '[data-testid="home-courses-card"] .home-tile .tile-bottom',
+      ).map(text);
       // 70 passes, 59 does not, and the inactive skill 13 does not count
-      expect(bottoms).toEqual(['Passed', '1/2 skills', 'In progress', 'Explore Courses']);
+      expect(bottoms).toEqual([
+        'Passed',
+        '1/2 skills',
+        'In progress',
+        'Explore Courses',
+      ]);
     });
 
     it('shows the progress bar only for an enrolled course with skills', () => {
@@ -583,7 +666,9 @@ describe('HomeComponent', () => {
       courseService.all.mockReturnValue(of([course(3, 'Not joined')]));
       const f = create();
       const tiles = qa(f, '[data-testid="home-courses-card"] .home-tile');
-      expect(tiles.map((t) => text(t.querySelector('.home-tile-title')))).toEqual(['Course Catalog']);
+      expect(
+        tiles.map((t) => text(t.querySelector('.home-tile-title'))),
+      ).toEqual(['Course Catalog']);
     });
 
     it('an inactive enrollment does not show the course', () => {
@@ -592,7 +677,9 @@ describe('HomeComponent', () => {
         of([participant(1, CourseStatus.ENROLLED, { isActive: false })]),
       );
       const f = create();
-      expect(qa(f, '[data-testid="home-courses-card"] .home-tile').length).toBe(1);
+      expect(qa(f, '[data-testid="home-courses-card"] .home-tile').length).toBe(
+        1,
+      );
     });
 
     it('the courses card is hidden when no course exists', () => {
@@ -608,7 +695,9 @@ describe('HomeComponent', () => {
     }
 
     it('lets the user choose between their leagues only', () => {
-      tenantService.getTenants.mockReturnValue(of([tenant(1), tenant(2), tenant(3)]));
+      tenantService.getTenants.mockReturnValue(
+        of([tenant(1), tenant(2), tenant(3)]),
+      );
       const comp = setup({ tenantIds: [1, 2] });
       expect(comp.tenantIdValues).toEqual([1, 2]);
       expect(comp.availableTenants.map((t) => t.id)).toEqual([1, 2]);
@@ -623,7 +712,9 @@ describe('HomeComponent', () => {
 
       expect(userService.setCurrentTenant).toHaveBeenCalledWith(2);
       expect(sessionService.withCurrentTenant).toHaveBeenCalledWith(2);
-      expect(themeService.applyTenant).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
+      expect(themeService.applyTenant).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 2 }),
+      );
       expect(sessionService.refreshToken).toHaveBeenCalledTimes(1);
       expect(testService.all).toHaveBeenCalledTimes(1);
       expect(comp.state$.getValue().data.currentTenant?.id).toBe(2);
@@ -636,7 +727,9 @@ describe('HomeComponent', () => {
       comp.changeCurrentTenant(3); // asks for league 3, the server stored 2
       expect(userService.setCurrentTenant).toHaveBeenCalledWith(3);
       expect(sessionService.withCurrentTenant).toHaveBeenCalledWith(2);
-      expect(themeService.applyTenant).toHaveBeenCalledWith(expect.objectContaining({ id: 2 }));
+      expect(themeService.applyTenant).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 2 }),
+      );
     });
 
     it('a league outside the loaded ones resets the theme instead', () => {
@@ -667,7 +760,9 @@ describe('HomeComponent', () => {
     });
 
     it('a failed save shows an error and allows another try', () => {
-      userService.setCurrentTenant.mockReturnValue(throwError(() => new Error('x')));
+      userService.setCurrentTenant.mockReturnValue(
+        throwError(() => new Error('x')),
+      );
       const comp = setup();
       comp.changeCurrentTenant(2);
       expect(notificationService.show.mock.calls[0][0]).toMatchObject({

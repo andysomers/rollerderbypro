@@ -1,10 +1,10 @@
-﻿import {Component} from '@angular/core';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {AutoResizeDirective} from './auto-resize.directive';
+﻿import { Component } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AutoResizeDirective } from './auto-resize.directive';
 
 @Component({
   template: '<textarea appAutoResize></textarea>',
-  standalone: false,
+  imports: [AutoResizeDirective],
 })
 class HostComponent {}
 
@@ -16,8 +16,14 @@ describe('AutoResizeDirective', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     scrollHeight = 40;
-    vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(() => scrollHeight);
-    TestBed.configureTestingModule({declarations: [HostComponent, AutoResizeDirective]});
+    vi.spyOn(
+      HTMLTextAreaElement.prototype,
+      'scrollHeight',
+      'get',
+    ).mockImplementation(() => scrollHeight);
+    TestBed.configureTestingModule({
+      imports: [HostComponent],
+    });
     fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
     textarea = fixture.nativeElement.querySelector('textarea');
@@ -46,7 +52,9 @@ describe('AutoResizeDirective', () => {
     scrollHeight = 120;
     textarea.value = 'set by the app';
     // Change detection hook, called directly: the host view is not re-checked here.
-    fixture.debugElement.children[0].injector.get(AutoResizeDirective).ngDoCheck();
+    fixture.debugElement.children[0].injector
+      .get(AutoResizeDirective)
+      .ngDoCheck();
     expect(textarea.style.height).toBe('120px');
   });
 

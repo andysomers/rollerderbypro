@@ -221,7 +221,6 @@ export class TestSubmissionState {
     cards: CardData[] | undefined,
     submission: TestSubmission | undefined,
   ): TestSubmissionState {
-    userId = Objects.isNull(submission) ? userId : submission!.userId;
     const userDisplayName = Objects.isNull(submission)
       ? currentUserDisplayName
       : submission!.userDisplayName || currentUserDisplayName;
@@ -334,12 +333,12 @@ export class TestSubmissionState {
 
   private validateCards(candidates: CardData[] | undefined): boolean {
     return !!candidates && candidates.length > 0 && candidates.filter(card => {
-      const hasProperties = card && card.hasOwnProperty('question') && card.hasOwnProperty('answer') && card.hasOwnProperty('shuffledIndices');
+      const hasProperties = card && Object.hasOwn(card, 'question') && Object.hasOwn(card, 'answer') && Object.hasOwn(card, 'shuffledIndices');
       if (!hasProperties) {
         return false;
       }
-      const isQuestionValid = card.question.hasOwnProperty('question') && card.question.hasOwnProperty('answers');
-      const isAnswerValid = card.answer.hasOwnProperty('testQuestionId') && card.answer.hasOwnProperty('answers');
+      const isQuestionValid = Object.hasOwn(card.question, 'question') && Object.hasOwn(card.question, 'answers');
+      const isAnswerValid = Object.hasOwn(card.answer, 'testQuestionId') && Object.hasOwn(card.answer, 'answers');
       const isShuffledAnswersValid = Array.isArray(card.shuffledIndices);
       return isQuestionValid && isAnswerValid && isShuffledAnswersValid;
     }).length === candidates.length;

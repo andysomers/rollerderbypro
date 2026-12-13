@@ -1,4 +1,4 @@
-<ng-container *ngIf="!!(dialogOptions$ | async)">
+@if (!!(dialogOptions$ | async)) {
   <div class="dialog-glass-pane" #glassPane>
     <div class="dialog" #dialog>
       <div class="dialog-header">
@@ -28,4 +28,4 @@
       </div>
     </div>
   </div>
-</ng-container>
+}

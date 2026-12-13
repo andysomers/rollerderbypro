@@ -1,22 +1,31 @@
-<ng-container *ngIf="!hiddenTrigger">
-  <div class="select"
-       (click)="showDialog()"
-       [class.select-transparent]="transparent"
-       [class.select-disabled]="disabled">
+@if (!hiddenTrigger) {
+  <div
+    class="select"
+    (click)="showDialog()"
+    [class.select-transparent]="transparent"
+    [class.select-disabled]="disabled"
+  >
     <div class="select-text-container">
       <div class="select-text">
-        <div *ngIf="render(selection) as renderer">
-          <div *ngFor="let text of renderer.text;"
-               class="select-text-item"
-               [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
-            {{ text }}
+        @if (render(selection); as renderer) {
+          <div>
+            @for (text of renderer.text; track text) {
+              <div
+                class="select-text-item"
+                [style]="
+                  !renderer.color ? '' : 'color: ' + renderer.color + ';'
+                "
+              >
+                {{ text }}
+              </div>
+            }
           </div>
-        </div>
+        }
       </div>
     </div>
   </div>
-</ng-container>
-<ng-container *ngIf="dialogVisible">
+}
+@if (dialogVisible) {
   <div class="dialog-glass-pane" #glassPane>
     <div class="dialog" #dialog>
       <div class="dialog-header">
@@ -31,75 +40,119 @@
         <div class="dialog-scroll" #scroll>
           <div>
             <div class="list">
-              <div [class.list-item-secondary]="selection !== undefined"
-                   [class.list-item-primary]="selection === undefined"
-                   *ngIf="includeEmpty">
-                <div [class.list-text-secondary-empty]="selection !== undefined"
-                     [class.list-text-primary-empty]="selection === undefined"
-                     (click)="onSelect(undefined)">
-                  Empty
-                </div>
-              </div>
-
-              <div class="list-item-separator" *ngIf="includeEmpty"></div>
-
-              <div [class.list-item-secondary]="selection !== value"
-                   [class.list-item-primary]="selection === value"
-                   (click)="onSelect(value)"
-                   *ngFor="let value of values">
-                <div *ngIf="render(value) as renderer"
-                     [class.list-text-secondary]="selection !== value"
-                     [class.list-text-primary]="selection === value">
-                  <div *ngFor="let text of renderer.text;"
-                       class="select-text-item"
-                       [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
-                    {{ text }}
-                  </div>
-                  <app-icon name="magic" class="select-highlight" *ngIf="isHighlighted(value)"></app-icon>
-                </div>
-              </div>
-
-              <ng-container *ngIf="moreValues.length > 0">
-                <div class="list-item-separator" *ngIf="values.length > 0"></div>
-                <div class="list-item-secondary" *ngIf="!moreVisible">
-                  <div class="list-text-secondary" (click)="showMore()">
-                    More...
+              @if (includeEmpty) {
+                <div
+                  [class.list-item-secondary]="selection !== undefined"
+                  [class.list-item-primary]="selection === undefined"
+                >
+                  <div
+                    [class.list-text-secondary-empty]="selection !== undefined"
+                    [class.list-text-primary-empty]="selection === undefined"
+                    (click)="onSelect(undefined)"
+                  >
+                    Empty
                   </div>
                 </div>
-
-                <ng-container *ngIf="moreVisible || (values.length === 0 && moreValues.length > 0)">
-                  <ng-container *ngFor="let value of moreValues">
-                    <div [class.list-item-secondary]="selection !== value"
-                         [class.list-item-primary]="selection === value"
-                         (click)="onSelect(value)"
-                         *ngIf="!isPresentInValues(value)">
-                      <div *ngIf="render(value) as renderer"
-                           [class.list-text-secondary]="selection !== value"
-                           [class.list-text-primary]="selection === value">
-                        <div *ngFor="let text of renderer.text;"
-                             class="select-text-item"
-                             [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
+              }
+              @if (includeEmpty) {
+                <div class="list-item-separator"></div>
+              }
+              @for (value of values; track value) {
+                <div
+                  [class.list-item-secondary]="selection !== value"
+                  [class.list-item-primary]="selection === value"
+                  (click)="onSelect(value)"
+                >
+                  @if (render(value); as renderer) {
+                    <div
+                      [class.list-text-secondary]="selection !== value"
+                      [class.list-text-primary]="selection === value"
+                    >
+                      @for (text of renderer.text; track text) {
+                        <div
+                          class="select-text-item"
+                          [style]="
+                            !renderer.color
+                              ? ''
+                              : 'color: ' + renderer.color + ';'
+                          "
+                        >
                           {{ text }}
                         </div>
-                        <app-icon name="magic" class="select-highlight" *ngIf="isHighlighted(value)"></app-icon>
-                      </div>
+                      }
+                      @if (isHighlighted(value)) {
+                        <app-icon
+                          name="magic"
+                          class="select-highlight"
+                        ></app-icon>
+                      }
                     </div>
-                  </ng-container>
-                </ng-container>
-              </ng-container>
-
-              <ng-container *ngIf="addText">
+                  }
+                </div>
+              }
+              @if (moreValues.length > 0) {
+                @if (values.length > 0) {
+                  <div class="list-item-separator"></div>
+                }
+                @if (!moreVisible) {
+                  <div class="list-item-secondary">
+                    <div class="list-text-secondary" (click)="showMore()">
+                      More...
+                    </div>
+                  </div>
+                }
+                @if (
+                  moreVisible || (values.length === 0 && moreValues.length > 0)
+                ) {
+                  @for (value of moreValues; track value) {
+                    @if (!isPresentInValues(value)) {
+                      <div
+                        [class.list-item-secondary]="selection !== value"
+                        [class.list-item-primary]="selection === value"
+                        (click)="onSelect(value)"
+                      >
+                        @if (render(value); as renderer) {
+                          <div
+                            [class.list-text-secondary]="selection !== value"
+                            [class.list-text-primary]="selection === value"
+                          >
+                            @for (text of renderer.text; track text) {
+                              <div
+                                class="select-text-item"
+                                [style]="
+                                  !renderer.color
+                                    ? ''
+                                    : 'color: ' + renderer.color + ';'
+                                "
+                              >
+                                {{ text }}
+                              </div>
+                            }
+                            @if (isHighlighted(value)) {
+                              <app-icon
+                                name="magic"
+                                class="select-highlight"
+                              ></app-icon>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+                }
+              }
+              @if (addText) {
                 <div class="list-item-separator"></div>
                 <div class="list-item-secondary">
                   <div class="list-text-secondary" (click)="onAdd()">
                     {{ addText }}
                   </div>
                 </div>
-              </ng-container>
+              }
             </div>
           </div>
         </div>
       </div>
     </div>
   </div>
-</ng-container>
+}

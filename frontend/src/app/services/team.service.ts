@@ -1,20 +1,18 @@
-import {Injectable} from "@angular/core";
-import {environment} from "../../environment";
-import { HttpClient } from "@angular/common/http";
-import {Observable} from "rxjs";
-import {Team} from "../models/team";
-import {Action} from "../models/action";
-import {Url} from "../models/url";
+import { Injectable, inject } from '@angular/core';
+import { environment } from '../../environment';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Team } from '../models/team';
+import { Action } from '../models/action';
+import { Url } from '../models/url';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class TeamService {
+  private http = inject(HttpClient);
 
   private teams = Url.create(environment.backendUrl + '/stats/teams');
-
-  constructor(private http: HttpClient) {
-  }
 
   public getTeams(): Observable<Team[]> {
     return this.http.get<Team[]>(this.teams.path);

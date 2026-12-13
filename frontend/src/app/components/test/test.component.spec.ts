@@ -72,10 +72,11 @@ describe('TestComponent', () => {
   ): ComponentFixture<TestComponent> {
     testService.getActions.mockReturnValue(of(actions));
     submissionService.allByTestId.mockReturnValue(of(submissions));
-    const params = convertToParamMap(testId === undefined ? {} : { testId: String(testId) });
+    const params = convertToParamMap(
+      testId === undefined ? {} : { testId: String(testId) },
+    );
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [TestComponent],
+      imports: [CommonModule, TestComponent],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
         { provide: TestService, useValue: testService },
@@ -99,10 +100,15 @@ describe('TestComponent', () => {
             },
           },
         },
-        { provide: ActivatedRoute, useValue: { paramMap: of(params), snapshot: { paramMap: params } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: of(params), snapshot: { paramMap: params } },
+        },
         { provide: Router, useValue: router },
       ],
-    });
+    })
+      // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+      .overrideComponent(TestComponent, { set: { imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA] } });
     const fixture = TestBed.createComponent(TestComponent);
     fixture.detectChanges();
     return fixture;
@@ -114,7 +120,8 @@ describe('TestComponent', () => {
     Array.from(f.nativeElement.querySelectorAll(sel)) as HTMLElement[];
   const text = (el: Element | null | undefined) =>
     (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  const action = (name: string) => pageState.data.allActions.find((a) => a.text === name)!;
+  const action = (name: string) =>
+    pageState.data.allActions.find((a) => a.text === name)!;
 
   function type(f: ComponentFixture<any>, selector: string, value: string) {
     const el = q(f, selector) as HTMLInputElement;
@@ -132,8 +139,15 @@ describe('TestComponent', () => {
       delete: vi.fn().mockReturnValue(of(undefined)),
     };
     questionService = { allByTestId: vi.fn().mockReturnValue(of(questions)) };
-    submissionService = { allByTestId: vi.fn(), delete: vi.fn().mockReturnValue(of(undefined)) };
-    tenantService = { getTenants: vi.fn().mockReturnValue(of([{ id: 3, name: 'Home', description: '' }])) };
+    submissionService = {
+      allByTestId: vi.fn(),
+      delete: vi.fn().mockReturnValue(of(undefined)),
+    };
+    tenantService = {
+      getTenants: vi
+        .fn()
+        .mockReturnValue(of([{ id: 3, name: 'Home', description: '' }])),
+    };
     notificationService = { show: vi.fn() };
     dialogService = { show: vi.fn() };
     router = { navigate: vi.fn() };
@@ -147,8 +161,12 @@ describe('TestComponent', () => {
       expect(questionService.allByTestId).toHaveBeenCalledWith(7);
       expect(submissionService.allByTestId).toHaveBeenCalledWith(7);
       expect(testService.getActions).toHaveBeenCalledWith(7);
-      expect((q(f, '#displayName') as HTMLInputElement).value).toBe('Rules test');
-      expect((q(f, '#description') as HTMLTextAreaElement).value).toBe('All the rules');
+      expect((q(f, '#displayName') as HTMLInputElement).value).toBe(
+        'Rules test',
+      );
+      expect((q(f, '#description') as HTMLTextAreaElement).value).toBe(
+        'All the rules',
+      );
       expect(pageState.data.title).toBe('Rules test');
     });
 
@@ -180,13 +198,17 @@ describe('TestComponent', () => {
       expect(action('Save').enabled).toBe(false);
 
       type(f, '#displayName', 'ab');
-      expect(text(q(f, '.field-error'))).toBe('Test name must be at least 3 characters');
+      expect(text(q(f, '.field-error'))).toBe(
+        'Test name must be at least 3 characters',
+      );
 
       type(f, '#displayName', '');
       expect(text(q(f, '.field-error'))).toBe('Test name is required');
 
       type(f, '#displayName', 'ab');
-      expect(text(q(f, '.field-error'))).toBe('Test name must be at least 3 characters');
+      expect(text(q(f, '.field-error'))).toBe(
+        'Test name must be at least 3 characters',
+      );
 
       type(f, '#displayName', 'abc');
       expect(q(f, '.field-error')).toBeNull();
@@ -242,18 +264,31 @@ describe('TestComponent', () => {
       create(7, [Action.READ]);
       expect(action('Fill In').visible).toBe(true);
       expect(action('Fill In').enabled).toBe(true);
-      expect(pageState.data.allActions.map((a) => a.text)).not.toContain('Practice');
+      expect(pageState.data.allActions.map((a) => a.text)).not.toContain(
+        'Practice',
+      );
       action('Fill In').onClick!();
-      expect(router.navigate).toHaveBeenCalledWith(['/tests', 7, 'submissions', 'new']);
+      expect(router.navigate).toHaveBeenCalledWith([
+        '/tests',
+        7,
+        'submissions',
+        'new',
+      ]);
     });
 
     it('Fill In is gone once the user has a submission', () => {
-      create(7, [Action.READ], [{ id: 11, testId: 7, userId: 5, isFinished: true, answers: [] }]);
+      create(
+        7,
+        [Action.READ],
+        [{ id: 11, testId: 7, userId: 5, isFinished: true, answers: [] }],
+      );
       expect(action('Fill In').visible).toBe(false);
     });
 
     it('a practice test offers Practice instead of Fill In', () => {
-      testService.oneById.mockReturnValue(of(storedTest({ type: TestType.PRACTICE })));
+      testService.oneById.mockReturnValue(
+        of(storedTest({ type: TestType.PRACTICE })),
+      );
       create(7, [Action.READ]);
       expect(action('Practice').text).toBe('Practice');
       expect(action('Practice').visible).toBe(true);
@@ -264,7 +299,9 @@ describe('TestComponent', () => {
       expect(action('Study').visible).toBe(false);
       TestBed.resetTestingModule();
 
-      testService.oneById.mockReturnValue(of(storedTest({ isStudySession: true })));
+      testService.oneById.mockReturnValue(
+        of(storedTest({ isStudySession: true })),
+      );
       create(7, [Action.READ]);
       expect(action('Study').visible).toBe(true);
       action('Study').onClick!();
@@ -272,7 +309,9 @@ describe('TestComponent', () => {
     });
 
     it('Fill In and Study are disabled while there are unsaved changes', () => {
-      testService.oneById.mockReturnValue(of(storedTest({ isStudySession: true })));
+      testService.oneById.mockReturnValue(
+        of(storedTest({ isStudySession: true })),
+      );
       const f = create(7);
       expect(action('Study').enabled).toBe(true);
       type(f, '#displayName', 'Changed');
@@ -282,7 +321,10 @@ describe('TestComponent', () => {
 
     it('editors get a Questions tab that opens the questions; plain readers have no tabs', () => {
       create(7);
-      expect(pageState.data.tabs.tabs.map((t) => t.title)).toEqual(['Info', 'Questions']);
+      expect(pageState.data.tabs.tabs.map((t) => t.title)).toEqual([
+        'Info',
+        'Questions',
+      ]);
       pageState.data.tabs.tabs[1].onClick!();
       expect(router.navigate).toHaveBeenCalledWith(['/tests', 7, 'questions']);
       pageState.data.backButton!.onClick();
@@ -462,7 +504,7 @@ describe('TestComponent', () => {
         .map((e) => text(e.querySelector('.list-text-secondary')));
     }
 
-    it('lists each result with its score, sorted by name, marking the user\'s own', () => {
+    it("lists each result with its score, sorted by name, marking the user's own", () => {
       const f = create(7, [Action.READ], submissions);
       expect(rows(f)).toEqual(['Bob 100%', 'Jane (your result) 50%']);
       expect(q(f, '.list-text-message')).toBeNull();
@@ -474,7 +516,9 @@ describe('TestComponent', () => {
     });
 
     it('a practice test without results has no results card', () => {
-      testService.oneById.mockReturnValue(of(storedTest({ type: TestType.PRACTICE })));
+      testService.oneById.mockReturnValue(
+        of(storedTest({ type: TestType.PRACTICE })),
+      );
       const f = create(7, [Action.READ], []);
       expect(qa(f, '.card').length).toBe(1);
     });
@@ -487,7 +531,12 @@ describe('TestComponent', () => {
     it('clicking a result opens that submission', () => {
       const f = create(7, [Action.READ], submissions);
       qa(f, '.list-text-secondary')[1].click(); // Jane, id 11
-      expect(router.navigate).toHaveBeenCalledWith(['/tests', 7, 'submissions', 11]);
+      expect(router.navigate).toHaveBeenCalledWith([
+        '/tests',
+        7,
+        'submissions',
+        11,
+      ]);
     });
 
     it('deleting a result asks first, then deletes it, says so and reloads the results', () => {
@@ -508,7 +557,9 @@ describe('TestComponent', () => {
 
     it('a failed result delete shows an error and does not reload', () => {
       const f = create(7, [Action.READ], submissions);
-      submissionService.delete.mockReturnValue(throwError(() => new Error('x')));
+      submissionService.delete.mockReturnValue(
+        throwError(() => new Error('x')),
+      );
       submissionService.allByTestId.mockClear();
       f.componentInstance.deleteSubmission(12);
       dialogService.show.mock.calls[0][0].onConfirm();

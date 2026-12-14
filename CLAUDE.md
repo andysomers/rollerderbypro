@@ -9,7 +9,7 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 
 ## Scripts (prefer these over raw commands)
 All in `scripts/`; they print a one-line summary on success and only the failures otherwise (`VERBOSE=1` streams everything, failures also point to a full log file).
-They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
+They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
 - `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
 - `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).
@@ -20,7 +20,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 ## Running tests
 - Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
 - While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
-- To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
+- To try changes in the app, use the owner's local copy on port 8080, not a separate test copy.
 
 ## Conventions
 - Start new work on a fresh branch from `main` and open a PR to `main`. Follow-ups on the same feature go on the existing branch/PR.
@@ -30,7 +30,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - Dependencies: apply safe patch/minor updates; hold off on major upgrades unless asked.
 
 ## Review before handing over
-- Before asking Andy to review a PR, run the `code-review` skill on it and fix or report what it finds.
+- Before asking for a review of a PR, run the `code-review` skill on it and fix or report what it finds.
 
 ## Keep this file current
 - When work hits a surprise (a tool quirk, a wrong command, a missing step), add a one-line note about it to the matching section of this file in the same PR, so the next thread doesn't repeat it.

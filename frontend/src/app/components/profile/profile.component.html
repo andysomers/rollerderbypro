@@ -44,7 +44,7 @@
               />
               @if ((state$ | async)!.showDerbyNumberForAll) {
                 <app-checkbox
-                  text="Update for all tenants"
+                  text="Update for all leagues"
                   [checked]="(state$ | async)!.data.derbyNumberForAll"
                   (checked)="withDerbyNumberForAll($event)"
                 ></app-checkbox>
@@ -61,9 +61,9 @@
         </div>
         @if ((state$ | async)!.showTenantSelector) {
           <div class="field">
-            <label class="field-label">Active Tenant</label>
+            <label class="field-label">Active League</label>
             <app-select
-              title="Select Tenant"
+              title="Select League"
               [selection]="(state$ | async)!.data.currentTenantId"
               [values]="tenantIdValues"
               [renderer]="tenantRenderer"

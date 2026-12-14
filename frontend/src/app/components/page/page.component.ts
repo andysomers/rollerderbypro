@@ -12,6 +12,12 @@ import {StateSubject} from '../../tools/state.subject';
 import {TenantService} from '../../services/tenant.service';
 import {Tenant} from '../../models/tenant';
 import {ThemeService} from '../../services/theme.service';
+import {UserService} from '../../services/user.service';
+import {NotificationService} from '../../services/notification.service';
+import {Message} from '../../models/message';
+import {SelectInfo} from '../../models/select-info';
+import {SelectComponent} from '../select/select.component';
+import {switchMap} from 'rxjs';
 import {NgTemplateOutlet, AsyncPipe} from '@angular/common';
 import {IconComponent} from '../icon/icon.component';
 
@@ -20,7 +26,7 @@ import {IconComponent} from '../icon/icon.component';
   templateUrl: './page.component.html',
   styleUrls: ['./page.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [NgTemplateOutlet, IconComponent, SearchComponent, AsyncPipe]
+  imports: [NgTemplateOutlet, IconComponent, SearchComponent, SelectComponent, AsyncPipe]
 })
 export class PageComponent {
   private router = inject(Router);
@@ -29,15 +35,23 @@ export class PageComponent {
   private pageService = inject(PageService);
   private tenantService = inject(TenantService);
   private themeService = inject(ThemeService);
+  private userService = inject(UserService);
+  private notificationService = inject(NotificationService);
 
   @ViewChild('search1') searchField?: SearchComponent;
   @ViewChild('search2') searchField2?: SearchComponent;
+  @ViewChild('leagueSelect') leagueSelect?: SelectComponent;
 
   protected readonly Scope = Scope;
 
   page$: StateSubject<PageState>;
   tenantName: string = '';
   private tenants: Tenant[] = [];
+  availableTenants: Tenant[] = [];
+  tenantIdValues: number[] = [];
+  currentTenantId: number | null = null;
+  switchingTenant = false;
+  tenantRenderer = (value: unknown) => SelectInfo.of([this.tenants.find(t => t.id === value)?.name || 'Unknown']);
   private hasSession = false;
 
   constructor() {
@@ -73,14 +87,65 @@ export class PageComponent {
     this.tenantService.getTenants().subscribe({
       next: tenants => {
         this.tenants = tenants;
+        this.currentTenantId = currentTenantId;
+        this.availableTenants = tenants.filter(t => (this.sessionService.session?.tenantIds ?? []).includes(t.id));
+        this.tenantIdValues = this.availableTenants.map(t => t.id);
         this.resolveTenantName(currentTenantId);
         this.resolveTheme(currentTenantId);
       },
       error: () => {
         this.tenantName = '';
+        this.availableTenants = [];
+        this.tenantIdValues = [];
         this.themeService.reset();
       }
     });
+  }
+
+  public get canSwitchLeague(): boolean {
+    return this.availableTenants.length > 1;
+  }
+
+  public openLeagueSelector(): void {
+    if (!this.switchingTenant && this.canSwitchLeague) {
+      this.leagueSelect?.showDialog();
+    }
+  }
+
+  public changeLeague(value: unknown): void {
+    const nextId = Number(value);
+    if (!Number.isFinite(nextId) || nextId === this.currentTenantId || this.switchingTenant) {
+      return;
+    }
+    this.switchingTenant = true;
+    this.userService
+      .setCurrentTenant(nextId)
+      .pipe(
+        switchMap(user => {
+          const id = user.currentTenantId ?? nextId;
+          this.sessionService.withCurrentTenant(id);
+          return this.sessionService.refreshToken();
+        })
+      )
+      .subscribe({
+        next: refreshed => {
+          this.switchingTenant = false;
+          if (!refreshed) {
+            this.notificationService.show(Message.error('Failed to change current league'));
+            return;
+          }
+          // Go to the home page: a detail page of the old league may not exist in the new one.
+          if (this.router.url.startsWith('/home')) {
+            this.router.navigateByUrl('/', {skipLocationChange: true}).then(() => this.router.navigateByUrl('/home'));
+          } else {
+            this.router.navigateByUrl('/home');
+          }
+        },
+        error: () => {
+          this.switchingTenant = false;
+          this.notificationService.show(Message.error('Failed to change current league'));
+        }
+      });
   }
 
   private resolveTenantName(currentTenantId: number | null): void {

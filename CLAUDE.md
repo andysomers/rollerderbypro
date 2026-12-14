@@ -9,23 +9,24 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 
 ## Scripts (prefer these over raw commands)
 All in `scripts/`; they print a one-line summary on success and only the failures otherwise (`VERBOSE=1` streams everything, failures also point to a full log file).
-They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
+They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
 - `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
 - `scripts/lint.sh [--fast] [--fix]`: Ruff (backend, `backend/ruff.toml`), ESLint and a type check (frontend). `--fast` skips the type check (`ng build` incl. templates, plus `tsc` on the specs); `--fix` applies safe autofixes.
 - `scripts/check.sh`: pre-push check, lint + backend + frontend suites with coverage.
 - `scripts/install-hooks.sh`: enable the git pre-commit hook (`.githooks/pre-commit` runs `lint.sh --fast`); run once per clone.
-- `scripts/app.sh start|stop|restart|status|logs|seed|reset --yes`: Andy's local app on port 8080 (docker compose). `reset` deletes all data (`reset --yes --seed` also loads the demo data); `seed` adds fake demo data (skaters with derby numbers, two teams, a finished game with jams, courses with skills) via `manage.py seed_demo_data`. It is idempotent and never deletes, but only run it on Andy's PC, not from a cloud session.
+- `scripts/app.sh start|stop|restart|status|logs|seed|reset --yes`: the local app on port 8080 (docker compose). `reset` deletes all data (`reset --yes --seed` also loads the demo data); `seed` adds fake demo data for three leagues (Home League, Harbour Rollers, Mountain Rollers), each with its own skaters, teams, a finished game with jams and courses with skills; `demo.rosie` (Home + Harbour) and `demo.sam` (all three) belong to several leagues, to try switching leagues. It runs `manage.py seed_demo_data`, is idempotent and never deletes, but only run it on the local PC, not from a cloud session.
 - `scripts/merge-main.sh [--push]`: merge `origin/main` into the current branch, keeping both sides of `whatsnew.md` conflicts.
 - `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
 
 ## Running tests
+- In cloud sessions without Python or Docker, `scripts/check.sh` fails on the backend half; run the frontend half and say so in the PR.
 - Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
 - While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
-- To try changes in the app, use Andy's local copy on port 8080, not a separate test copy.
+- To try changes in the app, use the owner's local copy on port 8080, not a separate test copy.
 
 ## Conventions
-- Formatting is compact on purpose (Andy finds the 80-column style too spread out): long lines up to 140 columns, several conditions or attributes on one line. `frontend/.prettierrc.json` has these settings; run `npx prettier --write <files>` on files an Angular schematic (`ng generate @angular/core:...`) rewrote, which otherwise reformats them to 80 columns. There is no formatter check in lint.
+- Formatting is compact on purpose (the 80-column style felt too spread out): long lines up to 140 columns, several conditions or attributes on one line. `frontend/.prettierrc.json` has these settings; run `npx prettier --write <files>` on files an Angular schematic (`ng generate @angular/core:...`) rewrote, which otherwise reformats them to 80 columns. There is no formatter check in lint.
 - Lint must pass (CI runs it) with no baseline: fix findings rather than suppressing them. A rule is switched off only deliberately, with the reason next to it in `frontend/eslint.config.mjs` / `backend/ruff.toml`.
 - Start new work on a fresh branch from `main` and open a PR to `main`. Follow-ups on the same feature go on the existing branch/PR.
 - `whatsnew.md`: add an entry only for functional changes (not dependency updates or tests), under a `## YYYY-MM-DD` heading for the merge date, newest first. When merging main, keep both entries on conflicts.
@@ -34,7 +35,7 @@ They are bash scripts. On Andy's Windows PC use Git Bash (in PowerShell, plain `
 - Dependencies: apply safe patch/minor updates; hold off on major upgrades unless asked.
 
 ## Review before handing over
-- Before asking Andy to review a PR, run the `code-review` skill on it and fix or report what it finds.
+- Before asking for a review of a PR, run the `code-review` skill on it and fix or report what it finds.
 
 ## Keep this file current
 - When work hits a surprise (a tool quirk, a wrong command, a missing step), add a one-line note about it to the matching section of this file in the same PR, so the next thread doesn't repeat it.

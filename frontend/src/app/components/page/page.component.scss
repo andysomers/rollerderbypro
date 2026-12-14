@@ -1,9 +1,9 @@
-@use "sass:color";
-@use "buttons";
-@use "colors";
-@use "tabs";
-@use "text";
-@use "variables";
+@use 'sass:color';
+@use 'buttons';
+@use 'colors';
+@use 'tabs';
+@use 'text';
+@use 'variables';
 
 //
 // Variables
@@ -74,7 +74,6 @@ $page-menu-mobile-button-size: calc(#{variables.$button-height} * $page-button-m
 $page-menu-mobile-height: calc($page-menu-mobile-button-size + 2 * $page-menu-padding);
 $page-menu-mobile-button-border-radius: calc(#{variables.$button-border-radius} * $page-button-multiplier);
 $page-menu-mobile-border-radius: calc($page-menu-mobile-button-border-radius + $page-menu-padding);
-
 
 // Content
 $content-height: calc(100% - $page-top-bar-height);
@@ -282,6 +281,20 @@ $content-height-home-mobile: calc(100% - $page-menu-mobile-height);
   max-width: 150px;
 }
 
+.page-top-bar-right-league {
+  @extend .text-unselectable;
+  @extend .ellipsis;
+
+  background: none;
+  border: 1px solid variables.$text-secondary;
+  border-radius: 12px;
+  color: variables.$text-secondary;
+  cursor: pointer;
+  font-size: 12px;
+  max-width: 180px;
+  padding: 2px 10px;
+}
+
 //
 // Top bar mobile
 //
@@ -419,7 +432,8 @@ $content-height-home-mobile: calc(100% - $page-menu-mobile-height);
 }
 
 .page-content-not-desktop {
-  padding: variables.$page-padding variables.$page-padding-small calc(#{variables.$page-padding} + $page-menu-mobile-button-size + $page-menu-mobile-height) variables.$page-padding-small;
+  padding: variables.$page-padding variables.$page-padding-small
+    calc(#{variables.$page-padding} + $page-menu-mobile-button-size + $page-menu-mobile-height) variables.$page-padding-small;
 }
 
 .page-content-mobile-medium {
@@ -502,7 +516,9 @@ $content-height-home-mobile: calc(100% - $page-menu-mobile-height);
 .page-actions-button-base {
   pointer-events: auto;
   border-radius: variables.$button-border-radius;
-  transition: width 0.5s, min-width 0.5s;
+  transition:
+    width 0.5s,
+    min-width 0.5s;
   gap: $page-button-gap;
   overflow: hidden;
   width: $page-buttons-width;

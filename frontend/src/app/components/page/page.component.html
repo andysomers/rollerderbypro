@@ -102,7 +102,7 @@
               <div class="page-top-bar-right-username">
                 {{ (page$ | async)!.data.session?.displayName }}
               </div>
-              @if (tenantName) {
+              @if (tenantName && !canSwitchLeague) {
                 <div class="page-top-bar-right-tenant">
                   {{ tenantName }}
                 </div>
@@ -110,6 +110,29 @@
             </div>
             <app-icon name="person"></app-icon>
           </button>
+          @if (tenantName && canSwitchLeague) {
+            <button
+              class="page-top-bar-right-league"
+              type="button"
+              data-testid="league-switcher"
+              [disabled]="switchingTenant"
+              title="Switch league"
+              (click)="openLeagueSelector()"
+            >
+              {{ switchingTenant ? 'Saving...' : tenantName }} &#9662;
+            </button>
+          }
+          <app-select
+            #leagueSelect
+            title="Select League"
+            [selection]="currentTenantId"
+            [values]="tenantIdValues"
+            [renderer]="tenantRenderer"
+            [hiddenTrigger]="true"
+            [includeEmpty]="false"
+            (selectEvent)="changeLeague($event)"
+          >
+          </app-select>
           <button class="page-top-bar-right-profile-mobile" (click)="goToProfile()">
             <app-icon name="person"></app-icon>
           </button>

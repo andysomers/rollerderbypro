@@ -36,7 +36,7 @@
                   {{ (state$ | async)!.hasMultipleAnswers ? 'answers' : 'answer' }}
                 </label>
                 <div class="list">
-                  @for (answer of (state$ | async)!.shuffledAnswers; track answer) {
+                  @for (answer of (state$ | async)!.shuffledAnswers; track $index) {
                     <div
                       [class.list-item-secondary]="!(state$ | async)!.isAnswerSelected(answer)"
                       [class.list-item-primary]="(state$ | async)!.isAnswerSelected(answer)"

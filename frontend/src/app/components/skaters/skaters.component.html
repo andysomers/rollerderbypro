@@ -6,7 +6,7 @@
     <div class="cards">
       <div class="card">
         <div class="list">
-          @for (skater of (state$ | async)!.data.filteredSkaters; track skater) {
+          @for (skater of (state$ | async)!.data.filteredSkaters; track skater.id) {
             <div class="list-item-secondary" (click)="goToSkater(skater)">
               <div class="list-text-secondary">
                 <div>{{ skater.derbyNumber }}</div>

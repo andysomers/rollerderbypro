@@ -6,7 +6,7 @@
       </div>
     }
     <div class="tabs">
-      @for (tab of tabs.tabs; track tab; let i = $index) {
+      @for (tab of tabs.tabs; track tab.title; let i = $index) {
         <div
           class="tab"
           [class.tab]="i !== tabs.tabIndex"

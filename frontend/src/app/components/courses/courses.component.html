@@ -2,7 +2,7 @@
   @if (!(state$ | async)!.data.loading) {
     <div class="card">
       <div class="list">
-        @for (info of (state$ | async)!.data.filteredCourseInfos; track info) {
+        @for (info of (state$ | async)!.data.filteredCourseInfos; track info.course.id) {
           @if (!!info.group) {
             <div class="list-group">
               {{ Objects.stripSortPrefix(info.group) }}

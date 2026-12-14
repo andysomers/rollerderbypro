@@ -185,7 +185,7 @@
 <ng-template #tabs>
   <div class="page-tab-container">
     <div class="page-tabs">
-      @for (tab of (page$ | async)!.data.tabs.tabs; track tab; let i = $index) {
+      @for (tab of (page$ | async)!.data.tabs.tabs; track tab.title; let i = $index) {
         <div
           class="tab"
           [class.tab]="i !== (page$ | async)!.data.tabs.tabIndex"
@@ -206,7 +206,7 @@
 <ng-template #actionsDesktop>
   <div class="page-actions-container">
     <div class="page-actions">
-      @for (button of (page$ | async)!.data.allActions; track button) {
+      @for (button of (page$ | async)!.data.allActions; track button.text) {
         @if (button.visible) {
           <button
             class="page-actions-button-primary"
@@ -232,7 +232,7 @@
     class="page-actions-mobile-primary-container"
     [class.page-actions-mobile-primary-container-small]="(page$ | async)!.showActionsMobileAboveMenu"
   >
-    @for (button of (page$ | async)!.data.primaryActions; track button) {
+    @for (button of (page$ | async)!.data.primaryActions; track button.text) {
       <div class="page-actions-mobile-primary">
         @if (button.visible) {
           <button
@@ -256,7 +256,7 @@
 <ng-template #menuDesktop>
   <div class="page-menu-container">
     <div class="page-menu">
-      @for (button of (page$ | async)!.data.menuButtons; track button) {
+      @for (button of (page$ | async)!.data.menuButtons; track button.path) {
         @if (!button.isAdmin || button.enabled) {
           <button
             class="page-menu-button"
@@ -281,7 +281,7 @@
   <div class="page-menu-mobile-container">
     <div class="page-menu-mobile" [class.page-menu-mobile-small]="(page$ | async)!.isMobileSmall">
       @if ((page$ | async)!.data.showMenu) {
-        @for (button of (page$ | async)!.data.menuButtons; track button) {
+        @for (button of (page$ | async)!.data.menuButtons; track button.path) {
           @if (!button.isAdmin || button.enabled) {
             <button
               class="page-menu-mobile-button"
@@ -295,7 +295,7 @@
           }
         }
       }
-      @for (button of (page$ | async)!.data.moreActions; track button) {
+      @for (button of (page$ | async)!.data.moreActions; track button.text) {
         @if (button.visible) {
           <button
             class="page-menu-mobile-action"

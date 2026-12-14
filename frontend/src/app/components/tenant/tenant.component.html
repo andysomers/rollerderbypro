@@ -47,7 +47,7 @@
         <div class="field">
           <label class="field-label">Theme Color</label>
           <div class="tenant-color-swatches">
-            @for (preset of themePresets; track preset) {
+            @for (preset of themePresets; track preset.label) {
               <button
                 class="tenant-color-swatch"
                 [class.selected]="(state$ | async)!.data.primaryColor === preset.color"

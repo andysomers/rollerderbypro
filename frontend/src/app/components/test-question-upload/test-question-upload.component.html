@@ -35,7 +35,7 @@
           </div>
         </div>
         <div class="list">
-          @for (candidate of (state$ | async)!.data.candidates; track candidate; let i = $index) {
+          @for (candidate of (state$ | async)!.data.candidates; track $index; let i = $index) {
             @if (i === 0) {
               <div class="list-candidates-header">
                 <div>Question</div>
@@ -45,7 +45,7 @@
             <div class="list-candidates-item">
               <div>{{ candidate.question }}</div>
               <div>
-                @for (answer of (state$ | async)!.candidateAnswers(i); track answer) {
+                @for (answer of (state$ | async)!.candidateAnswers(i); track $index) {
                   <div [class.list-candidate-correct]="answer.isCorrect" [class.list-candidate-incorrect]="!answer.isCorrect">
                     {{ answer.text }}
                   </div>
@@ -65,7 +65,7 @@
           <div class="subtitle">Existing Questions</div>
         </div>
         <div class="list">
-          @for (candidate of (state$ | async)!.data.questions; track candidate; let i = $index) {
+          @for (candidate of (state$ | async)!.data.questions; track candidate.id; let i = $index) {
             @if (i === 0) {
               <div class="list-candidates-header">
                 <div>Question</div>
@@ -75,7 +75,7 @@
             <div class="list-candidates-item list-item-disabled">
               <div>{{ candidate.question }}</div>
               <div>
-                @for (answer of (state$ | async)!.questionAnswers(i); track answer) {
+                @for (answer of (state$ | async)!.questionAnswers(i); track $index) {
                   <div [class.list-candidate-correct]="answer.isCorrect" [class.list-candidate-incorrect]="!answer.isCorrect">
                     {{ answer.text }}
                   </div>

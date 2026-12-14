@@ -9,7 +9,7 @@
           <div class="list-text-message">People appear here after they sign in for the first time. Give them roles and leagues here.</div>
         </div>
         <div class="list">
-          @for (user of (state$ | async)!.data.filteredUsers; track user) {
+          @for (user of (state$ | async)!.data.filteredUsers; track user.id) {
             <div class="list-items-users" (click)="goToUser(user.id)">
               <div class="list-text-secondary">
                 <div>{{ user.displayName }}</div>

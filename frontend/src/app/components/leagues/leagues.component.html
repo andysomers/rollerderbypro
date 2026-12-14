@@ -6,7 +6,7 @@
     <div class="cards">
       <div class="card">
         <div class="list">
-          @for (league of (state$ | async)!.data.filteredLeagues; track league) {
+          @for (league of (state$ | async)!.data.filteredLeagues; track league.id) {
             <div class="list-item-secondary" (click)="goToLeague(league.id)">
               <div class="list-text-secondary">
                 {{ league.displayName }}

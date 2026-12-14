@@ -4,7 +4,7 @@
       <div class="select-text">
         @if (render(selection); as renderer) {
           <div>
-            @for (text of renderer.text; track text) {
+            @for (text of renderer.text; track $index) {
               <div class="select-text-item" [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
                 {{ text }}
               </div>
@@ -44,7 +44,7 @@
               @if (includeEmpty) {
                 <div class="list-item-separator"></div>
               }
-              @for (value of values; track value) {
+              @for (value of values; track $index) {
                 <div
                   [class.list-item-secondary]="selection !== value"
                   [class.list-item-primary]="selection === value"
@@ -52,7 +52,7 @@
                 >
                   @if (render(value); as renderer) {
                     <div [class.list-text-secondary]="selection !== value" [class.list-text-primary]="selection === value">
-                      @for (text of renderer.text; track text) {
+                      @for (text of renderer.text; track $index) {
                         <div class="select-text-item" [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
                           {{ text }}
                         </div>
@@ -74,7 +74,7 @@
                   </div>
                 }
                 @if (moreVisible || (values.length === 0 && moreValues.length > 0)) {
-                  @for (value of moreValues; track value) {
+                  @for (value of moreValues; track $index) {
                     @if (!isPresentInValues(value)) {
                       <div
                         [class.list-item-secondary]="selection !== value"
@@ -83,7 +83,7 @@
                       >
                         @if (render(value); as renderer) {
                           <div [class.list-text-secondary]="selection !== value" [class.list-text-primary]="selection === value">
-                            @for (text of renderer.text; track text) {
+                            @for (text of renderer.text; track $index) {
                               <div class="select-text-item" [style]="!renderer.color ? '' : 'color: ' + renderer.color + ';'">
                                 {{ text }}
                               </div>

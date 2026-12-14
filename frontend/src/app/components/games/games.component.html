@@ -2,7 +2,7 @@
   @if (!(state$ | async)!.data.loading) {
     <div class="card">
       <div class="list">
-        @for (gameInfo of (state$ | async)!.data.filteredGameInfos; track gameInfo) {
+        @for (gameInfo of (state$ | async)!.data.filteredGameInfos; track gameInfo.game.id) {
           @if (!!gameInfo.group) {
             <div class="list-group">
               {{ gameInfo.group }}

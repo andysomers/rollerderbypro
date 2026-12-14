@@ -6,7 +6,7 @@
     <div class="cards">
       <div class="card">
         <div class="list">
-          @for (color of (state$ | async)!.data.filteredColors; track color) {
+          @for (color of (state$ | async)!.data.filteredColors; track color.id) {
             <div class="list-item-secondary" (click)="showDialog(color)">
               <div class="list-text-secondary color-row">
                 <span class="color-swatch" [style.background-color]="color.hex"></span>

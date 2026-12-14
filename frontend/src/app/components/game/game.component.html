@@ -139,7 +139,7 @@
           <div class="field">
             <label class="field-label">Tenants</label>
           </div>
-          @for (tenant of (state$ | async)!.data.allTenants; track tenant) {
+          @for (tenant of (state$ | async)!.data.allTenants; track tenant.id) {
             <div class="field">
               <app-checkbox
                 [text]="tenant.name"

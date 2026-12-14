@@ -6,7 +6,7 @@
     <div class="cards">
       <div class="card">
         <div class="list">
-          @for (line of (state$ | async)!.filteredLines; track line) {
+          @for (line of (state$ | async)!.filteredLines; track line.id) {
             <div class="list-item-secondary" (click)="goToTeamLine(line)">
               <div class="list-text-secondary">
                 <div>{{ line.displayName }}</div>

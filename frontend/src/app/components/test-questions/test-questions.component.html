@@ -7,11 +7,11 @@
       @if ((state$ | async)!.showQuestions) {
         <div class="card">
           <div class="list">
-            @for (question of (state$ | async)!.data.questions; track question; let i = $index) {
+            @for (question of (state$ | async)!.data.questions; track question.id; let i = $index) {
               <div class="list-candidates-item" (click)="goToQuestion(question.id)">
                 <div class="question-text" [innerHTML]="question.question | markdown"></div>
                 <div class="question-answers">
-                  @for (answer of (state$ | async)!.questionAnswers(i); track answer) {
+                  @for (answer of (state$ | async)!.questionAnswers(i); track $index) {
                     <div
                       class="question-answer"
                       [class.question-answer-correct]="answer.isCorrect"

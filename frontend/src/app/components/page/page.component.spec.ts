@@ -12,6 +12,38 @@ import {NotificationService} from '../../services/notification.service';
 
 const tenant = (id: number) => ({id, name: `League ${id}`, primaryColor: '#111111'}) as any;
 
+describe('PageComponent league notice', () => {
+  function noticeFor(session: any): string {
+    const session$ = new BehaviorSubject<any>(session);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        {provide: Router, useValue: {url: '/home'}},
+        {provide: SessionService, useValue: {session$, session}},
+        {provide: ScreenService, useValue: {size$: NEVER}},
+        {provide: PageService, useValue: {page$: {get: () => NEVER}, invoke: vi.fn(), page: {}}},
+        {provide: TenantService, useValue: {getTenants: () => of([])}},
+        {provide: ThemeService, useValue: {applyTenant: vi.fn(), reset: vi.fn()}},
+        {provide: UserService, useValue: {}},
+        {provide: NotificationService, useValue: {}}
+      ]
+    });
+    return TestBed.runInInjectionContext(() => new PageComponent()).leagueNotice;
+  }
+
+  it('tells someone without any league to ask an administrator', () => {
+    expect(noticeFor({tenantIds: [], currentTenantId: null})).toContain('not in a league yet');
+  });
+
+  it('tells someone with several leagues but none selected to pick one', () => {
+    expect(noticeFor({tenantIds: [1, 2], currentTenantId: null})).toContain('Pick one');
+  });
+
+  it('says nothing to someone with an active league', () => {
+    expect(noticeFor({tenantIds: [1], currentTenantId: 1})).toBe('');
+  });
+});
+
 describe('PageComponent league switcher', () => {
   let session$: BehaviorSubject<any>;
   let sessionService: any;

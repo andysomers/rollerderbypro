@@ -51,6 +51,8 @@ export class PageComponent {
   tenantIdValues: number[] = [];
   currentTenantId: number | null = null;
   switchingTenant = false;
+  /** Explains the empty pages of someone without an active league; empty when there is nothing to explain. */
+  leagueNotice = '';
   tenantRenderer = (value: unknown) => SelectInfo.of([this.tenants.find(t => t.id === value)?.name || 'Unknown']);
   private hasSession = false;
 
@@ -60,6 +62,7 @@ export class PageComponent {
     this.page$ = pageService.page$;
     this.sessionService.session$.subscribe(session => {
       this.pageService.invoke(page => page.withUserSession(session));
+      this.leagueNotice = PageComponent.noticeFor(session);
       if (session) {
         this.hasSession = true;
         this.loadTenants(session.currentTenantId);
@@ -81,6 +84,15 @@ export class PageComponent {
         this.searchField?.clear();
         this.searchField2?.clear();
       });
+  }
+
+  private static noticeFor(session: {tenantIds?: number[]; currentTenantId?: number | null} | undefined): string {
+    if (!session || session.currentTenantId) {
+      return '';
+    }
+    return (session.tenantIds ?? []).length > 1
+      ? 'No league is selected. Pick one in the league menu at the top to see its courses, tests and games.'
+      : 'You are not in a league yet. Ask an administrator to add you to one.';
   }
 
   private loadTenants(currentTenantId: number | null): void {

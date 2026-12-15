@@ -27,6 +27,9 @@
             [class.page-content-mobile-medium]="(page$ | async)!.isMobileMedium && !(page$ | async)!.data.contentFill"
             [class.page-content-fill]="(page$ | async)!.data.contentFill"
           >
+            @if (leagueNotice) {
+              <div class="field-info" data-testid="no-league-notice">{{ leagueNotice }}</div>
+            }
             <ng-content></ng-content>
           </div>
         </div>

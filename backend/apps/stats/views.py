@@ -7,10 +7,10 @@ Uses query parameters for filtering.
 import uuid
 
 from django.db import transaction
-from django.db.models import Sum
-from django.db.models.functions import Coalesce
+from django.db.models import F, Sum, Value
+from django.db.models.functions import Coalesce, Greatest
 from django.utils.dateparse import parse_datetime
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 
@@ -174,6 +174,20 @@ def request_targets_specific_jam(request):
         request.query_params.get(param) is not None
         for param in ['gameId', 'period', 'jamNumber']
     )
+
+
+def apply_score_deltas(jam, data):
+    """Apply team1ScoreDelta/team2ScoreDelta atomically (never below 0), so concurrent edits add up."""
+    updates = {}
+    for key, field in (('team1ScoreDelta', 'team_1_score'), ('team2ScoreDelta', 'team_2_score')):
+        delta = data.get(key)
+        if delta in (None, ''):
+            continue
+        updates[field] = Greatest(F(field) + serializers.IntegerField().run_validation(delta), Value(0))
+    if updates:
+        Jam.objects.filter(pk=jam.pk).update(**updates)
+        jam.refresh_from_db()
+    return jam
 
 
 def get_scoped_jam_from_payload(payload, scoped_qs):
@@ -887,6 +901,7 @@ def jams(request):
             previous_game_id = jam.game_id if is_update else None
             with transaction.atomic():
                 jam = serializer.save()
+                apply_score_deltas(jam, request.data)
                 recalculate_game_score(jam.game_id)
                 if previous_game_id is not None and previous_game_id != jam.game_id:
                     recalculate_game_score(previous_game_id)
@@ -915,6 +930,7 @@ def jams(request):
             previous_game_id = jam.game_id
             with transaction.atomic():
                 jam = serializer.save()
+                apply_score_deltas(jam, request.data)
                 recalculate_game_score(jam.game_id)
                 if previous_game_id != jam.game_id:
                     recalculate_game_score(previous_game_id)

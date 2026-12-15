@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-15
+
+### Jam editor no longer loses quick taps
+
+Tapping + or - several times in a row on the jam editor, or two people editing the same team's jam on separate devices, no longer loses points. Score changes are added on the server instead of replacing the total, and saves are sent in order.
+
 ## 2026-12-13
 
 ### Switch league from the top bar

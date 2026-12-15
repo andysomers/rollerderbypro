@@ -414,6 +414,29 @@ class JamTenantAPITest(StatsAPITestCase):
         self.assertEqual(self.game_home.score_1, 13)
         self.assertEqual(self.game_home.score_2, 6)
 
+    def test_score_deltas_add_to_the_stored_score_so_two_editors_do_not_overwrite_each_other(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=5, team_2_score=1)
+        body = {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1}
+
+        # Two devices both saw 5 and each add one point.
+        first = self.client.post('/api/stats/jams/', {**body, 'team1ScoreDelta': 1}, format='json')
+        second = self.client.post('/api/stats/jams/', {**body, 'team1ScoreDelta': 1, 'team2ScoreDelta': -4}, format='json')
+
+        self.assertEqual(first.data['team1Score'], 6)
+        self.assertEqual(second.data['team1Score'], 7)
+        self.assertEqual(second.data['team2Score'], 0)  # never below zero
+        jam.refresh_from_db()
+        self.game_home.refresh_from_db()
+        self.assertEqual((jam.team_1_score, jam.team_2_score), (7, 0))
+        self.assertEqual((self.game_home.score_1, self.game_home.score_2), (7, 0))
+
+    def test_invalid_score_delta_is_400(self):
+        Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=5)
+        response = self.client.post(
+            '/api/stats/jams/', {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1ScoreDelta': 'x'}, format='json'
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_zero_scoring_jam_resets_stale_game_score_to_zero(self):
         Game.objects.filter(id=self.game_home.id).update(score_1=5, score_2=5)
         response = self.client.post(

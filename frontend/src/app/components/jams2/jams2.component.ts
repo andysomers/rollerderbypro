@@ -11,7 +11,7 @@ import {
   inject
 } from '@angular/core';
 import {StateSubject} from '../../tools/state.subject';
-import {forkJoin} from 'rxjs';
+import {catchError, concatMap, forkJoin, map, of, Subject} from 'rxjs';
 import {Game} from '../../models/game';
 import {Jam} from '../../models/jam';
 import {Message} from '../../models/message';
@@ -119,6 +119,10 @@ export class Jams2Component implements OnInit, OnDestroy {
   private readonly refreshTimeout = 3000;
 
   private scoreTimer: ReturnType<typeof setTimeout> | undefined;
+  // Saves go out one at a time, in click order. The screen is updated at once, and only the response of the last
+  // queued save replaces it, so quick taps never build on a stale value or get overwritten by an older response.
+  private readonly saveQueue = new Subject<Partial<Jam>>();
+  private pendingSaves = 0;
   private scoreLongFired = false;
   private trackResizeObserver?: ResizeObserver;
   private chromeHidden = false;
@@ -167,6 +171,30 @@ export class Jams2Component implements OnInit, OnDestroy {
       state => ColorTools.teamColors(state.data.game?.teamColorHex1, state.data.game?.teamColorHex2)[1]
     );
 
+    this.saveQueue
+      .pipe(
+        concatMap(patch =>
+          this.jamService.createOrUpdateJam(patch).pipe(
+            map(jam => ({jam})),
+            catchError(() => of({jam: undefined}))
+          )
+        )
+      )
+      .subscribe(({jam}) => {
+        this.pendingSaves--;
+        if (!jam) {
+          this.notificationService.show(Message.error(`Failed to save jam`));
+        }
+        if (this.pendingSaves > 0) {
+          return;
+        }
+        if (jam) {
+          this.state$.invoke(state => state.refreshJam(jam));
+        } else {
+          this.refresh();
+        }
+      });
+
     // Keep the page header (title, back button, tabs, actions) in sync.
     this.state$
       .get(state => ({
@@ -203,6 +231,7 @@ export class Jams2Component implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.scoreTimer);
+    this.saveQueue.complete();
     this.clearRefreshTimeout();
     this.trackResizeObserver?.disconnect();
   }
@@ -240,7 +269,8 @@ export class Jams2Component implements OnInit, OnDestroy {
     if (next < 0) {
       return;
     }
-    this.patchSelectedJam(teamIndex === 0 ? {team1Score: next} : {team2Score: next});
+    // Send the change, not the total, so a second device editing the same jam adds up instead of overwriting.
+    this.patchSelectedJam(teamIndex === 0 ? {team1ScoreDelta: delta} : {team2ScoreDelta: delta});
   }
 
   // Short press = +/- 1, long press = +/- 4 (direction is +1 or -1).
@@ -666,15 +696,23 @@ export class Jams2Component implements OnInit, OnDestroy {
       });
   }
 
-  public createOrUpdateJam(jam: Partial<Jam>): void {
-    this.jamService.createOrUpdateJam(jam).subscribe({
-      next: jam => {
-        this.state$.invoke(state => state.refreshJam(jam));
-      },
-      error: () => {
-        this.notificationService.show(Message.error(`Failed to save jam`));
+  public createOrUpdateJam(patch: Partial<Jam>): void {
+    const {team1ScoreDelta, team2ScoreDelta, ...fields} = patch;
+    const current = this.state$
+      .getValue()
+      .data.jams.find(j => j.gameId === patch.gameId && j.period === patch.period && j.jamNumber === patch.jamNumber);
+    if (current) {
+      const local: Jam = {...current, ...fields};
+      if (team1ScoreDelta) {
+        local.team1Score = Math.max(0, (current.team1Score ?? 0) + team1ScoreDelta);
       }
-    });
+      if (team2ScoreDelta) {
+        local.team2Score = Math.max(0, (current.team2Score ?? 0) + team2ScoreDelta);
+      }
+      this.state$.invoke(state => state.refreshJam(local));
+    }
+    this.pendingSaves++;
+    this.saveQueue.next(patch);
   }
 
   public goToGame(): void {

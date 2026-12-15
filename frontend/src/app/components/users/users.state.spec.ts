@@ -20,13 +20,17 @@ describe('UsersState leagues', () => {
   const tenants: any[] = [{id: 1, name: 'Home League'}, {id: 2, name: 'Away League'}];
   const state = UsersState.create().withTenants(tenants);
 
-  it('lists the leagues of a user and marks the active one', () => {
-    expect(state.tenantNames(user(1, {tenantIds: [1, 2], currentTenantId: 2}))).toBe('Home League, Away League (active)');
+  it('lists the leagues of a user and flags the active one', () => {
+    expect(state.tenantEntries(user(1, {tenantIds: [1, 2], currentTenantId: 2}))).toEqual([
+      {name: 'Home League', active: false},
+      {name: 'Away League', active: true}
+    ]);
   });
 
   it('says so when a user has no league', () => {
     expect(state.tenantNames(user(1, {tenantIds: []}))).toBe('No league');
     expect(state.tenantNames(user(1))).toBe('No league');
+    expect(state.tenantEntries(user(1))).toEqual([]);
   });
 
   it('finds users by league name', () => {

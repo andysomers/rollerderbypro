@@ -19,7 +19,16 @@
                 {{ (state$ | async)!.roleNames(user) }}
               </div>
               <div class="list-text-secondary" data-testid="user-tenants">
-                {{ (state$ | async)!.tenantNames(user) }}
+                @for (tenant of (state$ | async)!.tenantEntries(user); track tenant.name; let last = $last) {
+                  @if (tenant.active) {
+                    <strong data-testid="user-active-tenant">{{ tenant.name }}</strong>
+                  } @else {
+                    {{ tenant.name }}
+                  }
+                  @if (!last) {,&nbsp;}
+                } @empty {
+                  No league
+                }
               </div>
             </div>
           }

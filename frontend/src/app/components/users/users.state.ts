@@ -47,12 +47,17 @@ export class UsersState {
     return roles.join(', ');
   }
 
-  /** The leagues of a user, the active one marked; "No league" for someone without any. */
+  /** The leagues of a user, in order, with whether each is the active one. */
+  public tenantEntries(user: User): {name: string; active: boolean}[] {
+    return (user.tenantIds ?? []).map(id => ({
+      name: this.data.tenants.find(tenant => tenant.id === id)?.name ?? 'Unknown league',
+      active: id === user.currentTenantId
+    }));
+  }
+
+  /** The league names as plain text (for the search); "No league" for someone without any. */
   public tenantNames(user: User): string {
-    const names = (user.tenantIds ?? []).map(id => {
-      const name = this.data.tenants.find(tenant => tenant.id === id)?.name ?? 'Unknown league';
-      return id === user.currentTenantId ? name + ' (active)' : name;
-    });
+    const names = this.tenantEntries(user).map(entry => entry.name);
     return names.length ? names.join(', ') : 'No league';
   }
 

@@ -130,7 +130,7 @@ account holding the `manage-users` and `view-users` roles of `realm-management`,
 secret in `KEYCLOAK_ADMIN_CLIENT_SECRET`. A new install gets the client from the realm
 file. **For an existing realm** (the file is only imported once), create the client by hand
 (*Clients → Create*, client authentication on, service accounts roles on, no other flows),
-assign the two roles under *Service accounts roles*, and copy its secret from *Credentials*.
+assign the two roles under *Service accounts roles*, add the client scope `kc-admin-api` under *Client scopes* (Keycloak 26.8 needs it for admin API tokens; without it the API gets a 401), and copy its secret from *Credentials*. A client that exists already without the scope only needs that scope added.
 Without the secret the app still disables and deletes its own accounts but leaves Keycloak
 alone, and says so.
 

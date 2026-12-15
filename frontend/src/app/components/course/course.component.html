@@ -29,15 +29,16 @@
         </div>
         <div class="form">
           <div class="field">
-            <label class="field-label" for="category">Category</label>
-            <input
-              type="text"
-              class="field-text"
-              id="category"
+            <label class="field-label">Category</label>
+            <app-select
+              title="Select Category"
               [disabled]="!(state$ | async)!.canEdit"
-              [value]="(state$ | async)!.data.category"
-              (input)="withCategory($event)"
-            />
+              [selection]="selectedCategory((state$ | async)!.data.category)"
+              [renderer]="RendererTools.skillCategoryRenderer()"
+              [includeEmpty]="false"
+              [values]="categories"
+              (selectEvent)="withCategory($event)"
+            ></app-select>
             @if ((state$ | async)!.data.categoryError) {
               <div class="field-error">
                 {{ (state$ | async)!.data.categoryError }}

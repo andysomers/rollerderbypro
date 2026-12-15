@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-15
+
+### Course category is a dropdown
+
+- On the course page the category is now chosen from a list (Skate Skills, Contact Skills, Gameplay & Strategy) instead of typed in. Typing a free category used to fail when saving with only a generic error.
+
 ## 2026-12-13
 
 ### Switch league from the top bar

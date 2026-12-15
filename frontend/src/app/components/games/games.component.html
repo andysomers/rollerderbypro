@@ -8,7 +8,7 @@
               {{ gameInfo.group }}
             </div>
           }
-          <div class="list-item-secondary" (click)="goToGame(gameInfo.game)">
+          <div class="list-item-secondary" [attr.data-testid]="'game-' + gameInfo.game.id" (click)="goToGame(gameInfo.game)">
             <div class="list-text-secondary">
               <div>
                 {{ gameInfo.team1?.displayName }}

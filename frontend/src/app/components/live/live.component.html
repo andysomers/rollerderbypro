@@ -12,9 +12,9 @@
   @if ((state$ | async)!.showData) {
     <div class="live-jam">
       <div class="live-jam-score">
-        <span class="live-jam-score-value">{{ (state$ | async)!.data.totalScores[0] }}</span>
+        <span class="live-jam-score-value" data-testid="total-score-1">{{ (state$ | async)!.data.totalScores[0] }}</span>
         <span class="live-jam-score-separator">-</span>
-        <span class="live-jam-score-value">{{ (state$ | async)!.data.totalScores[1] }}</span>
+        <span class="live-jam-score-value" data-testid="total-score-2">{{ (state$ | async)!.data.totalScores[1] }}</span>
       </div>
       @if ((state$ | async)!.data.currentJamInfo; as jamInfo) {
         <div class="live-jam-jammers">
@@ -375,7 +375,7 @@
 </ng-template>
 
 <ng-template #jammers>
-  <div class="live-card">
+  <div class="live-card" data-testid="jammers-card">
     <div class="card-header">
       <div class="subtitle">
         <app-icon name="jammer"></app-icon>

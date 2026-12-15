@@ -436,6 +436,11 @@ class JamTenantAPITest(StatsAPITestCase):
             '/api/stats/jams/', {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1ScoreDelta': 'x'}, format='json'
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('team1ScoreDelta', response.data)
+        huge = self.client.post(
+            '/api/stats/jams/', {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1ScoreDelta': 10**10}, format='json'
+        )
+        self.assertEqual(huge.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_zero_scoring_jam_resets_stale_game_score_to_zero(self):
         Game.objects.filter(id=self.game_home.id).update(score_1=5, score_2=5)

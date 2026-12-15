@@ -176,18 +176,36 @@ def request_targets_specific_jam(request):
     )
 
 
-def apply_score_deltas(jam, data):
-    """Apply team1ScoreDelta/team2ScoreDelta atomically (never below 0), so concurrent edits add up."""
-    updates = {}
+SCORE_DELTA_FIELD = serializers.IntegerField(min_value=-1000, max_value=1000)
+
+
+def parse_score_deltas(data):
+    """Read team1ScoreDelta/team2ScoreDelta from a jam payload, as {model field: delta}."""
+    deltas = {}
     for key, field in (('team1ScoreDelta', 'team_1_score'), ('team2ScoreDelta', 'team_2_score')):
-        delta = data.get(key)
-        if delta in (None, ''):
+        value = data.get(key)
+        if value in (None, ''):
             continue
-        updates[field] = Greatest(F(field) + serializers.IntegerField().run_validation(delta), Value(0))
-    if updates:
-        Jam.objects.filter(pk=jam.pk).update(**updates)
+        try:
+            deltas[field] = SCORE_DELTA_FIELD.run_validation(value)
+        except serializers.ValidationError as error:
+            raise serializers.ValidationError({key: error.detail}) from error
+    return deltas
+
+
+def save_jam(jam, data, deltas, partial):
+    """Save a jam under a row lock. Score deltas are added in the database (never below 0), so edits
+    from several devices add up. Returns (jam, None) or (None, serializer errors)."""
+    if jam is not None:
+        jam = Jam.objects.select_for_update().get(pk=jam.pk)
+    serializer = JamSerializer(jam, data=data, partial=partial)
+    if not serializer.is_valid():
+        return None, serializer.errors
+    jam = serializer.save()
+    if deltas:
+        Jam.objects.filter(pk=jam.pk).update(**{f: Greatest(F(f) + d, Value(0)) for f, d in deltas.items()})
         jam.refresh_from_db()
-    return jam
+    return jam, None
 
 
 def get_scoped_jam_from_payload(payload, scoped_qs):
@@ -896,18 +914,17 @@ def jams(request):
             return error_response
 
         is_update = jam is not None
-        serializer = JamSerializer(jam, data=request.data, partial=is_update)
-        if serializer.is_valid():
-            previous_game_id = jam.game_id if is_update else None
-            with transaction.atomic():
-                jam = serializer.save()
-                apply_score_deltas(jam, request.data)
-                recalculate_game_score(jam.game_id)
-                if previous_game_id is not None and previous_game_id != jam.game_id:
-                    recalculate_game_score(previous_game_id)
-            response_status = status.HTTP_200_OK if is_update else status.HTTP_201_CREATED
-            return Response(JamSerializer(jam).data, status=response_status)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        deltas = parse_score_deltas(request.data)
+        previous_game_id = jam.game_id if is_update else None
+        with transaction.atomic():
+            jam, errors = save_jam(jam, request.data, deltas, partial=is_update)
+            if errors:
+                return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+            recalculate_game_score(jam.game_id)
+            if previous_game_id is not None and previous_game_id != jam.game_id:
+                recalculate_game_score(previous_game_id)
+        response_status = status.HTTP_200_OK if is_update else status.HTTP_201_CREATED
+        return Response(JamSerializer(jam).data, status=response_status)
 
     elif request.method == 'PUT':
         if not has_scope(request.user, Scope.JAMS_WRITE):
@@ -925,17 +942,16 @@ def jams(request):
         if game_id and not scoped_games(request.user).filter(id=game_id).exists():
             return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        serializer = JamSerializer(jam, data=request.data, partial=True)
-        if serializer.is_valid():
-            previous_game_id = jam.game_id
-            with transaction.atomic():
-                jam = serializer.save()
-                apply_score_deltas(jam, request.data)
-                recalculate_game_score(jam.game_id)
-                if previous_game_id != jam.game_id:
-                    recalculate_game_score(previous_game_id)
-            return Response(JamSerializer(jam).data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        deltas = parse_score_deltas(request.data)
+        previous_game_id = jam.game_id
+        with transaction.atomic():
+            jam, errors = save_jam(jam, request.data, deltas, partial=True)
+            if errors:
+                return Response(errors, status=status.HTTP_400_BAD_REQUEST)
+            recalculate_game_score(jam.game_id)
+            if previous_game_id != jam.game_id:
+                recalculate_game_score(previous_game_id)
+        return Response(JamSerializer(jam).data)
 
     elif request.method == 'DELETE':
         if not has_scope(request.user, Scope.JAMS_WRITE):

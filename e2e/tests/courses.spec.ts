@@ -6,7 +6,7 @@ import {clickPageButton, field, pickInSelect} from '../support/derby';
 test('courses: create course with skills, add participant, sign off a skill', async ({page}) => {
   const s = uniqueSuffix();
   await page.goto('/#/courses/new');
-  await field(page, 'Category').fill('SKATE');
+  await pickInSelect(page, page.locator('app-select .select').first(), 'Skate Skills');
   await field(page, 'Course Name').fill(`E2E Course ${s}`);
   await clickPageButton(page, 'Save');
   await expect(page).toHaveURL(/#\/courses\/\d+$/);

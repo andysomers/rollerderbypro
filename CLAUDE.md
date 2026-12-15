@@ -24,7 +24,7 @@ They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash`
 - In cloud sessions without Python or Docker, `scripts/check.sh` fails on the backend half; run the frontend half and say so in the PR.
 - Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
 - While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
-- E2E tests (`scripts/test-e2e.sh`) need the stack up and are not part of `check.sh` or CI. Select elements by visible text, `.field` labels or `data-testid` (add one to a template where the markup is fragile); rapid clicks (score +) need an `expect` on the result between clicks. The jam-editor test is a good template for new scenarios.
+- E2E tests (`scripts/test-e2e.sh`) need the stack up and are not part of `check.sh`; CI runs them in a separate `e2e` job (compose stack, then `scripts/test-e2e.sh`). Select elements by visible text, `.field` labels or `data-testid` (add one to a template where the markup is fragile); rapid clicks (score +) need an `expect` on the result between clicks. The jam-editor test is a good template for new scenarios.
 - To try changes in the app, use the owner's local copy on port 8080, not a separate test copy.
 
 ## Conventions

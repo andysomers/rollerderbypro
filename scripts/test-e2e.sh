@@ -7,7 +7,7 @@
 #
 # The app must be running (scripts/app.sh start); BASE_URL / WEB_PORT point it elsewhere. Signs in as
 # admin@rollerderby.pro / password (E2E_USER / E2E_PASSWORD override). Every scenario creates its own,
-# uniquely named data, so it can run again on the same database. Not part of check.sh.
+# uniquely named data, so it can run again on the same database. Not part of check.sh (CI has its own e2e job).
 # Installs the packages and the browser when needed. Without Node 22+ it runs in the Playwright Docker image.
 . "$(dirname "$0")/lib.sh"
 
@@ -39,4 +39,5 @@ else
   run_quiet "e2e packages (Docker)" e2e_run npm ci --no-audit --no-fund || exit 1
 fi
 
-run_quiet "e2e tests" e2e_run npx playwright test --reporter=list ${filters[@]+"${filters[@]}"} ${extra[@]+"${extra[@]}"}
+reporter=(--reporter=list); [ -n "${CI:-}" ] && reporter=() # CI: the config's html report
+run_quiet "e2e tests" e2e_run npx playwright test ${reporter[@]+"${reporter[@]}"} ${filters[@]+"${filters[@]}"} ${extra[@]+"${extra[@]}"}

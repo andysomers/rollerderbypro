@@ -105,3 +105,47 @@ jobs:
           name: frontend-coverage
           path: frontend/coverage/rollerderbypro-ui
           retention-days: 14
+
+  # The whole stack (MySQL, Keycloak, API, web) from docker-compose.yml, then the Playwright scenarios in e2e/.
+  e2e:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'  # same as docker/web/Dockerfile
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Start the app
+        run: scripts/app.sh start
+
+      - name: Install browser
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run end-to-end tests
+        run: scripts/test-e2e.sh
+
+      - name: App logs
+        if: ${{ failure() }}
+        run: docker compose logs --tail 200
+
+      - name: Upload report and traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 14
+
+      - name: Stop the app
+        if: ${{ always() }}
+        run: docker compose down -v

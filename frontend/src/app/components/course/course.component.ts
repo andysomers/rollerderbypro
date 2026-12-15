@@ -25,13 +25,16 @@ import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
 import {CheckboxComponent} from '../checkbox/checkbox.component';
 import {AsyncPipe} from '@angular/common';
+import {SelectComponent} from '../select/select.component';
+import {RendererTools} from '../../tools/renderer.tools';
+import {SkillCategory} from '../../models/courses/domain/skill-category';
 
 @Component({
   selector: 'app-course',
   templateUrl: './course.component.html',
   styleUrls: ['./course.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoadingComponent, IconComponent, CheckboxComponent, AsyncPipe]
+  imports: [LoadingComponent, IconComponent, CheckboxComponent, SelectComponent, AsyncPipe]
 })
 export class CourseComponent implements OnInit {
   private courseService = inject(CourseService);
@@ -207,8 +210,15 @@ export class CourseComponent implements OnInit {
     this.state$.invoke(state => state.withDescription((event.target as HTMLInputElement).value));
   }
 
-  public withCategory(event: Event): void {
-    this.state$.invoke(state => state.withCategory((event.target as HTMLInputElement).value));
+  protected readonly RendererTools = RendererTools;
+  protected readonly categories = SkillCategory.VALUES;
+
+  protected selectedCategory(code: string): SkillCategory | undefined {
+    return SkillCategory.VALUES.find(category => category.code === code);
+  }
+
+  public withCategory(category?: SkillCategory): void {
+    this.state$.invoke(state => state.withCategory(category?.code ?? ''));
   }
 
   public withContactSafe(value: boolean): void {

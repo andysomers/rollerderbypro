@@ -4,6 +4,7 @@ import {NotificationService} from '../../services/notification.service';
 import {Router} from '@angular/router';
 import {Message} from '../../models/message';
 import {UserService} from '../../services/user.service';
+import {TenantService} from '../../services/tenant.service';
 import {UsersState} from './users.state';
 import {RouterTools} from '../../tools/router.tools';
 import {PageService} from '../../services/page.service';
@@ -21,6 +22,7 @@ import {AsyncPipe} from '@angular/common';
 })
 export class UsersComponent implements OnInit {
   private userService = inject(UserService);
+  private tenantService = inject(TenantService);
   private notificationService = inject(NotificationService);
   private pageService = inject(PageService);
   private router = inject(Router);
@@ -59,6 +61,7 @@ export class UsersComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.tenantService.getTenants().subscribe({next: tenants => this.state$.invoke(state => state.withTenants(tenants))});
     this.refresh();
   }
 

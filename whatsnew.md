@@ -10,6 +10,7 @@
 - You cannot disable or delete yourself or the last administrator, and removing someone from a league asks for confirmation.
 - Role, league, disable, enable and delete changes are listed in a history on the user's page: who changed what, and when.
 - The Users list has a **Sync with Keycloak** button that disables the people whose Keycloak account was deleted or disabled in Keycloak itself.
+- The Users list shows each person's leagues, with the active one marked, and the search also finds people by league.
 - Someone who belongs to a league but has none active (for example after their active league was taken away) now gets one selected automatically at sign-in.
 - Someone who is not in a league now sees a short notice on every page instead of unexplained empty lists.
 - Setup: this needs a Keycloak client for the API, see "Disabling and deleting users" in the README (new installs get it automatically).

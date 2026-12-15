@@ -1,10 +1,11 @@
-import {User} from "../../models/user";
-import {SearchTools} from "../../tools/search.tools";
-
+import {User} from '../../models/user';
+import {SearchTools} from '../../tools/search.tools';
+import {Tenant} from '../../models/tenant';
 
 export interface UsersData {
   users: User[];
   filteredUsers: User[];
+  tenants: Tenant[];
   search?: string;
   loading: boolean;
 }
@@ -20,7 +21,8 @@ export class UsersState {
     return new UsersState({
       users: [],
       filteredUsers: [],
-      loading: true,
+      tenants: [],
+      loading: true
     });
   }
 
@@ -45,33 +47,49 @@ export class UsersState {
     return roles.join(', ');
   }
 
+  /** The leagues of a user, the active one marked; "No league" for someone without any. */
+  public tenantNames(user: User): string {
+    const names = (user.tenantIds ?? []).map(id => {
+      const name = this.data.tenants.find(tenant => tenant.id === id)?.name ?? 'Unknown league';
+      return id === user.currentTenantId ? name + ' (active)' : name;
+    });
+    return names.length ? names.join(', ') : 'No league';
+  }
+
+  public withTenants(tenants: Tenant[]): UsersState {
+    return new UsersState({
+      ...this.data,
+      tenants: tenants
+    }).filterUsers();
+  }
+
   public refresh(users: User[]): UsersState {
     return new UsersState({
       ...this.data,
       users: users,
-      loading: false,
+      loading: false
     }).filterUsers();
   }
 
   public withLoading(loading: boolean): UsersState {
     return new UsersState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
   public withSearch(value: string | undefined) {
     return new UsersState({
       ...this.data,
-      search: value,
+      search: value
     }).filterUsers();
   }
 
   private filterUsers(): UsersState {
-    const textF = (user: User) => user.displayName + user.username + this.roleNames(user);
+    const textF = (user: User) => user.displayName + user.username + this.roleNames(user) + this.tenantNames(user);
     return new UsersState({
       ...this.data,
-      filteredUsers: SearchTools.filter(this.data.users, textF, this.data.search),
+      filteredUsers: SearchTools.filter(this.data.users, textF, this.data.search)
     });
   }
 }

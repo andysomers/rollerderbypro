@@ -18,6 +18,9 @@
               <div class="list-text-secondary">
                 {{ (state$ | async)!.roleNames(user) }}
               </div>
+              <div class="list-text-secondary" data-testid="user-tenants">
+                {{ (state$ | async)!.tenantNames(user) }}
+              </div>
             </div>
           }
           @if ((state$ | async)!.data.filteredUsers.length === 0) {

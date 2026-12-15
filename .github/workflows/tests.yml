@@ -107,8 +107,10 @@ jobs:
           retention-days: 14
 
   # The whole stack (MySQL, Keycloak, API, web) from docker-compose.yml, then the Playwright scenarios in e2e/.
+  # Slow, so only after a merge to main (and on demand), not on every pull request.
   e2e:
     name: End-to-end (Playwright)
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

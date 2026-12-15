@@ -53,7 +53,14 @@ def _token():
         'client_secret': settings.KEYCLOAK_ADMIN_CLIENT_SECRET,
     }).encode()
     url = f'{settings.KEYCLOAK_INTERNAL_URL}/realms/{settings.KEYCLOAK_REALM}/protocol/openid-connect/token'
-    token = _open(urllib.request.Request(url, data=data, method='POST'))
+    try:
+        token = _open(urllib.request.Request(url, data=data, method='POST'))
+    except KeycloakAdminError as exc:
+        # 400/401 here: the client does not exist in the realm (an old realm import) or its secret differs.
+        raise KeycloakAdminError(
+            f'sign-in as the "{settings.KEYCLOAK_ADMIN_CLIENT_ID}" client failed: {exc}; '
+            'check that the client exists in the realm and that its secret matches KEYCLOAK_ADMIN_CLIENT_SECRET'
+        ) from exc
     if not token or 'access_token' not in token:
         raise KeycloakAdminError('Keycloak did not issue an admin token')
     return token['access_token']

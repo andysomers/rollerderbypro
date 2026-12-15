@@ -256,3 +256,15 @@ class AccountLifecycleTests(APITestCase):
         response = self.client.post('/api/user/users/sync/')
 
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class KeycloakAdminSignInTests(APITestCase):
+    @override_settings(KEYCLOAK_ADMIN_CLIENT_SECRET='wrong', KEYCLOAK_ADMIN_CLIENT_ID='rollerderbypro-admin')
+    def test_a_refused_admin_client_login_names_the_client_in_the_error(self):
+        import urllib.error
+        from apps.authentication import keycloak_admin
+
+        refused = urllib.error.HTTPError('http://keycloak/token', 401, 'Unauthorized', {}, None)
+        with mock.patch('urllib.request.urlopen', side_effect=refused):
+            with self.assertRaisesMessage(KeycloakAdminError, 'rollerderbypro-admin'):
+                keycloak_admin.list_users()

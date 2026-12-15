@@ -12,6 +12,7 @@ All in `scripts/`; they print a one-line summary on success and only the failure
 They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
 - `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
+- `scripts/test-e2e.sh [name-filter ...] [-- playwright args]`: Playwright end-to-end tests (`e2e/`, one scenario per big non-admin feature: live game, courses, rules tests, roster, profile) against the running app on port 8080 (`scripts/app.sh start` first; rebuild with `app.sh start` after changing templates). Signs in as the demo admin, creates its own uniquely named data. Runs in the Playwright Docker image without Node 22+.
 - `scripts/lint.sh [--fast] [--fix]`: Ruff (backend, `backend/ruff.toml`), ESLint and a type check (frontend). `--fast` skips the type check (`ng build` incl. templates, plus `tsc` on the specs); `--fix` applies safe autofixes.
 - `scripts/check.sh`: pre-push check, lint + backend + frontend suites with coverage.
 - `scripts/install-hooks.sh`: enable the git pre-commit hook (`.githooks/pre-commit` runs `lint.sh --fast`); run once per clone.
@@ -24,6 +25,7 @@ They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash`
 - Backend needs `pip install -r requirements.txt -r requirements-dev.txt` (from `backend/`); frontend needs `npm ci` (from `frontend/`). The scripts above wrap `DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py test --parallel` and `npm run test:coverage` / `npx ng test --watch=false --include=...`.
 - In a cloud session `pip install -r requirements.txt` fails on `mysqlclient` (no MySQL headers); dev uses SQLite, so install the file without that line, then `DJANGO_SETTINGS_MODULE=config.settings.dev python3 manage.py test apps.<app>` works.
 - While iterating, run only the affected tests. Run `scripts/check.sh` once before pushing.
+- E2E tests (`scripts/test-e2e.sh`) need the stack up and are not part of `check.sh`; CI runs them in a separate `e2e` job only on pushes to main and manual runs, not on pull requests (compose stack, then `scripts/test-e2e.sh`); new scripts must be committed executable (`git update-index --chmod=+x`). Select elements by visible text, `.field` labels or `data-testid` (add one to a template where the markup is fragile); rapid clicks (score +) need an `expect` on the result between clicks. The jam-editor test is a good template for new scenarios.
 - To try changes in the app, use the owner's local copy on port 8080, not a separate test copy.
 
 ## Conventions

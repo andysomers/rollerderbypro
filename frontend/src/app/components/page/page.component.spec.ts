@@ -1,7 +1,16 @@
-import { BehaviorSubject, NEVER, of, throwError } from 'rxjs';
-import { PageComponent } from './page.component';
+import {BehaviorSubject, NEVER, of, throwError} from 'rxjs';
+import {TestBed} from '@angular/core/testing';
+import {Router} from '@angular/router';
+import {PageComponent} from './page.component';
+import {SessionService} from '../../services/session.service';
+import {ScreenService} from '../../services/screen.service';
+import {PageService} from '../../services/page.service';
+import {TenantService} from '../../services/tenant.service';
+import {ThemeService} from '../../services/theme.service';
+import {UserService} from '../../services/user.service';
+import {NotificationService} from '../../services/notification.service';
 
-const tenant = (id: number) => ({ id, name: `League ${id}`, primaryColor: '#111111' }) as any;
+const tenant = (id: number) => ({id, name: `League ${id}`, primaryColor: '#111111'}) as any;
 
 describe('PageComponent league switcher', () => {
   let session$: BehaviorSubject<any>;
@@ -13,25 +22,39 @@ describe('PageComponent league switcher', () => {
   let router: any;
 
   function create(tenantIds: number[] = [1, 2]): PageComponent {
-    session$ = new BehaviorSubject<any>({ displayName: 'Jane', tenantIds, currentTenantId: 1 });
+    session$ = new BehaviorSubject<any>({displayName: 'Jane', tenantIds, currentTenantId: 1});
     sessionService = {
       session$,
-      get session() { return session$.getValue(); },
-      withCurrentTenant: vi.fn((id: number) => session$.next({ ...session$.getValue(), currentTenantId: id })),
-      refreshToken: vi.fn().mockReturnValue(of(true)),
+      get session() {
+        return session$.getValue();
+      },
+      withCurrentTenant: vi.fn((id: number) => session$.next({...session$.getValue(), currentTenantId: id})),
+      refreshToken: vi.fn().mockReturnValue(of(true))
     };
-    const pageService = { page$: { get: () => NEVER }, invoke: vi.fn(), page: {} };
-    const screenService = { size$: NEVER };
-    return new PageComponent(router, sessionService, screenService as any, pageService as any,
-      tenantService, themeService, userService, notificationService);
+    const pageService = {page$: {get: () => NEVER}, invoke: vi.fn(), page: {}};
+    const screenService = {size$: NEVER};
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        {provide: Router, useValue: router},
+        {provide: SessionService, useValue: sessionService},
+        {provide: ScreenService, useValue: screenService},
+        {provide: PageService, useValue: pageService},
+        {provide: TenantService, useValue: tenantService},
+        {provide: ThemeService, useValue: themeService},
+        {provide: UserService, useValue: userService},
+        {provide: NotificationService, useValue: notificationService}
+      ]
+    });
+    return TestBed.runInInjectionContext(() => new PageComponent());
   }
 
   beforeEach(() => {
-    tenantService = { getTenants: vi.fn().mockReturnValue(of([tenant(1), tenant(2), tenant(3)])) };
-    userService = { setCurrentTenant: vi.fn().mockReturnValue(of({ currentTenantId: 2 })) };
-    themeService = { applyTenant: vi.fn(), reset: vi.fn() };
-    notificationService = { show: vi.fn() };
-    router = { url: '/courses/12', navigateByUrl: vi.fn().mockResolvedValue(true) };
+    tenantService = {getTenants: vi.fn().mockReturnValue(of([tenant(1), tenant(2), tenant(3)]))};
+    userService = {setCurrentTenant: vi.fn().mockReturnValue(of({currentTenantId: 2}))};
+    themeService = {applyTenant: vi.fn(), reset: vi.fn()};
+    notificationService = {show: vi.fn()};
+    router = {url: '/courses/12', navigateByUrl: vi.fn().mockResolvedValue(true)};
   });
 
   it('offers only the leagues the user belongs to, when there is more than one', () => {
@@ -52,7 +75,7 @@ describe('PageComponent league switcher', () => {
     expect(userService.setCurrentTenant).toHaveBeenCalledWith(2);
     expect(sessionService.refreshToken).toHaveBeenCalledTimes(1);
     expect(comp.tenantName).toBe('League 2');
-    expect(themeService.applyTenant).toHaveBeenLastCalledWith(expect.objectContaining({ id: 2 }));
+    expect(themeService.applyTenant).toHaveBeenLastCalledWith(expect.objectContaining({id: 2}));
     expect(router.navigateByUrl).toHaveBeenCalledWith('/home');
     expect(comp.switchingTenant).toBe(false);
   });

@@ -1,25 +1,26 @@
-import {Injectable} from "@angular/core";
-import {BreakpointObserver, BreakpointState} from "@angular/cdk/layout";
-import {ScreenSize} from "../models/screen-size";
-import {BehaviorSubject, Observable} from "rxjs";
+import {Injectable, inject} from '@angular/core';
+import {BreakpointObserver, BreakpointState} from '@angular/cdk/layout';
+import {ScreenSize} from '../models/screen-size';
+import {BehaviorSubject, Observable} from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
 })
 export class ScreenService {
+  private breakpointObserver = inject(BreakpointObserver);
 
   private static readonly SCREEN_SIZES = [
     ScreenSize.S_768, // 0 - 768
     ScreenSize.M_876, // 768 - 1032
     ScreenSize.L_1200, // 1032 - 1200
     ScreenSize.XL_1400, // 1200 - 1400
-    ScreenSize.XXL_MAX, // 1400 - max
+    ScreenSize.XXL_MAX // 1400 - max
   ];
   private static readonly MEDIA_QUERIES = ScreenService.toMediaQueries();
 
   private _size$: BehaviorSubject<ScreenSize> = new BehaviorSubject<ScreenSize>(ScreenSize.XXL_MAX);
 
-  constructor(private breakpointObserver: BreakpointObserver) {
+  constructor() {
     this.breakpointObserver.observe(ScreenService.MEDIA_QUERIES).subscribe(result => {
       this.updateScreenSize(result);
     });

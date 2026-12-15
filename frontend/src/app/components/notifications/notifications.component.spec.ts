@@ -1,11 +1,11 @@
-import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { CommonModule } from '@angular/common';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { Router } from '@angular/router';
-import { NotificationsComponent } from './notifications.component';
-import { NotificationService } from '../../services/notification.service';
-import { PageService } from '../../services/page.service';
-import { Message } from '../../models/message';
+import {TestBed, ComponentFixture} from '@angular/core/testing';
+import {AsyncPipe, CommonModule} from '@angular/common';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {Router} from '@angular/router';
+import {NotificationsComponent} from './notifications.component';
+import {NotificationService} from '../../services/notification.service';
+import {PageService} from '../../services/page.service';
+import {Message} from '../../models/message';
 
 describe('NotificationsComponent', () => {
   let fixture: ComponentFixture<NotificationsComponent>;
@@ -30,11 +30,10 @@ describe('NotificationsComponent', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [NotificationsComponent],
+      imports: [CommonModule, NotificationsComponent],
       providers: [{provide: Router, useValue: {}}],
-      schemas: [NO_ERRORS_SCHEMA],
-    });
+      schemas: [NO_ERRORS_SCHEMA]
+    }).overrideComponent(NotificationsComponent, {set: {imports: [AsyncPipe], schemas: [NO_ERRORS_SCHEMA]}});
     service = TestBed.inject(NotificationService);
     pageService = TestBed.inject(PageService);
     fixture = TestBed.createComponent(NotificationsComponent);

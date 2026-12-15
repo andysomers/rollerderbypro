@@ -4,7 +4,7 @@ import {AutoResizeDirective} from './auto-resize.directive';
 
 @Component({
   template: '<textarea appAutoResize></textarea>',
-  standalone: false,
+  imports: [AutoResizeDirective]
 })
 class HostComponent {}
 
@@ -17,7 +17,9 @@ describe('AutoResizeDirective', () => {
     vi.useFakeTimers();
     scrollHeight = 40;
     vi.spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get').mockImplementation(() => scrollHeight);
-    TestBed.configureTestingModule({declarations: [HostComponent, AutoResizeDirective]});
+    TestBed.configureTestingModule({
+      imports: [HostComponent]
+    });
     fixture = TestBed.createComponent(HostComponent);
     fixture.detectChanges();
     textarea = fixture.nativeElement.querySelector('textarea');

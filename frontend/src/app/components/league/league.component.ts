@@ -1,34 +1,47 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {LeagueService} from "../../services/league.service";
-import {NotificationService} from "../../services/notification.service";
-import {Message} from "../../models/message";
-import {LeagueState} from "./league.state";
-import {ActivatedRoute, Router} from "@angular/router";
-import {TeamService} from "../../services/team.service";
-import {RouterTools} from "../../tools/router.tools";
-import {StateSubject} from "../../tools/state.subject";
-import {forkJoin, of} from "rxjs";
-import {DialogService} from "../../services/dialog.service";
-import {DialogOptions} from "../../models/dialog-options";
-import {PageService} from "../../services/page.service";
-import {TenantService} from "../../services/tenant.service";
-import {SessionService} from "../../services/session.service";
-import {SelectInfo} from "../../models/select-info";
-import {Tenant} from "../../models/tenant";
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {LeagueService} from '../../services/league.service';
+import {NotificationService} from '../../services/notification.service';
+import {Message} from '../../models/message';
+import {LeagueState} from './league.state';
+import {ActivatedRoute, Router} from '@angular/router';
+import {TeamService} from '../../services/team.service';
+import {RouterTools} from '../../tools/router.tools';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, of} from 'rxjs';
+import {DialogService} from '../../services/dialog.service';
+import {DialogOptions} from '../../models/dialog-options';
+import {PageService} from '../../services/page.service';
+import {TenantService} from '../../services/tenant.service';
+import {SessionService} from '../../services/session.service';
+import {SelectInfo} from '../../models/select-info';
+import {Tenant} from '../../models/tenant';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {SelectComponent} from '../select/select.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-league',
-    templateUrl: './league.component.html',
-    styleUrls: ['./league.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-league',
+  templateUrl: './league.component.html',
+  styleUrls: ['./league.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LoadingComponent, IconComponent, SelectComponent, AsyncPipe]
 })
 export class LeagueComponent implements OnInit {
+  private leagueService = inject(LeagueService);
+  private teamService = inject(TeamService);
+  private tenantService = inject(TenantService);
+  private sessionService = inject(SessionService);
+  private notificationService = inject(NotificationService);
+  private dialogService = inject(DialogService);
+  private route = inject(ActivatedRoute);
+  private pageService = inject(PageService);
+  private router = inject(Router);
 
   state$: StateSubject<LeagueState> = new StateSubject<LeagueState>(LeagueState.create());
   tenantIdValues: number[] = [];
 
-  tenantRenderer = (value: any) => {
+  tenantRenderer = (value: unknown) => {
     if (!value) {
       return SelectInfo.of(['No (opponent)']);
     }
@@ -36,47 +49,42 @@ export class LeagueComponent implements OnInit {
     return SelectInfo.of([tenant?.name || 'Unknown']);
   };
 
-  constructor(private leagueService: LeagueService,
-              private teamService: TeamService,
-              private tenantService: TenantService,
-              private sessionService: SessionService,
-              private notificationService: NotificationService,
-              private dialogService: DialogService,
-              private route: ActivatedRoute,
-              private pageService: PageService,
-              private router: Router) {
+  constructor() {
     this.state$.subscribe(state => {
-      this.pageService.invoke(page => page.reset(state.data.league?.displayName || 'New League')
-        .withBackButton(() => RouterTools.goToLeagues(this.router))
-        .withActions([
-          {
-            text: 'Save',
-            icon: 'save',
-            visible: state.canEdit,
-            enabled: state.canSave,
-            active: true,
-            primary: true,
-            onClick: () => this.save()
-          },
-          {
-            text: 'Delete',
-            icon: 'delete',
-            visible: state.canDelete,
-            enabled: !!state.data.league?.id,
-            active: false,
-            primary: false,
-            onClick: () => this.delete()
-          },
-          {
-            text: 'New Team',
-            icon: 'add',
-            visible: state.canEdit,
-            enabled: !state.data.dirty,
-            active: false,
-            primary: false,
-            onClick: () => this.newTeam()
-          }
-        ]))
+      this.pageService.invoke(page =>
+        page
+          .reset(state.data.league?.displayName || 'New League')
+          .withBackButton(() => RouterTools.goToLeagues(this.router))
+          .withActions([
+            {
+              text: 'Save',
+              icon: 'save',
+              visible: state.canEdit,
+              enabled: state.canSave,
+              active: true,
+              primary: true,
+              onClick: () => this.save()
+            },
+            {
+              text: 'Delete',
+              icon: 'delete',
+              visible: state.canDelete,
+              enabled: !!state.data.league?.id,
+              active: false,
+              primary: false,
+              onClick: () => this.delete()
+            },
+            {
+              text: 'New Team',
+              icon: 'add',
+              visible: state.canEdit,
+              enabled: !state.data.dirty,
+              active: false,
+              primary: false,
+              onClick: () => this.newTeam()
+            }
+          ])
+      );
     });
   }
 
@@ -85,9 +93,11 @@ export class LeagueComponent implements OnInit {
       const leagueId = RouterTools.toNumber(params, 'leagueId');
       this.state$.invoke(state => state.withQueryId(leagueId));
     });
-    this.state$.get(state => '' + state.data.leagueId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get(state => '' + state.data.leagueId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   public refresh(): void {
@@ -98,16 +108,13 @@ export class LeagueComponent implements OnInit {
       leagueId ? this.leagueService.getLeague(leagueId) : of(undefined),
       leagueId ? this.teamService.getTeamsByLeagueId(leagueId) : of([]),
       this.leagueService.getActions(leagueId),
-      this.tenantService.getTenants(),
+      this.tenantService.getTenants()
     ]).subscribe({
       next: ([league, teams, actions, tenants]) => {
         // A league can only be marked as the active tenant's own league.
         const currentTenantId = this.sessionService.session?.currentTenantId;
         this.tenantIdValues = (tenants as Tenant[]).filter(tenant => tenant.id === currentTenantId).map(tenant => tenant.id);
-        this.state$.invoke(state => state
-          .withTenants(tenants as Tenant[])
-          .refresh(league, teams, actions)
-        );
+        this.state$.invoke(state => state.withTenants(tenants as Tenant[]).refresh(league, teams, actions));
       },
       error: () => {
         this.notificationService.show(Message.error(`Failed to load league`));
@@ -121,7 +128,7 @@ export class LeagueComponent implements OnInit {
     if (!state.data.league) {
       const newLeague = {
         displayName: state.data.displayName,
-        tenantId: state.data.tenantId ?? null,
+        tenantId: state.data.tenantId ?? null
       };
       this.leagueService.createLeague(newLeague).subscribe({
         next: league => {
@@ -137,7 +144,7 @@ export class LeagueComponent implements OnInit {
     const updatedLeague = {
       id: state.data.league.id,
       displayName: state.data.displayName,
-      tenantId: state.data.tenantId ?? null,
+      tenantId: state.data.tenantId ?? null
     };
     this.leagueService.updateLeague(state.data.league.id, updatedLeague).subscribe({
       next: () => this.refresh(),
@@ -148,9 +155,9 @@ export class LeagueComponent implements OnInit {
   }
 
   public delete() {
-    this.dialogService.show(DialogOptions
-      .create('Delete League', 'Are you sure you want to delete this league?')
-      .withConfirm(() => this.doDelete()));
+    this.dialogService.show(
+      DialogOptions.create('Delete League', 'Are you sure you want to delete this league?').withConfirm(() => this.doDelete())
+    );
   }
 
   private doDelete(): void {
@@ -185,11 +192,11 @@ export class LeagueComponent implements OnInit {
     RouterTools.goToTeamNew(this.router, state.data.leagueId);
   }
 
-  public withDisplayName(event: any): void {
-    this.state$.invoke(state => state.withDisplayName(event.target.value));
+  public withDisplayName(event: Event): void {
+    this.state$.invoke(state => state.withDisplayName((event.target as HTMLInputElement).value));
   }
 
-  public withTenant(tenantId: any): void {
+  public withTenant(tenantId: number | null): void {
     this.state$.invoke(state => state.withTenantId(tenantId ?? null));
   }
 }

@@ -1,34 +1,38 @@
-import {Component, ElementRef, HostListener, OnDestroy, ViewChild, ChangeDetectionStrategy} from "@angular/core";
-import {DialogService} from "../../services/dialog.service";
-import {BehaviorSubject} from "rxjs";
-import {DialogOptions} from "../../models/dialog-options";
-import {Subscriptions} from "../../tools/subscriptions";
-
+import {Component, ElementRef, HostListener, OnDestroy, ViewChild, ChangeDetectionStrategy, inject} from '@angular/core';
+import {DialogService} from '../../services/dialog.service';
+import {BehaviorSubject} from 'rxjs';
+import {DialogOptions} from '../../models/dialog-options';
+import {Subscriptions} from '../../tools/subscriptions';
+import {IconComponent} from '../icon/icon.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-dialog',
-    templateUrl: './dialog.component.html',
-    styleUrls: ['./dialog.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-dialog',
+  templateUrl: './dialog.component.html',
+  styleUrls: ['./dialog.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [IconComponent, AsyncPipe]
 })
 export class DialogComponent implements OnDestroy {
+  private dialogService = inject(DialogService);
 
-  @ViewChild("dialog") dialog!: ElementRef;
-  @ViewChild("glassPane") glassPane!: ElementRef;
-  @ViewChild("confirm") confirm!: ElementRef;
+  @ViewChild('dialog') dialog!: ElementRef;
+  @ViewChild('glassPane') glassPane!: ElementRef;
+  @ViewChild('confirm') confirm!: ElementRef;
 
   dialogOptions$: BehaviorSubject<DialogOptions | undefined> = new BehaviorSubject<DialogOptions | undefined>(undefined);
   private subscriptions: Subscriptions = new Subscriptions();
 
-  constructor(private dialogService: DialogService) {
-    this.subscriptions.add(this.dialogService.dialogOptions$.subscribe(dialogOptions => {
-      this.dialogOptions$.next(dialogOptions);
-      if (!dialogOptions) {
-        return;
-      }
-      setTimeout(() => this.confirm.nativeElement.focus());
-    }));
+  constructor() {
+    this.subscriptions.add(
+      this.dialogService.dialogOptions$.subscribe(dialogOptions => {
+        this.dialogOptions$.next(dialogOptions);
+        if (!dialogOptions) {
+          return;
+        }
+        setTimeout(() => this.confirm.nativeElement.focus());
+      })
+    );
   }
 
   ngOnDestroy(): void {
@@ -63,16 +67,16 @@ export class DialogComponent implements OnDestroy {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  handleEscapePress(event: Event): void {
+  @HostListener('document:keydown.escape')
+  handleEscapePress(): void {
     if (!this.dialog || !this.glassPane) {
       return;
     }
     this.onCancel();
   }
 
-  @HostListener('document:keydown.enter', ['$event'])
-  handleEnterPress(event: Event): void {
+  @HostListener('document:keydown.enter')
+  handleEnterPress(): void {
     if (!this.dialog || !this.glassPane) {
       return;
     }

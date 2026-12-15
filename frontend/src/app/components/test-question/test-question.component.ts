@@ -1,73 +1,80 @@
-import {AfterViewInit, Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy} from "@angular/core";
-import {StateSubject} from "../../tools/state.subject";
-import {forkJoin, of} from "rxjs";
-import {TestService} from "../../services/test.service";
-import {ActivatedRoute, Router} from "@angular/router";
-import {NotificationService} from "../../services/notification.service";
-import {DialogService} from "../../services/dialog.service";
-import {RouterTools} from "../../tools/router.tools";
-import {Message} from "../../models/message";
-import {DialogOptions} from "../../models/dialog-options";
-import {TestQuestionState} from "./test-question.state";
-import {TestQuestionService} from "../../services/test-question.service";
-import {TestQuestion} from "../../models/learning/domain/test-question";
-import {TestQuestionAnswer} from "../../models/learning/domain/test-question-answer";
-import {PageService} from "../../services/page.service";
-import {Objects} from "../../tools/objects";
+import {AfterViewInit, Component, ElementRef, OnInit, ViewChild, ChangeDetectionStrategy, inject} from '@angular/core';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, of} from 'rxjs';
+import {TestService} from '../../services/test.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {NotificationService} from '../../services/notification.service';
+import {DialogService} from '../../services/dialog.service';
+import {RouterTools} from '../../tools/router.tools';
+import {Message} from '../../models/message';
+import {DialogOptions} from '../../models/dialog-options';
+import {TestQuestionState} from './test-question.state';
+import {TestQuestionService} from '../../services/test-question.service';
+import {TestQuestion} from '../../models/learning/domain/test-question';
+import {PageService} from '../../services/page.service';
+import {Objects} from '../../tools/objects';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {AutoResizeDirective} from '../../directives/auto-resize.directive';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-test-question',
-    templateUrl: './test-question.component.html',
-    styleUrls: ['./test-question.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-test-question',
+  templateUrl: './test-question.component.html',
+  styleUrls: ['./test-question.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LoadingComponent, IconComponent, AutoResizeDirective, AsyncPipe]
 })
-export class TestQuestionComponent  implements OnInit, AfterViewInit {
+export class TestQuestionComponent implements OnInit, AfterViewInit {
+  private testService = inject(TestService);
+  private testQuestionService = inject(TestQuestionService);
+  private pageService = inject(PageService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private notificationService = inject(NotificationService);
+  private dialogService = inject(DialogService);
 
-  @ViewChild("primary") primary!: ElementRef;
+  @ViewChild('primary') primary!: ElementRef;
 
   state$: StateSubject<TestQuestionState> = new StateSubject<TestQuestionState>(TestQuestionState.create());
 
-  constructor(private testService: TestService,
-              private testQuestionService: TestQuestionService,
-              private pageService: PageService,
-              private route: ActivatedRoute,
-              private router: Router,
-              private notificationService: NotificationService,
-              private dialogService: DialogService) {
-    this.state$.subscribe(state => this.pageService.invoke(page => page.reset(!state.data.testQuestion ? 'New Question' : 'Question')
-      .withBackButton(() => RouterTools.goToTestQuestions(this.router, state.data.testId!))
-      .withActions([
-        {
-          text: 'Save',
-          icon: 'save',
-          visible: state.canEdit,
-          enabled: state.canSave,
-          active: true,
-          primary: true,
-          onClick: () => this.save()
-        },
-        {
-          text: 'Save & Add Another',
-          icon: 'save_multi',
-          visible: state.canEdit && !state.data.testQuestion,
-          enabled: state.canSave,
-          active: false,
-          primary: false,
-          onClick: () => this.save(true)
-        },
-        {
-          text: 'Delete',
-          icon: 'delete',
-          visible: state.canDelete,
-          enabled: !!state.data.testQuestion,
-          active: false,
-          primary: false,
-          onClick: () => this.delete()
-        }
-
-      ])
-    ));
+  constructor() {
+    this.state$.subscribe(state =>
+      this.pageService.invoke(page =>
+        page
+          .reset(!state.data.testQuestion ? 'New Question' : 'Question')
+          .withBackButton(() => RouterTools.goToTestQuestions(this.router, state.data.testId!))
+          .withActions([
+            {
+              text: 'Save',
+              icon: 'save',
+              visible: state.canEdit,
+              enabled: state.canSave,
+              active: true,
+              primary: true,
+              onClick: () => this.save()
+            },
+            {
+              text: 'Save & Add Another',
+              icon: 'save_multi',
+              visible: state.canEdit && !state.data.testQuestion,
+              enabled: state.canSave,
+              active: false,
+              primary: false,
+              onClick: () => this.save(true)
+            },
+            {
+              text: 'Delete',
+              icon: 'delete',
+              visible: state.canDelete,
+              enabled: !!state.data.testQuestion,
+              active: false,
+              primary: false,
+              onClick: () => this.delete()
+            }
+          ])
+      )
+    );
   }
 
   ngOnInit(): void {
@@ -76,9 +83,11 @@ export class TestQuestionComponent  implements OnInit, AfterViewInit {
       const testQuestionId = RouterTools.toNumber(params, 'questionId');
       this.state$.invoke(state => state.withQueryIds(testId, testQuestionId));
     });
-    this.state$.get(state => state.data.testId + '' + state.data.testQuestionId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get(state => state.data.testId + '' + state.data.testQuestionId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   ngAfterViewInit(): void {
@@ -149,9 +158,9 @@ export class TestQuestionComponent  implements OnInit, AfterViewInit {
   }
 
   public delete(): void {
-    this.dialogService.show(DialogOptions
-      .create('Delete Question', 'Are you sure you want to delete this question?')
-      .withConfirm(() => this.doDelete()));
+    this.dialogService.show(
+      DialogOptions.create('Delete Question', 'Are you sure you want to delete this question?').withConfirm(() => this.doDelete())
+    );
   }
 
   private doDelete(): void {
@@ -170,20 +179,20 @@ export class TestQuestionComponent  implements OnInit, AfterViewInit {
     });
   }
 
-  public withQuestion(event: any): void {
-    this.state$.invoke(state => state.withQuestion(event.target.value));
+  public withQuestion(event: Event): void {
+    this.state$.invoke(state => state.withQuestion((event.target as HTMLInputElement).value));
   }
 
-  public withRationale(event: any): void {
-    this.state$.invoke(state => state.withRationale(event.target.value));
+  public withRationale(event: Event): void {
+    this.state$.invoke(state => state.withRationale((event.target as HTMLInputElement).value));
   }
 
   public addAnswer(): void {
     this.state$.invoke(state => state.addAnswer());
   }
 
-  public withAnswerText(index: number, event: any): void {
-    this.state$.invoke(state => state.withAnswerText(index, event.target.value));
+  public withAnswerText(index: number, event: Event): void {
+    this.state$.invoke(state => state.withAnswerText(index, (event.target as HTMLInputElement).value));
   }
 
   public toggleAnswerIsCorrect(index: number): void {
@@ -194,7 +203,7 @@ export class TestQuestionComponent  implements OnInit, AfterViewInit {
     this.state$.invoke(state => state.deleteAnswer(index));
   }
 
-  public trackAnswer(index: number, _answer: TestQuestionAnswer): number {
+  public trackAnswer(index: number): number {
     return index;
   }
 

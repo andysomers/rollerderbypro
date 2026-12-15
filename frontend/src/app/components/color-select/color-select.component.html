@@ -1,13 +1,14 @@
-<app-select title="Select Color"
-            addText="Add new color..."
-            [disabled]="disabled"
-            [selection]="selection"
-            [renderer]="renderer"
-            [values]="colors"
-            (selectEvent)="selectEvent.emit($event)"
-            (addEvent)="dialogVisible = true"></app-select>
+<app-select
+  title="Select Color"
+  addText="Add new color..."
+  [disabled]="disabled"
+  [selection]="selection"
+  [renderer]="renderer"
+  [values]="colors"
+  (selectEvent)="selectEvent.emit($event)"
+  (addEvent)="dialogVisible = true"
+></app-select>
 
-<app-color-dialog *ngIf="dialogVisible"
-                  [colors]="colors"
-                  (saveEvent)="onAdded($event)"
-                  (closeEvent)="dialogVisible = false"></app-color-dialog>
+@if (dialogVisible) {
+  <app-color-dialog [colors]="colors" (saveEvent)="onAdded($event)" (closeEvent)="dialogVisible = false"></app-color-dialog>
+}

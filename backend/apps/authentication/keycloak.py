@@ -47,9 +47,9 @@ def decode_token(token):
         )
     except jwt.PyJWKClientError as exc:
         logger.warning('Could not fetch Keycloak signing keys: %s', exc)
-        raise AuthenticationFailed('Authentication service unavailable')
+        raise AuthenticationFailed('Authentication service unavailable') from exc
     except jwt.InvalidTokenError as exc:
-        raise AuthenticationFailed(f'Invalid token: {exc}')
+        raise AuthenticationFailed(f'Invalid token: {exc}') from exc
 
 
 def user_for_claims(claims):
@@ -113,8 +113,8 @@ class KeycloakAuthentication(BaseAuthentication):
             raise AuthenticationFailed('Invalid Authorization header')
         try:
             token = header[1].decode('ascii')
-        except UnicodeDecodeError:
-            raise AuthenticationFailed('Invalid Authorization header')
+        except UnicodeDecodeError as exc:
+            raise AuthenticationFailed('Invalid Authorization header') from exc
 
         claims = decode_token(token)
         return user_for_claims(claims), claims

@@ -1,7 +1,7 @@
-import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { DateComponent } from './date.component';
+import {TestBed, ComponentFixture} from '@angular/core/testing';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {DateComponent} from './date.component';
 
 describe('DateComponent', () => {
   let fixture: ComponentFixture<DateComponent>;
@@ -28,10 +28,11 @@ describe('DateComponent', () => {
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [DateComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-    });
+      imports: [CommonModule, DateComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    })
+      // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+      .overrideComponent(DateComponent, {set: {imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA]}});
     fixture = TestBed.createComponent(DateComponent);
     emitted = [];
     fixture.componentInstance.dateEvent.subscribe(d => emitted.push(d));
@@ -96,7 +97,7 @@ describe('DateComponent', () => {
       ['day 32', ['2025', '3', '32', '9', '5']],
       ['hour 24', ['2025', '3', '4', '24', '5']],
       ['hour -1', ['2025', '3', '4', '-1', '5']],
-      ['minute 60', ['2025', '3', '4', '9', '60']],
+      ['minute 60', ['2025', '3', '4', '9', '60']]
     ])('does not emit for %s', (_name, v) => {
       const [y, mo, d, h, mi] = v as string[];
       enterAll(y, mo, d, h, mi);

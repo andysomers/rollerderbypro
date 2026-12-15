@@ -30,11 +30,11 @@ class StatsCatalogueTenantTest(StatsAPITestCase):
         self.home_line = TeamLine.objects.create(team=self.team1, display_name='Home Line')
 
     def test_lists_show_only_the_active_tenant(self):
-        self.assertEqual([l['id'] for l in self.client.get('/api/stats/leagues/').data], [self.league.id])
+        self.assertEqual([row['id'] for row in self.client.get('/api/stats/leagues/').data], [self.league.id])
         self.assertEqual(
             {t['id'] for t in self.client.get('/api/stats/teams/').data}, {self.team1.id, self.team2.id})
         self.assertEqual([s['id'] for s in self.client.get('/api/stats/skaters/').data], [self.home_skater.id])
-        self.assertEqual([l['id'] for l in self.client.get('/api/stats/team-lines/').data], [self.home_line.id])
+        self.assertEqual([row['id'] for row in self.client.get('/api/stats/team-lines/').data], [self.home_line.id])
 
     def test_own_rows_are_readable_by_id(self):
         for url, row, field, name in (

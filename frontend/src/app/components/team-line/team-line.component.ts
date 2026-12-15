@@ -1,60 +1,67 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {TeamLineState} from "./team-line.state";
-import {StateSubject} from "../../tools/state.subject";
-import {forkJoin, of} from "rxjs";
-import {LeagueService} from "../../services/league.service";
-import {TeamService} from "../../services/team.service";
-import {TeamLineService} from "../../services/team-line.service";
-import {RouterTools} from "../../tools/router.tools";
-import {ActivatedRoute, Router} from "@angular/router";
-import {Message} from "../../models/message";
-import {NotificationService} from "../../services/notification.service";
-import {DialogService} from "../../services/dialog.service";
-import {DialogOptions} from "../../models/dialog-options";
-import {PageService} from "../../services/page.service";
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {TeamLineState} from './team-line.state';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, of} from 'rxjs';
+import {LeagueService} from '../../services/league.service';
+import {TeamService} from '../../services/team.service';
+import {TeamLineService} from '../../services/team-line.service';
+import {RouterTools} from '../../tools/router.tools';
+import {ActivatedRoute, Router} from '@angular/router';
+import {Message} from '../../models/message';
+import {NotificationService} from '../../services/notification.service';
+import {DialogService} from '../../services/dialog.service';
+import {DialogOptions} from '../../models/dialog-options';
+import {PageService} from '../../services/page.service';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {CheckboxComponent} from '../checkbox/checkbox.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-team-line',
-    templateUrl: './team-line.component.html',
-    styleUrls: ['./team-line.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-team-line',
+  templateUrl: './team-line.component.html',
+  styleUrls: ['./team-line.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LoadingComponent, IconComponent, CheckboxComponent, AsyncPipe]
 })
 export class TeamLineComponent implements OnInit {
+  private leagueService = inject(LeagueService);
+  private teamService = inject(TeamService);
+  private teamLineService = inject(TeamLineService);
+  private route = inject(ActivatedRoute);
+  private pageService = inject(PageService);
+  private router = inject(Router);
+  private notificationService = inject(NotificationService);
+  private dialogService = inject(DialogService);
 
   state$: StateSubject<TeamLineState> = new StateSubject<TeamLineState>(TeamLineState.create());
 
-  constructor(private leagueService: LeagueService,
-              private teamService: TeamService,
-              private teamLineService: TeamLineService,
-              private route: ActivatedRoute,
-              private pageService: PageService,
-              private router: Router,
-              private notificationService: NotificationService,
-              private dialogService: DialogService) {
+  constructor() {
     this.state$.subscribe(state => {
-      this.pageService.invoke(page => page.reset(state.data.line?.displayName || 'New Line')
-        .withBackButton(() => RouterTools.goToTeamLines(this.router, state.data.leagueId!, state.data.teamId!))
-        .withActions([
-          {
-            text: 'Save',
-            icon: 'save',
-            visible: state.canEdit,
-            enabled: state.canSave,
-            active: true,
-            primary: true,
-            onClick: () => this.save()
-          },
-          {
-            text: 'Delete',
-            icon: 'delete',
-            visible: state.canDelete,
-            enabled: !!state.data.line?.id,
-            active: false,
-            primary: false,
-            onClick: () => this.delete()
-          }
-        ])
+      this.pageService.invoke(page =>
+        page
+          .reset(state.data.line?.displayName || 'New Line')
+          .withBackButton(() => RouterTools.goToTeamLines(this.router, state.data.leagueId!, state.data.teamId!))
+          .withActions([
+            {
+              text: 'Save',
+              icon: 'save',
+              visible: state.canEdit,
+              enabled: state.canSave,
+              active: true,
+              primary: true,
+              onClick: () => this.save()
+            },
+            {
+              text: 'Delete',
+              icon: 'delete',
+              visible: state.canDelete,
+              enabled: !!state.data.line?.id,
+              active: false,
+              primary: false,
+              onClick: () => this.delete()
+            }
+          ])
       );
     });
   }
@@ -66,9 +73,11 @@ export class TeamLineComponent implements OnInit {
       const lineId = RouterTools.toNumber(params, 'lineId');
       this.state$.invoke(state => state.withQueryIds(leagueId, teamId, lineId));
     });
-    this.state$.get(state => state.data.leagueId + '' + state.data.teamId + state.data.lineId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get(state => state.data.leagueId + '' + state.data.teamId + state.data.lineId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   public refresh(): void {
@@ -104,7 +113,7 @@ export class TeamLineComponent implements OnInit {
       const newLine = {
         teamId: state.data.teamId,
         displayName: state.data.displayName,
-        isActive: state.data.isActive,
+        isActive: state.data.isActive
       };
       this.teamLineService.createTeamLine(newLine).subscribe({
         next: line => {
@@ -121,7 +130,7 @@ export class TeamLineComponent implements OnInit {
       id: state.data.lineId,
       teamId: state.data.teamId,
       displayName: state.data.displayName,
-      isActive: state.data.isActive,
+      isActive: state.data.isActive
     };
     this.teamLineService.updateTeamLine(state.data.line.id, updatedLine).subscribe({
       next: () => this.refresh(),
@@ -132,9 +141,9 @@ export class TeamLineComponent implements OnInit {
   }
 
   public delete(): void {
-    this.dialogService.show(DialogOptions
-      .create('Delete Line', 'Are you sure you want to delete this line?')
-      .withConfirm(() => this.doDelete()));
+    this.dialogService.show(
+      DialogOptions.create('Delete Line', 'Are you sure you want to delete this line?').withConfirm(() => this.doDelete())
+    );
   }
 
   private doDelete(): void {
@@ -153,8 +162,8 @@ export class TeamLineComponent implements OnInit {
     });
   }
 
-  public withDisplayName(event: any): void {
-    this.state$.invoke(state => state.withDisplayName(event.target.value));
+  public withDisplayName(event: Event): void {
+    this.state$.invoke(state => state.withDisplayName((event.target as HTMLInputElement).value));
   }
 
   public withIsActive(isActive: boolean): void {

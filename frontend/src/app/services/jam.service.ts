@@ -1,21 +1,19 @@
-import {Injectable} from "@angular/core";
-import {environment} from "../../environment";
-import { HttpClient } from "@angular/common/http";
-import {Observable} from "rxjs";
-import {Jam} from "../models/jam";
-import {Action} from "../models/action";
-import {Url} from "../models/url";
-import {JamDelta} from "../tools/jam-merge";
+import {Injectable, inject} from '@angular/core';
+import {environment} from '../../environment';
+import {HttpClient} from '@angular/common/http';
+import {Observable} from 'rxjs';
+import {Jam} from '../models/jam';
+import {Action} from '../models/action';
+import {Url} from '../models/url';
+import {JamDelta} from '../tools/jam-merge';
 
 @Injectable({
   providedIn: 'root'
 })
 export class JamService {
+  private http = inject(HttpClient);
 
   private jams = Url.create(environment.backendUrl + '/stats/jams');
-
-  constructor(private http: HttpClient) {
-  }
 
   public getJamByGameId(gameId: number): Observable<Jam[]> {
     return this.http.get<Jam[]>(`${this.jams.path}?gameId=${gameId}`);

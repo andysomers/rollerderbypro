@@ -1,37 +1,46 @@
-import {Component, ViewChild, ChangeDetectionStrategy} from "@angular/core";
-import {Router} from "@angular/router";
-import {RouterTools} from "../../tools/router.tools";
-import {SessionService} from "../../services/session.service";
-import {PageButton, PageState} from "../../models/page.state";
-import {BehaviorSubject} from "rxjs";
-import {PageService} from "../../services/page.service";
-import {Scope} from "../../models/scope";
-import {Tab} from "../../models/tab";
-import {ScreenService} from "../../services/screen.service";
-import {SearchComponent} from "../search/search.component";
-import {StateSubject} from "../../tools/state.subject";
-import {TenantService} from "../../services/tenant.service";
-import {Tenant} from "../../models/tenant";
-import {ThemeService} from "../../services/theme.service";
-import {UserService} from "../../services/user.service";
-import {NotificationService} from "../../services/notification.service";
-import {Message} from "../../models/message";
-import {SelectInfo} from "../../models/select-info";
-import {SelectComponent} from "../select/select.component";
-import {switchMap} from "rxjs";
+import {Component, ViewChild, ChangeDetectionStrategy, inject} from '@angular/core';
+import {Router} from '@angular/router';
+import {RouterTools} from '../../tools/router.tools';
+import {SessionService} from '../../services/session.service';
+import {PageButton, PageState} from '../../models/page.state';
+import {PageService} from '../../services/page.service';
+import {Scope} from '../../models/scope';
+import {Tab} from '../../models/tab';
+import {ScreenService} from '../../services/screen.service';
+import {SearchComponent} from '../search/search.component';
+import {StateSubject} from '../../tools/state.subject';
+import {TenantService} from '../../services/tenant.service';
+import {Tenant} from '../../models/tenant';
+import {ThemeService} from '../../services/theme.service';
+import {UserService} from '../../services/user.service';
+import {NotificationService} from '../../services/notification.service';
+import {Message} from '../../models/message';
+import {SelectInfo} from '../../models/select-info';
+import {SelectComponent} from '../select/select.component';
+import {switchMap} from 'rxjs';
+import {NgTemplateOutlet, AsyncPipe} from '@angular/common';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
-    selector: 'app-page',
-    templateUrl: './page.component.html',
-    styleUrls: ['./page.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-page',
+  templateUrl: './page.component.html',
+  styleUrls: ['./page.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [NgTemplateOutlet, IconComponent, SearchComponent, SelectComponent, AsyncPipe]
 })
 export class PageComponent {
+  private router = inject(Router);
+  private sessionService = inject(SessionService);
+  private screenService = inject(ScreenService);
+  private pageService = inject(PageService);
+  private tenantService = inject(TenantService);
+  private themeService = inject(ThemeService);
+  private userService = inject(UserService);
+  private notificationService = inject(NotificationService);
 
-  @ViewChild("search1") searchField?: SearchComponent;
-  @ViewChild("search2") searchField2?: SearchComponent;
-  @ViewChild("leagueSelect") leagueSelect?: SelectComponent;
+  @ViewChild('search1') searchField?: SearchComponent;
+  @ViewChild('search2') searchField2?: SearchComponent;
+  @ViewChild('leagueSelect') leagueSelect?: SelectComponent;
 
   protected readonly Scope = Scope;
 
@@ -42,17 +51,12 @@ export class PageComponent {
   tenantIdValues: number[] = [];
   currentTenantId: number | null = null;
   switchingTenant = false;
-  tenantRenderer = (value: any) => SelectInfo.of([this.tenants.find(t => t.id === value)?.name || 'Unknown']);
+  tenantRenderer = (value: unknown) => SelectInfo.of([this.tenants.find(t => t.id === value)?.name || 'Unknown']);
   private hasSession = false;
 
-  constructor(private router: Router,
-              private sessionService: SessionService,
-              private screenService: ScreenService,
-              private pageService: PageService,
-              private tenantService: TenantService,
-              private themeService: ThemeService,
-              private userService: UserService,
-              private notificationService: NotificationService) {
+  constructor() {
+    const pageService = this.pageService;
+
     this.page$ = pageService.page$;
     this.sessionService.session$.subscribe(session => {
       this.pageService.invoke(page => page.withUserSession(session));
@@ -71,10 +75,12 @@ export class PageComponent {
     this.screenService.size$.subscribe(size => {
       this.pageService.invoke(page => page.withScreenSize(size));
     });
-    this.page$.get(page => page.data.title).subscribe(() => {
-      this.searchField?.clear();
-      this.searchField2?.clear();
-    });
+    this.page$
+      .get(page => page.data.title)
+      .subscribe(() => {
+        this.searchField?.clear();
+        this.searchField2?.clear();
+      });
   }
 
   private loadTenants(currentTenantId: number | null): void {
@@ -106,18 +112,21 @@ export class PageComponent {
     }
   }
 
-  public changeLeague(value: any): void {
+  public changeLeague(value: unknown): void {
     const nextId = Number(value);
     if (!Number.isFinite(nextId) || nextId === this.currentTenantId || this.switchingTenant) {
       return;
     }
     this.switchingTenant = true;
-    this.userService.setCurrentTenant(nextId)
-      .pipe(switchMap(user => {
-        const id = user.currentTenantId ?? nextId;
-        this.sessionService.withCurrentTenant(id);
-        return this.sessionService.refreshToken();
-      }))
+    this.userService
+      .setCurrentTenant(nextId)
+      .pipe(
+        switchMap(user => {
+          const id = user.currentTenantId ?? nextId;
+          this.sessionService.withCurrentTenant(id);
+          return this.sessionService.refreshToken();
+        })
+      )
       .subscribe({
         next: refreshed => {
           this.switchingTenant = false;

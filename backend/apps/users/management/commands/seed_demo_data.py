@@ -132,7 +132,7 @@ class Command(BaseCommand):
         own_league, _ = League.objects.get_or_create(
             display_name=spec['league'], owner=tenant, defaults={'tenant': tenant})
         own_team, _ = Team.objects.get_or_create(league=own_league, display_name=spec['team'])
-        for username, display_name, _, number, roles in spec['skaters']:
+        for _username, display_name, _, number, roles in spec['skaters']:
             if roles.get('is_skater'):
                 Skater.objects.get_or_create(team=own_team, derby_name=display_name, defaults={
                     'derby_number': number, 'is_jammer': display_name == spec['jammer'],

@@ -1,7 +1,7 @@
-import {League} from "../../models/league";
-import {Team} from "../../models/team";
-import {TeamLine} from "../../models/team-line";
-import {Action} from "../../models/action";
+import {League} from '../../models/league';
+import {Team} from '../../models/team';
+import {TeamLine} from '../../models/team-line';
+import {Action} from '../../models/action';
 
 export interface TeamLineData {
   leagueId?: number;
@@ -40,7 +40,7 @@ export class TeamLineState {
       isActive: false,
       dirty: false,
       valid: true,
-      loading: true,
+      loading: true
     });
   }
 
@@ -65,16 +65,16 @@ export class TeamLineState {
       actions: actions,
       displayName: line?.displayName || '',
       displayNameError: '',
-      isActive: !!line ? line.isActive : true,
+      isActive: line ? line.isActive : true,
       dirty: false,
-      loading: false,
+      loading: false
     }).validate();
   }
 
   public withLoading(loading: boolean): TeamLineState {
     return new TeamLineState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
@@ -83,7 +83,7 @@ export class TeamLineState {
       ...this.data,
       leagueId: leagueId,
       teamId: teamId,
-      lineId: lineId,
+      lineId: lineId
     });
   }
 
@@ -91,7 +91,7 @@ export class TeamLineState {
     return new TeamLineState({
       ...this.data,
       displayName: displayName,
-      dirty: true,
+      dirty: true
     }).validate();
   }
 
@@ -99,7 +99,7 @@ export class TeamLineState {
     return new TeamLineState({
       ...this.data,
       isActive: isActive,
-      dirty: true,
+      dirty: true
     });
   }
 
@@ -114,7 +114,7 @@ export class TeamLineState {
     return new TeamLineState({
       ...this.data,
       displayNameError: displayNameError,
-      valid: !displayNameError,
+      valid: !displayNameError
     });
   }
 }

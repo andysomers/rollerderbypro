@@ -1,85 +1,102 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {NotificationService} from "../../services/notification.service";
-import {Message} from "../../models/message";
-import {CourseState} from "./course.state";
-import {ActivatedRoute, Router} from "@angular/router";
-import {RouterTools} from "../../tools/router.tools";
-import {StateSubject} from "../../tools/state.subject";
-import {forkJoin, of} from "rxjs";
-import {DialogService} from "../../services/dialog.service";
-import {DialogOptions} from "../../models/dialog-options";
-import {PageService} from "../../services/page.service";
-import {CourseService} from "../../services/course.service";
-import {Course} from "../../models/courses/domain/course";
-import {Action} from "../../models/action";
-import {CourseParticipantService} from "../../services/course-participant.service";
-import {Tabs} from "../../models/tabs";
-import {Tab} from "../../models/tab";
-import {SessionService} from "../../services/session.service";
-import {CourseParticipant} from "../../models/courses/domain/course-participant";
-import {Objects} from "../../tools/objects";
-import {CourseSkillService} from "../../services/course-skill.service";
-import {CourseSkill} from "../../models/courses/domain/course-skill";
-import {TenantService} from "../../services/tenant.service";
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {NotificationService} from '../../services/notification.service';
+import {Message} from '../../models/message';
+import {CourseState} from './course.state';
+import {ActivatedRoute, Router} from '@angular/router';
+import {RouterTools} from '../../tools/router.tools';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, of} from 'rxjs';
+import {DialogService} from '../../services/dialog.service';
+import {DialogOptions} from '../../models/dialog-options';
+import {PageService} from '../../services/page.service';
+import {CourseService} from '../../services/course.service';
+import {Course} from '../../models/courses/domain/course';
+import {Action} from '../../models/action';
+import {CourseParticipantService} from '../../services/course-participant.service';
+import {Tabs} from '../../models/tabs';
+import {Tab} from '../../models/tab';
+import {SessionService} from '../../services/session.service';
+import {CourseParticipant} from '../../models/courses/domain/course-participant';
+import {Objects} from '../../tools/objects';
+import {CourseSkillService} from '../../services/course-skill.service';
+import {CourseSkill} from '../../models/courses/domain/course-skill';
+import {TenantService} from '../../services/tenant.service';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {CheckboxComponent} from '../checkbox/checkbox.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-course',
-    templateUrl: './course.component.html',
-    styleUrls: ['./course.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-course',
+  templateUrl: './course.component.html',
+  styleUrls: ['./course.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LoadingComponent, IconComponent, CheckboxComponent, AsyncPipe]
 })
 export class CourseComponent implements OnInit {
+  private courseService = inject(CourseService);
+  private courseSkillService = inject(CourseSkillService);
+  private courseParticipantService = inject(CourseParticipantService);
+  private sessionService = inject(SessionService);
+  private tenantService = inject(TenantService);
+  private notificationService = inject(NotificationService);
+  private dialogService = inject(DialogService);
+  private route = inject(ActivatedRoute);
+  private pageService = inject(PageService);
+  private router = inject(Router);
 
   state$: StateSubject<CourseState> = new StateSubject<CourseState>(CourseState.create());
 
-  constructor(private courseService: CourseService,
-              private courseSkillService: CourseSkillService,
-              private courseParticipantService: CourseParticipantService,
-              private sessionService: SessionService,
-              private tenantService: TenantService,
-              private notificationService: NotificationService,
-              private dialogService: DialogService,
-              private route: ActivatedRoute,
-              private pageService: PageService,
-              private router: Router) {
+  constructor() {
     this.state$.subscribe(state => {
-      this.pageService.invoke(page => page.reset(Objects.stripSortPrefix(state.data.course?.displayName) || 'New Course')
-        .withBackButton(() => RouterTools.goToCourses(this.router))
-        .withTabs(Tabs.of([
-          Tab.of('Info', true),
-          Tab.of('Course Skills' + state.data.courseSkillsTitleSuffix, state.isNotNew, () => RouterTools.goToCourseSkills(this.router, state.data.courseId!)),
-          Tab.of('Participants' + state.data.courseParticipantsTitleSuffix, state.isNotNew, () => RouterTools.goToCourseParticipants(this.router, state.data.courseId!)),
-        ], 0))
-        .withActions([
-          {
-            text: 'Save',
-            icon: 'save',
-            visible: state.canEdit,
-            enabled: state.canSave,
-            active: true,
-            primary: true,
-            onClick: () => this.save()
-          },
-          {
-            text: 'Delete',
-            icon: 'delete',
-            visible: state.canDelete,
-            enabled: !!state.data.course?.id,
-            active: false,
-            primary: false,
-            onClick: () => this.delete()
-          },
-          {
-            text: 'Enroll',
-            icon: 'favorite',
-            visible: state.data.canEnroll,
-            enabled: true,
-            active: !state.canEdit,
-            primary: !state.canEdit,
-            onClick: () => this.enroll()
-          }
-        ]))
+      this.pageService.invoke(page =>
+        page
+          .reset(Objects.stripSortPrefix(state.data.course?.displayName) || 'New Course')
+          .withBackButton(() => RouterTools.goToCourses(this.router))
+          .withTabs(
+            Tabs.of(
+              [
+                Tab.of('Info', true),
+                Tab.of('Course Skills' + state.data.courseSkillsTitleSuffix, state.isNotNew, () =>
+                  RouterTools.goToCourseSkills(this.router, state.data.courseId!)
+                ),
+                Tab.of('Participants' + state.data.courseParticipantsTitleSuffix, state.isNotNew, () =>
+                  RouterTools.goToCourseParticipants(this.router, state.data.courseId!)
+                )
+              ],
+              0
+            )
+          )
+          .withActions([
+            {
+              text: 'Save',
+              icon: 'save',
+              visible: state.canEdit,
+              enabled: state.canSave,
+              active: true,
+              primary: true,
+              onClick: () => this.save()
+            },
+            {
+              text: 'Delete',
+              icon: 'delete',
+              visible: state.canDelete,
+              enabled: !!state.data.course?.id,
+              active: false,
+              primary: false,
+              onClick: () => this.delete()
+            },
+            {
+              text: 'Enroll',
+              icon: 'favorite',
+              visible: state.data.canEnroll,
+              enabled: true,
+              active: !state.canEdit,
+              primary: !state.canEdit,
+              onClick: () => this.enroll()
+            }
+          ])
+      );
     });
   }
 
@@ -89,9 +106,11 @@ export class CourseComponent implements OnInit {
       const courseId = RouterTools.toNumber(params, 'courseId');
       this.state$.invoke(state => state.withQueryId(courseId));
     });
-    this.state$.get(state => '' + state.data.courseId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get(state => '' + state.data.courseId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   public refresh(): void {
@@ -103,10 +122,12 @@ export class CourseComponent implements OnInit {
       courseId ? this.courseService.oneById(courseId) : of(undefined),
       this.courseService.getActions(courseId),
       courseId ? this.courseSkillService.allByCourseId(courseId) : of([]),
-      courseId ? this.courseParticipantService.allByCourseId(courseId) : of([]),
+      courseId ? this.courseParticipantService.allByCourseId(courseId) : of([])
     ]).subscribe({
       next: ([course, actions, courseSkills, participants]) => {
-        this.state$.invoke(state => state.refresh(course as Course, actions as Action[], courseSkills as CourseSkill[], participants as CourseParticipant[], session!));
+        this.state$.invoke(state =>
+          state.refresh(course as Course, actions as Action[], courseSkills as CourseSkill[], participants as CourseParticipant[], session!)
+        );
       },
       error: () => {
         this.notificationService.show(Message.error(`Failed to load course`));
@@ -140,9 +161,9 @@ export class CourseComponent implements OnInit {
   }
 
   public delete() {
-    this.dialogService.show(DialogOptions
-      .create('Delete Course', 'Are you sure you want to delete this course?')
-      .withConfirm(() => this.doDelete()));
+    this.dialogService.show(
+      DialogOptions.create('Delete Course', 'Are you sure you want to delete this course?').withConfirm(() => this.doDelete())
+    );
   }
 
   private doDelete(): void {
@@ -178,16 +199,16 @@ export class CourseComponent implements OnInit {
     });
   }
 
-  public withDisplayName(event: any): void {
-    this.state$.invoke(state => state.withDisplayName(event.target.value));
+  public withDisplayName(event: Event): void {
+    this.state$.invoke(state => state.withDisplayName((event.target as HTMLInputElement).value));
   }
 
-  public withDescription(event: any): void {
-    this.state$.invoke(state => state.withDescription(event.target.value));
+  public withDescription(event: Event): void {
+    this.state$.invoke(state => state.withDescription((event.target as HTMLInputElement).value));
   }
 
-  public withCategory(event: any): void {
-    this.state$.invoke(state => state.withCategory(event.target.value));
+  public withCategory(event: Event): void {
+    this.state$.invoke(state => state.withCategory((event.target as HTMLInputElement).value));
   }
 
   public withContactSafe(value: boolean): void {

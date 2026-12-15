@@ -1,7 +1,7 @@
-import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { SearchComponent } from './search.component';
+import {TestBed, ComponentFixture} from '@angular/core/testing';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {SearchComponent} from './search.component';
 
 describe('SearchComponent', () => {
   let fixture: ComponentFixture<SearchComponent>;
@@ -19,10 +19,11 @@ describe('SearchComponent', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [SearchComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-    });
+      imports: [CommonModule, SearchComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    })
+      // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+      .overrideComponent(SearchComponent, {set: {imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA]}});
     fixture = TestBed.createComponent(SearchComponent);
     emitted = [];
     fixture.componentInstance.searchEvent.subscribe(v => emitted.push(v));

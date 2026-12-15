@@ -1,2 +1,3 @@
-# Test-only tools, not installed in the Docker image.
+# Test and lint tools, not installed in the Docker image.
 coverage==7.18.0
+ruff==0.16.9

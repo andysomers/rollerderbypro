@@ -1,53 +1,58 @@
-import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  OnDestroy,
-  OnInit,
-  Signal,
-  ViewChild
-} from "@angular/core";
-import {StateSubject} from "../../tools/state.subject";
-import {forkJoin} from "rxjs";
-import {Team} from "../../models/team";
-import {Game} from "../../models/game";
-import {Action} from "../../models/action";
-import {JamMerge} from "../../tools/jam-merge";
-import {TeamService} from "../../services/team.service";
-import {SkaterService} from "../../services/skater.service";
-import {GameService} from "../../services/game.service";
-import {JamService} from "../../services/jam.service";
-import {NotificationService} from "../../services/notification.service";
-import {ActivatedRoute, Router} from "@angular/router";
-import {JamsState, JamViewData} from "./jams.state";
-import {RouterTools} from "../../tools/router.tools";
-import {Message} from "../../models/message";
-import {ColorTools} from "../../tools/color.tools";
-import {Skater} from "../../models/skater";
-import {Jam} from "../../models/jam";
-import {JamExtraData} from "../../models/jam-extra-data";
-import {TrackSegment} from "../../models/track-segment";
-import {TeamLineService} from "../../services/team-line.service";
-import {TeamLine} from "../../models/team-line";
-import {PredictionTools} from "../../tools/predictionTools";
-import {LapInfo} from "../../models/lapInfo";
-import {Objects} from "../../tools/objects";
-import {DialogOptions} from "../../models/dialog-options";
-import {DialogService} from "../../services/dialog.service";
-import {Tabs} from "../../models/tabs";
-import {Tab} from "../../models/tab";
-import {PageService} from "../../services/page.service";
-import {RendererTools} from "../../tools/renderer.tools";
+import {AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, Signal, ViewChild, inject} from '@angular/core';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin} from 'rxjs';
+import {Team} from '../../models/team';
+import {Game} from '../../models/game';
+import {Action} from '../../models/action';
+import {JamMerge} from '../../tools/jam-merge';
+import {TeamService} from '../../services/team.service';
+import {SkaterService} from '../../services/skater.service';
+import {GameService} from '../../services/game.service';
+import {JamService} from '../../services/jam.service';
+import {NotificationService} from '../../services/notification.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {JamsState, JamViewData} from './jams.state';
+import {RouterTools} from '../../tools/router.tools';
+import {Message} from '../../models/message';
+import {ColorTools} from '../../tools/color.tools';
+import {Skater} from '../../models/skater';
+import {Jam} from '../../models/jam';
+import {JamExtraData} from '../../models/jam-extra-data';
+import {TrackSegment} from '../../models/track-segment';
+import {TeamLineService} from '../../services/team-line.service';
+import {TeamLine} from '../../models/team-line';
+import {PredictionTools} from '../../tools/predictionTools';
+import {LapInfo} from '../../models/lapInfo';
+import {Objects} from '../../tools/objects';
+import {DialogOptions} from '../../models/dialog-options';
+import {DialogService} from '../../services/dialog.service';
+import {Tabs} from '../../models/tabs';
+import {Tab} from '../../models/tab';
+import {PageService} from '../../services/page.service';
+import {RendererTools} from '../../tools/renderer.tools';
+import {SelectComponent} from '../select/select.component';
+import {CheckboxComponent} from '../checkbox/checkbox.component';
+import {IconComponent} from '../icon/icon.component';
+import {TrackComponent} from '../track/track.component';
 
 @Component({
-    selector: 'app-jams',
-    templateUrl: './jams.component.html',
-    styleUrls: ['./jams.component.scss'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'app-jams',
+  templateUrl: './jams.component.html',
+  styleUrls: ['./jams.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [SelectComponent, CheckboxComponent, IconComponent, TrackComponent]
 })
 export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
+  private teamService = inject(TeamService);
+  private teamLineService = inject(TeamLineService);
+  private skaterService = inject(SkaterService);
+  private gameService = inject(GameService);
+  private jamService = inject(JamService);
+  private notificationService = inject(NotificationService);
+  private dialogService = inject(DialogService);
+  private pageService = inject(PageService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   protected readonly RendererTools = RendererTools;
 
@@ -55,7 +60,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly periodIndices = [0, 1];
   readonly penaltyCounts = [0, 1, 2, 3, 4];
-  refreshTimeoutReference: any;
+  refreshTimeoutReference: ReturnType<typeof setTimeout> | undefined;
   refreshTimeout = 3000; // Increased from 1000ms to reduce server load
 
   // Static per-game data, fetched once when the game loads and reused on every poll.
@@ -88,16 +93,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
   isFinished$: Signal<boolean>;
   trackWidth$: Signal<number>;
 
-  constructor(private teamService: TeamService,
-              private teamLineService: TeamLineService,
-              private skaterService: SkaterService,
-              private gameService: GameService,
-              private jamService: JamService,
-              private notificationService: NotificationService,
-              private dialogService: DialogService,
-              private pageService: PageService,
-              private route: ActivatedRoute,
-              private router: Router) {
+  constructor() {
     // Simple state-derived signals
     this.showPivot$ = this.state$.signal(state => state.data.showPivot);
     this.canEdit$ = this.state$.signal(state => state.canEdit);
@@ -114,71 +110,83 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     this.periodJamData$ = this.state$.signal(state => state.data.periodJamData);
 
     // Page service subscription
-    this.state$.get(state => ({
-      team1Name: state.team1Name,
-      team2Name: state.team2Name,
-      game: state.data.game,
-      autoRefresh: state.data.autoRefresh,
-      showPivot: state.data.showPivot,
-      smartCompletion: state.data.smartCompletion
-    })).subscribe(data => {
-      this.pageService.invoke(page => page.reset(data.team1Name + ' vs ' + data.team2Name)
-        .withBackButton(() => this.goToGames())
-        .withActions([
-          {
-            text: 'Auto Refresh',
-            icon: 'refresh_auto',
-            visible: true,
-            enabled: true,
-            primary: false,
-            active: data.autoRefresh,
-            onClick: () => this.toggleAutoRefresh()
-          },
-          {
-            text: data.game?.isLive ? 'Live' : 'Go Live',
-            icon: 'live',
-            visible: true,
-            enabled: true,
-            primary: false,
-            active: !!data.game?.isLive,
-            onClick: () => this.toggleLiveStatistics()
-          },
-          {
-            text: 'Auto Complete',
-            icon: 'magic',
-            visible: true,
-            enabled: true,
-            primary: false,
-            active: data.smartCompletion,
-            onClick: () => this.toggleSmartCompletion()
-          }
-        ])
-        .withTabs(Tabs.of([
-          Tab.of('Info', true, () => this.goToGame()),
-          Tab.of('Jams'),
-          Tab.of('Jams 🆕', Objects.isNotNull(data.game?.id), () => this.goToGameJams2()),
-          Tab.of('Stats', Objects.isNotNull(data.game?.id), () => this.goToGameStats()),
-        ], 1)))
-    });
+    this.state$
+      .get(state => ({
+        team1Name: state.team1Name,
+        team2Name: state.team2Name,
+        game: state.data.game,
+        autoRefresh: state.data.autoRefresh,
+        showPivot: state.data.showPivot,
+        smartCompletion: state.data.smartCompletion
+      }))
+      .subscribe(data => {
+        this.pageService.invoke(page =>
+          page
+            .reset(data.team1Name + ' vs ' + data.team2Name)
+            .withBackButton(() => this.goToGames())
+            .withActions([
+              {
+                text: 'Auto Refresh',
+                icon: 'refresh_auto',
+                visible: true,
+                enabled: true,
+                primary: false,
+                active: data.autoRefresh,
+                onClick: () => this.toggleAutoRefresh()
+              },
+              {
+                text: data.game?.isLive ? 'Live' : 'Go Live',
+                icon: 'live',
+                visible: true,
+                enabled: true,
+                primary: false,
+                active: !!data.game?.isLive,
+                onClick: () => this.toggleLiveStatistics()
+              },
+              {
+                text: 'Auto Complete',
+                icon: 'magic',
+                visible: true,
+                enabled: true,
+                primary: false,
+                active: data.smartCompletion,
+                onClick: () => this.toggleSmartCompletion()
+              }
+            ])
+            .withTabs(
+              Tabs.of(
+                [
+                  Tab.of('Info', true, () => this.goToGame()),
+                  Tab.of('Jams'),
+                  Tab.of('Jams 🆕', Objects.isNotNull(data.game?.id), () => this.goToGameJams2()),
+                  Tab.of('Stats', Objects.isNotNull(data.game?.id), () => this.goToGameStats())
+                ],
+                1
+              )
+            )
+        );
+      });
 
     // Static options - computed once when skaters/lines change
-    this.backgroundColors$ = this.state$.getSignal(state => state.data.game, game =>
-      ColorTools.teamColors(game?.teamColorHex1, game?.teamColorHex2));
+    this.backgroundColors$ = this.state$.getSignal(
+      state => state.data.game,
+      game => ColorTools.teamColors(game?.teamColorHex1, game?.teamColorHex2)
+    );
     this.lineOptions$ = this.state$.signal(state => [state.data.lines1, state.data.lines2]);
-    this.jammerOptions$ = this.state$.getSignal(state => ({
-      skaters1: state.data.skaters1,
-      skaters2: state.data.skaters2
-    }), data => [
-      data.skaters1.filter(skater => skater.isJammer),
-      data.skaters2.filter(skater => skater.isJammer)
-    ]);
-    this.pivotOptions$ = this.state$.getSignal(state => ({
-      skaters1: state.data.skaters1,
-      skaters2: state.data.skaters2
-    }), data => [
-      data.skaters1.filter(skater => skater.isPivot),
-      data.skaters2.filter(skater => skater.isPivot)
-    ]);
+    this.jammerOptions$ = this.state$.getSignal(
+      state => ({
+        skaters1: state.data.skaters1,
+        skaters2: state.data.skaters2
+      }),
+      data => [data.skaters1.filter(skater => skater.isJammer), data.skaters2.filter(skater => skater.isJammer)]
+    );
+    this.pivotOptions$ = this.state$.getSignal(
+      state => ({
+        skaters1: state.data.skaters1,
+        skaters2: state.data.skaters2
+      }),
+      data => [data.skaters1.filter(skater => skater.isPivot), data.skaters2.filter(skater => skater.isPivot)]
+    );
     this.blockerOptions$ = this.state$.signal(state => [state.data.skaters1, state.data.skaters2]);
     this.skaterHighlights$ = this.state$.signal(state => state.data.skaterHighlights);
     this.lineHighlight$ = this.state$.signal(state => state.data.lineHighlights);
@@ -202,9 +210,11 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       const id = RouterTools.toNumber(params, 'gameId');
       this.state$.invoke(state => state.withQueryId(id));
     });
-    this.state$.get(state => '' + state.data.gameId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get(state => '' + state.data.gameId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   ngOnDestroy(): void {
@@ -237,9 +247,11 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!game.isLive) {
       this.doToggleLiveStatistics();
     } else {
-      this.dialogService.show(DialogOptions
-        .create('Stop Live Statistics', 'Are you sure you want to end live stats?')
-        .withConfirm(() => this.doToggleLiveStatistics()));
+      this.dialogService.show(
+        DialogOptions.create('Stop Live Statistics', 'Are you sure you want to end live stats?').withConfirm(() =>
+          this.doToggleLiveStatistics()
+        )
+      );
     }
   }
 
@@ -310,7 +322,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       this.teamLineService.getTeamLinesByTeamId(game.teamId1),
       this.teamLineService.getTeamLinesByTeamId(game.teamId2),
       this.jamService.getActions(),
-      this.jamService.getJamByGameId(game.id),
+      this.jamService.getJamByGameId(game.id)
     ]).subscribe({
       next: ([team1, team2, skaters1, skaters2, lines1, lines2, actions, jams]) => {
         this.team1 = team1;
@@ -333,8 +345,9 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.team1 || !this.team2) {
       return;
     }
-    this.state$.invoke(state => state.refresh(
-      this.team1!, this.team2!, this.skaters1, this.skaters2, this.lines1, this.lines2, game, jams, this.actions));
+    this.state$.invoke(state =>
+      state.refresh(this.team1!, this.team2!, this.skaters1, this.skaters2, this.lines1, this.lines2, game, jams, this.actions)
+    );
   }
 
   public newJam(periodIndex: number): void {
@@ -357,7 +370,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       period: periodIndex + 1,
       jamNumber: state.getNewJamNumber(periodIndex + 1),
       team1Score: 0,
-      team2Score: 0,
+      team2Score: 0
     });
   }
 
@@ -373,9 +386,9 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   public deleteLastJam(periodIndex: number): void {
-    this.dialogService.show(DialogOptions
-      .create('Delete Jam', 'Are you sure you want to delete this jam?')
-      .withConfirm(() => this.doDeleteLastJam(periodIndex)));
+    this.dialogService.show(
+      DialogOptions.create('Delete Jam', 'Are you sure you want to delete this jam?').withConfirm(() => this.doDeleteLastJam(periodIndex))
+    );
   }
 
   private doDeleteLastJam(periodIndex: number): void {
@@ -419,9 +432,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     const since = JamMerge.latestUpdatedOn(this.state$.getValue().data.jams);
     forkJoin({
       game: this.gameService.oneById(game.id),
-      jams: since
-        ? this.jamService.getJamDelta(game.id, since)
-        : this.jamService.getJamByGameId(game.id),
+      jams: since ? this.jamService.getJamDelta(game.id, since) : this.jamService.getJamByGameId(game.id)
     }).subscribe({
       next: ({game: freshGame, jams}) => {
         // Re-read the current jams at response time so a jam created locally
@@ -459,7 +470,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      lead: Objects.ifNull(lead, -1),
+      lead: Objects.ifNull(lead, -1)
     });
   }
 
@@ -469,7 +480,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team1JammerId: Objects.ifNull(skaterId, -1),
+      team1JammerId: Objects.ifNull(skaterId, -1)
     });
   }
 
@@ -479,7 +490,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team2JammerId: Objects.ifNull(skaterId, -1),
+      team2JammerId: Objects.ifNull(skaterId, -1)
     });
   }
 
@@ -488,7 +499,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     let jam = {
       gameId: this.gameId(),
       period: periodIndex + 1,
-      jamNumber: jamIndex + 1,
+      jamNumber: jamIndex + 1
     } as Partial<Jam>;
 
     if (team === 0) {
@@ -528,7 +539,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team1LineId: Objects.ifNull(lineId, -1),
+      team1LineId: Objects.ifNull(lineId, -1)
     });
   }
 
@@ -538,7 +549,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team2LineId: Objects.ifNull(lineId, -1),
+      team2LineId: Objects.ifNull(lineId, -1)
     });
   }
 
@@ -547,7 +558,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team1StarPass: checked,
+      team1StarPass: checked
     });
   }
 
@@ -556,12 +567,12 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team2StarPass: checked,
+      team2StarPass: checked
     });
   }
 
-  public withTeam1Score(periodIndex: number, jamIndex: number, event: any): void {
-    const score = Number(event.target.value);
+  public withTeam1Score(periodIndex: number, jamIndex: number, event: Event): void {
+    const score = Number((event.target as HTMLInputElement).value);
     if (score < 0) {
       return;
     }
@@ -569,12 +580,12 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team1Score: score,
+      team1Score: score
     });
   }
 
-  public withTeam2Score(periodIndex: number, jamIndex: number, event: any): void {
-    const score = Number(event.target.value);
+  public withTeam2Score(periodIndex: number, jamIndex: number, event: Event): void {
+    const score = Number((event.target as HTMLInputElement).value);
     if (score < 0) {
       return;
     }
@@ -582,7 +593,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team2Score: score,
+      team2Score: score
     });
   }
 
@@ -596,7 +607,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team1Score: score,
+      team1Score: score
     });
   }
 
@@ -610,7 +621,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team2Score: score,
+      team2Score: score
     });
   }
 
@@ -621,7 +632,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team1Score: score,
+      team1Score: score
     });
   }
 
@@ -632,7 +643,7 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      team2Score: score,
+      team2Score: score
     });
   }
 
@@ -654,14 +665,12 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!jammerId) {
       return;
     }
-    const extraData = JamExtraData.fromJson(jam.extraData)
-      .withPenaltyCount(jammerId, count)
-      .toJson();
+    const extraData = JamExtraData.fromJson(jam.extraData).withPenaltyCount(jammerId, count).toJson();
     this.createOrUpdateJam({
       gameId: this.gameId(),
       period: periodIndex + 1,
       jamNumber: jamIndex + 1,
-      extraData: extraData,
+      extraData: extraData
     });
   }
 
@@ -672,21 +681,26 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       console.warn(`No jam found`);
       return;
     }
-    const jammer = teamIndex === 0
-      ? state.data.skaters1.find(skater => skater.id === jam.team1JammerId)
-      : state.data.skaters2.find(skater => skater.id === jam.team2JammerId);
+    const jammer =
+      teamIndex === 0
+        ? state.data.skaters1.find(skater => skater.id === jam.team1JammerId)
+        : state.data.skaters2.find(skater => skater.id === jam.team2JammerId);
     if (!jammer) {
       console.warn(`No jammer found`);
       return;
     }
     const extraData = JamExtraData.fromJson(jam.extraData)
-      .withLap({skaterId: jammer.id, segment: trackSegment.segment, lane: trackSegment.lane})
+      .withLap({
+        skaterId: jammer.id,
+        segment: trackSegment.segment,
+        lane: trackSegment.lane
+      })
       .toJson();
     this.createOrUpdateJam({
       gameId: this.gameId(),
       period: jam.period,
       jamNumber: jam.jamNumber,
-      extraData: extraData,
+      extraData: extraData
     });
   }
 
@@ -697,21 +711,20 @@ export class JamsComponent implements OnInit, AfterViewInit, OnDestroy {
       console.warn(`No jam found`);
       return;
     }
-    const jammer = teamIndex === 0
-      ? state.data.skaters1.find(skater => skater.id === jam.team1JammerId)
-      : state.data.skaters2.find(skater => skater.id === jam.team2JammerId);
+    const jammer =
+      teamIndex === 0
+        ? state.data.skaters1.find(skater => skater.id === jam.team1JammerId)
+        : state.data.skaters2.find(skater => skater.id === jam.team2JammerId);
     if (!jammer) {
       console.warn(`No jammer found`);
       return;
     }
-    const extraData = JamExtraData.fromJson(jam.extraData)
-      .deleteLastLap(jammer.id)
-      .toJson();
+    const extraData = JamExtraData.fromJson(jam.extraData).deleteLastLap(jammer.id).toJson();
     this.createOrUpdateJam({
       gameId: this.gameId(),
       period: jam.period,
       jamNumber: jam.jamNumber,
-      extraData: extraData,
+      extraData: extraData
     });
   }
 

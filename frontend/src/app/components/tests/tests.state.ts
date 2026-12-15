@@ -1,8 +1,8 @@
-import {Test} from "../../models/learning/domain/test";
-import {SearchTools} from "../../tools/search.tools";
-import {TestCategory} from "../../models/learning/domain/test-category";
-import {Objects} from "../../tools/objects";
-import {TestType} from "../../models/learning/domain/test-type";
+import {Test} from '../../models/learning/domain/test';
+import {SearchTools} from '../../tools/search.tools';
+import {TestCategory} from '../../models/learning/domain/test-category';
+import {Objects} from '../../tools/objects';
+import {TestType} from '../../models/learning/domain/test-type';
 
 export interface TestsData {
   loading: boolean;
@@ -30,7 +30,7 @@ export class TestsState {
       practiceTests: [],
       filteredTests: [],
       canWrite: false,
-      canManage: false,
+      canManage: false
     });
   }
 
@@ -54,35 +54,35 @@ export class TestsState {
     return new TestsState({
       ...this.data,
       loading: false,
-      tests: tests.sort((a, b) => a.displayName.localeCompare(b.displayName)),
+      tests: tests.sort((a, b) => a.displayName.localeCompare(b.displayName))
     }).filterTests();
   }
 
   public withLoading(loading: boolean): TestsState {
     return new TestsState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
   public withSearch(value: string | undefined) {
     return new TestsState({
       ...this.data,
-      search: value,
+      search: value
     }).filterTests();
   }
 
   public withCanWrite(canWrite: boolean): TestsState {
     return new TestsState({
       ...this.data,
-      canWrite: canWrite,
+      canWrite: canWrite
     });
   }
 
   public withCanManage(canManage: boolean): TestsState {
     return new TestsState({
       ...this.data,
-      canManage: canManage,
+      canManage: canManage
     }).filterTests();
   }
 
@@ -91,10 +91,10 @@ export class TestsState {
     const canManage = this.data.canManage;
     const realTests = [
       tests.filter(test => test.type === TestType.MANDATORY).sort(this.sortFunc()),
-      tests.filter(test => test.type === TestType.TEST).sort(this.sortFunc()),
+      tests.filter(test => test.type === TestType.TEST).sort(this.sortFunc())
     ];
     const practiceTests: Test[][] = [];
-    for (let category of TestCategory.VALUES) {
+    for (const category of TestCategory.VALUES) {
       const testsForCategory = tests.filter(test => ![TestType.MANDATORY, TestType.TEST].includes(test.type) && test.category === category);
       practiceTests.push(testsForCategory.sort(this.sortFunc()));
     }
@@ -103,7 +103,7 @@ export class TestsState {
       ...this.data,
       realTests: realTests.map(tests => tests.filter(test => this.isShown(test, canManage))),
       practiceTests: practiceTests.map(tests => tests.filter(test => this.isShown(test, canManage))),
-      filteredTests: filteredTests.filter(test => this.isShown(test, canManage)),
+      filteredTests: filteredTests.filter(test => this.isShown(test, canManage))
     });
   }
 

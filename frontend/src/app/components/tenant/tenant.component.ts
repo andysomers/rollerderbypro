@@ -1,60 +1,66 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {StateSubject} from "../../tools/state.subject";
-import {TenantState} from "./tenant.state";
-import {TenantService, TenantPayload} from "../../services/tenant.service";
-import {ActivatedRoute, Router} from "@angular/router";
-import {NotificationService} from "../../services/notification.service";
-import {RouterTools} from "../../tools/router.tools";
-import {Message} from "../../models/message";
-import {DialogOptions} from "../../models/dialog-options";
-import {DialogService} from "../../services/dialog.service";
-import {PageService} from "../../services/page.service";
-import {THEME_PRESETS, ThemePreset, ThemeService} from "../../services/theme.service";
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {StateSubject} from '../../tools/state.subject';
+import {TenantState} from './tenant.state';
+import {TenantService, TenantPayload} from '../../services/tenant.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {NotificationService} from '../../services/notification.service';
+import {RouterTools} from '../../tools/router.tools';
+import {Message} from '../../models/message';
+import {DialogOptions} from '../../models/dialog-options';
+import {DialogService} from '../../services/dialog.service';
+import {PageService} from '../../services/page.service';
+import {THEME_PRESETS, ThemePreset, ThemeService} from '../../services/theme.service';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-tenant',
-    templateUrl: './tenant.component.html',
-    styleUrls: ['./tenant.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-tenant',
+  templateUrl: './tenant.component.html',
+  styleUrls: ['./tenant.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LoadingComponent, IconComponent, AsyncPipe]
 })
 export class TenantComponent implements OnInit {
+  private tenantService = inject(TenantService);
+  private pageService = inject(PageService);
+  private themeService = inject(ThemeService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private notificationService = inject(NotificationService);
+  private dialogService = inject(DialogService);
 
   state$: StateSubject<TenantState> = new StateSubject<TenantState>(TenantState.create());
   themePresets: ThemePreset[] = THEME_PRESETS;
   badgeBackground: string = '';
   badgeText: string = '';
 
-  constructor(private tenantService: TenantService,
-              private pageService: PageService,
-              private themeService: ThemeService,
-              private route: ActivatedRoute,
-              private router: Router,
-              private notificationService: NotificationService,
-              private dialogService: DialogService) {
+  constructor() {
     this.state$.subscribe(state => {
-      this.pageService.invoke(page => page.reset(state.data.tenant?.name || 'New Tenant')
-        .withBackButton(() => RouterTools.goToTenants(this.router))
-        .withActions([
-          {
-            text: 'Save',
-            icon: 'save',
-            visible: true,
-            enabled: state.canSave,
-            active: true,
-            primary: true,
-            onClick: () => this.save()
-          },
-          {
-            text: 'Delete',
-            icon: 'delete',
-            visible: !!state.data.tenant?.id,
-            enabled: state.canDelete,
-            active: false,
-            primary: false,
-            onClick: () => this.delete()
-          }
-        ])
+      this.pageService.invoke(page =>
+        page
+          .reset(state.data.tenant?.name || 'New Tenant')
+          .withBackButton(() => RouterTools.goToTenants(this.router))
+          .withActions([
+            {
+              text: 'Save',
+              icon: 'save',
+              visible: true,
+              enabled: state.canSave,
+              active: true,
+              primary: true,
+              onClick: () => this.save()
+            },
+            {
+              text: 'Delete',
+              icon: 'delete',
+              visible: !!state.data.tenant?.id,
+              enabled: state.canDelete,
+              active: false,
+              primary: false,
+              onClick: () => this.delete()
+            }
+          ])
       );
       const badge = this.themeService.badgeColors(state.data.primaryColor);
       this.badgeBackground = badge.background;
@@ -67,9 +73,11 @@ export class TenantComponent implements OnInit {
       const tenantId = RouterTools.toNumber(params, 'tenantId');
       this.state$.invoke(state => state.withQueryId(tenantId));
     });
-    this.state$.get(state => state.data.tenantId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get(state => state.data.tenantId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   public refresh(): void {
@@ -99,7 +107,7 @@ export class TenantComponent implements OnInit {
       description: state.data.description,
       primaryColor: state.data.primaryColor,
       secondaryColor: state.data.secondaryColor,
-      logoData: state.data.logoData,
+      logoData: state.data.logoData
     };
 
     if (!state.data.tenant) {
@@ -126,9 +134,9 @@ export class TenantComponent implements OnInit {
   }
 
   public delete(): void {
-    this.dialogService.show(DialogOptions
-      .create('Delete Tenant', 'Are you sure you want to delete this tenant?')
-      .withConfirm(() => this.doDelete()));
+    this.dialogService.show(
+      DialogOptions.create('Delete Tenant', 'Are you sure you want to delete this tenant?').withConfirm(() => this.doDelete())
+    );
   }
 
   private doDelete(): void {
@@ -141,7 +149,7 @@ export class TenantComponent implements OnInit {
         RouterTools.goToTenants(this.router);
         this.notificationService.show(Message.success('Tenant deleted'));
       },
-      error: (error) => {
+      error: error => {
         if (error.status === 409) {
           this.notificationService.show(Message.error('Cannot delete tenant that has linked resources'));
         } else {
@@ -151,16 +159,16 @@ export class TenantComponent implements OnInit {
     });
   }
 
-  public withName(event: any): void {
-    this.state$.invoke(state => state.withName(event.target.value));
+  public withName(event: Event): void {
+    this.state$.invoke(state => state.withName((event.target as HTMLInputElement).value));
   }
 
-  public withDescription(event: any): void {
-    this.state$.invoke(state => state.withDescription(event.target.value));
+  public withDescription(event: Event): void {
+    this.state$.invoke(state => state.withDescription((event.target as HTMLInputElement).value));
   }
 
-  public withShortName(event: any): void {
-    this.state$.invoke(state => state.withShortName(event.target.value));
+  public withShortName(event: Event): void {
+    this.state$.invoke(state => state.withShortName((event.target as HTMLInputElement).value));
   }
 
   public selectThemeColor(color: string): void {
@@ -176,8 +184,8 @@ export class TenantComponent implements OnInit {
     }
   }
 
-  public withLogo(event: any): void {
-    const file: File | undefined = event?.target?.files?.[0];
+  public withLogo(event: Event): void {
+    const file: File | undefined = (event.target as HTMLInputElement | null)?.files?.[0];
     if (!file) {
       return;
     }
@@ -185,7 +193,7 @@ export class TenantComponent implements OnInit {
     const allowed = ['image/png', 'image/jpeg', 'image/jpg', 'image/webp'];
     if (!allowed.includes(file.type)) {
       this.notificationService.show(Message.error('Logo must be a PNG, JPG, or WEBP image'));
-      event.target.value = '';
+      (event.target as HTMLInputElement).value = '';
       return;
     }
 

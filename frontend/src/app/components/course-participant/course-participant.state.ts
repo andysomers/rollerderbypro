@@ -1,11 +1,11 @@
-import {User} from "../../models/user";
-import {Action} from "../../models/action";
-import {CourseParticipant} from "../../models/courses/domain/course-participant";
-import {Course} from "../../models/courses/domain/course";
-import {CourseStatus} from "../../models/courses/domain/course-status";
-import {CourseSkill} from "../../models/courses/domain/course-skill";
-import {CourseSkillUser} from "../../models/courses/domain/course-skill-user";
-import {CourseTools} from "../../tools/course.tools";
+import {User} from '../../models/user';
+import {Action} from '../../models/action';
+import {CourseParticipant} from '../../models/courses/domain/course-participant';
+import {Course} from '../../models/courses/domain/course';
+import {CourseStatus} from '../../models/courses/domain/course-status';
+import {CourseSkill} from '../../models/courses/domain/course-skill';
+import {CourseSkillUser} from '../../models/courses/domain/course-skill-user';
+import {CourseTools} from '../../tools/course.tools';
 
 export interface CourseSkillInfo {
   courseId: number;
@@ -72,7 +72,7 @@ export class CourseParticipantState {
       courseSkillUsers: [],
       courseSkillSectionInfos: [],
       scores: [0, 20, 40, 60, 80, 100],
-      scoreDirty: false,
+      scoreDirty: false
     });
   }
 
@@ -82,24 +82,26 @@ export class CourseParticipantState {
       courseId: this.data.courseId,
       userId: this.data.user?.id || undefined,
       status: this.data.status,
-      isActive: this.data.isActive,
-    }
+      isActive: this.data.isActive
+    };
   }
 
   public toCourseSkillUser(courseSkillId: number): Partial<CourseSkillUser> {
-    const existingCourseSkillUser = this.data.courseSkillUsers.find(csu => csu.courseSkillId === courseSkillId && csu.userId === this.data.user?.id);
+    const existingCourseSkillUser = this.data.courseSkillUsers.find(
+      csu => csu.courseSkillId === courseSkillId && csu.userId === this.data.user?.id
+    );
     if (existingCourseSkillUser) {
       return {
         ...existingCourseSkillUser,
-        trainerScore: CourseTools.isPassed(existingCourseSkillUser) ? undefined : 100,
-      }
+        trainerScore: CourseTools.isPassed(existingCourseSkillUser) ? undefined : 100
+      };
     }
 
     return {
       userId: Number(this.data.user!.id),
       courseSkillId: courseSkillId,
-      trainerScore: 100,
-    }
+      trainerScore: 100
+    };
   }
 
   public get canEdit(): boolean {
@@ -126,7 +128,14 @@ export class CourseParticipantState {
     return this.data.actions.includes(Action.DELETE);
   }
 
-  public refresh(course: Course | undefined, participant: CourseParticipant | undefined, users: User[], courseSkills: CourseSkill[], courseSkillUsers: CourseSkillUser[], actions: Action[]): CourseParticipantState {
+  public refresh(
+    course: Course | undefined,
+    participant: CourseParticipant | undefined,
+    users: User[],
+    courseSkills: CourseSkill[],
+    courseSkillUsers: CourseSkillUser[],
+    actions: Action[]
+  ): CourseParticipantState {
     return new CourseParticipantState({
       ...this.data,
       course: course,
@@ -135,20 +144,23 @@ export class CourseParticipantState {
       courseSkills: courseSkills,
       courseSkillUsers: courseSkillUsers,
       actions: actions,
-      isActive: !!participant ? participant.isActive : true,
-      user: !!participant ? users.find(user => user.id === participant.userId) : undefined,
-      status: !!participant ? participant.status : CourseStatus.ENROLLED,
+      isActive: participant ? participant.isActive : true,
+      user: participant ? users.find(user => user.id === participant.userId) : undefined,
+      status: participant ? participant.status : CourseStatus.ENROLLED,
       dirty: false,
       scoreDirty: false,
-      loading: false,
-    }).updateCourseSkillInfos().validate();
+      loading: false
+    })
+      .updateCourseSkillInfos()
+      .validate();
   }
 
   private updateCourseSkillInfos(): CourseParticipantState {
-    const skillSectionInfos = this.data.courseSkills
-      .reduce((acc: CourseSkillSectionInfo[], courseSkill: CourseSkill) => {
+    const skillSectionInfos = this.data.courseSkills.reduce((acc: CourseSkillSectionInfo[], courseSkill: CourseSkill) => {
       const section = acc.find(section => section.category === courseSkill.category.displayName);
-      const courseSkillUser = this.data.courseSkillUsers.find(csu => csu.courseSkillId === courseSkill.id && csu.userId === this.data.user?.id);
+      const courseSkillUser = this.data.courseSkillUsers.find(
+        csu => csu.courseSkillId === courseSkill.id && csu.userId === this.data.user?.id
+      );
 
       const info = {
         courseId: this.data.courseId!,
@@ -156,7 +168,7 @@ export class CourseParticipantState {
         courseSkill: courseSkill,
         displayName: courseSkill.displayName,
         isPassed: CourseTools.isPassed(courseSkillUser),
-        subCategory: courseSkill.subCategory,
+        subCategory: courseSkill.subCategory
       } as CourseSkillInfo;
 
       if (section) {
@@ -171,7 +183,9 @@ export class CourseParticipantState {
     }, []);
 
     const cleanedSkillSectionInfos = skillSectionInfos.map(section => {
-      const sortedSkillInfos = section.infos.sort((a, b) => (a.subCategory + a.courseSkill.displayName).localeCompare(b.subCategory + b.courseSkill.displayName));
+      const sortedSkillInfos = section.infos.sort((a, b) =>
+        (a.subCategory + a.courseSkill.displayName).localeCompare(b.subCategory + b.courseSkill.displayName)
+      );
       const foundSubcategories: string[] = [];
       const cleanedSkillInfos = sortedSkillInfos.map(info => {
         const newSubCategory = !foundSubcategories.includes(info.subCategory || '');
@@ -187,20 +201,20 @@ export class CourseParticipantState {
 
       return {
         ...section,
-        infos: cleanedSkillInfos,
-      }
+        infos: cleanedSkillInfos
+      };
     });
 
     return new CourseParticipantState({
       ...this.data,
-      courseSkillSectionInfos: cleanedSkillSectionInfos,
+      courseSkillSectionInfos: cleanedSkillSectionInfos
     });
   }
 
   public withLoading(loading: boolean): CourseParticipantState {
     return new CourseParticipantState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
@@ -208,7 +222,7 @@ export class CourseParticipantState {
     return new CourseParticipantState({
       ...this.data,
       courseId: courseId,
-      courseParticipantId: participantId,
+      courseParticipantId: participantId
     });
   }
 
@@ -216,7 +230,7 @@ export class CourseParticipantState {
     return new CourseParticipantState({
       ...this.data,
       user: user,
-      dirty: true,
+      dirty: true
     }).validate();
   }
 
@@ -224,7 +238,7 @@ export class CourseParticipantState {
     return new CourseParticipantState({
       ...this.data,
       status: status,
-      dirty: true,
+      dirty: true
     }).validate();
   }
 
@@ -232,7 +246,7 @@ export class CourseParticipantState {
     return new CourseParticipantState({
       ...this.data,
       isActive: isActive,
-      dirty: true,
+      dirty: true
     });
   }
 
@@ -243,12 +257,14 @@ export class CourseParticipantState {
         if (csu.courseSkillId === courseSkillId && csu.userId === this.data.user?.id) {
           return {
             ...csu,
-            trainerScore: score,
-          }
+            trainerScore: score
+          };
         }
         return csu;
-      }),
-    }).updateCourseSkillInfos().validate();
+      })
+    })
+      .updateCourseSkillInfos()
+      .validate();
   }
 
   private validate(): CourseParticipantState {
@@ -260,7 +276,7 @@ export class CourseParticipantState {
     return new CourseParticipantState({
       ...this.data,
       userError: userError,
-      valid: !userError,
+      valid: !userError
     });
   }
 }

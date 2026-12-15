@@ -1,15 +1,15 @@
-import {Component, ElementRef, EventEmitter, HostListener, Output, ViewChild, ChangeDetectionStrategy} from "@angular/core";
+import {Component, ElementRef, EventEmitter, HostListener, Output, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
-    selector: 'app-search',
-    templateUrl: './search.component.html',
-    styleUrls: ['./search.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-search',
+  templateUrl: './search.component.html',
+  styleUrls: ['./search.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [IconComponent]
 })
 export class SearchComponent {
-
-  @ViewChild("search") searchField!: ElementRef;
+  @ViewChild('search') searchField!: ElementRef;
 
   visible = false;
 
@@ -32,21 +32,20 @@ export class SearchComponent {
   }
 
   public search(value: string | undefined): void {
-    value = !!value ? value.trim() : undefined;
+    value = value ? value.trim() : undefined;
     value = !!value && value.length > 0 ? value : undefined;
     this.searchEvent.emit(value);
   }
 
-  public onInput(event: any): void {
-    this.search(event.target.value);
+  public onInput(event: Event): void {
+    this.search((event.target as HTMLInputElement).value);
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  handleEscapePress(event: Event): void {
+  @HostListener('document:keydown.escape')
+  handleEscapePress(): void {
     if (!this.visible) {
       return;
     }
     this.clear();
   }
-
 }

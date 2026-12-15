@@ -1,20 +1,20 @@
-import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
-import { AdminRedirectComponent } from './admin-redirect.component';
-import { SessionService } from '../../services/session.service';
-import { Scope } from '../../models/scope';
+import {TestBed} from '@angular/core/testing';
+import {Router} from '@angular/router';
+import {AdminRedirectComponent} from './admin-redirect.component';
+import {SessionService} from '../../services/session.service';
+import {Scope} from '../../models/scope';
 
 describe('AdminRedirectComponent', () => {
-  let router: { navigate: ReturnType<typeof vi.fn> };
+  let router: {navigate: ReturnType<typeof vi.fn>};
 
   function open(scopes: string[] | undefined) {
     const session = scopes === undefined ? undefined : {scopes};
     TestBed.configureTestingModule({
-      declarations: [AdminRedirectComponent],
+      imports: [AdminRedirectComponent],
       providers: [
         {provide: Router, useValue: router},
-        {provide: SessionService, useValue: {session}},
-      ],
+        {provide: SessionService, useValue: {session}}
+      ]
     });
     TestBed.createComponent(AdminRedirectComponent).detectChanges();
   }

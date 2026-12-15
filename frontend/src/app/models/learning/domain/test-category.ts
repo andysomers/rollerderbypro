@@ -1,7 +1,4 @@
-import {Objects} from "../../../tools/objects";
-
 export class TestCategory {
-
   public static readonly ROOKIES = new TestCategory('ROOKIES', 'This is roller derby');
   public static readonly OFFICIATING_RULES = new TestCategory('OFFICIATING_RULES', 'Officiating');
   public static readonly RULES = new TestCategory('RULES', 'Rules');
@@ -13,8 +10,8 @@ export class TestCategory {
     TestCategory.RULES,
     TestCategory.STRATEGIES,
     TestCategory.OFFICIATING_RULES,
-    TestCategory.OTHER,
-  ]
+    TestCategory.OTHER
+  ];
 
   public readonly code?: string;
   public readonly displayName: string;

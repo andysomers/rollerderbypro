@@ -1,22 +1,16 @@
 export class MarkdownTools {
-
   public static toHtml(input: string | undefined | null): string {
     if (!input) {
       return '';
     }
-    const sanitized = input.replace(/\x00/g, '');
+    const sanitized = input.replaceAll('\0', '');
     const escaped = MarkdownTools.escapeHtml(sanitized);
     const blocks = MarkdownTools.parseBlocks(escaped);
     return '<div class="md">' + blocks + '</div>';
   }
 
   private static escapeHtml(text: string): string {
-    return text
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   private static parseBlocks(text: string): string {
@@ -43,10 +37,10 @@ export class MarkdownTools {
       }
 
       // Unordered list
-      if (/^[*\-] /.test(line)) {
+      if (/^[*-] /.test(line)) {
         const items: string[] = [];
-        while (i < lines.length && /^[*\-] /.test(lines[i])) {
-          items.push(MarkdownTools.parseInline(lines[i].replace(/^[*\-] /, '')));
+        while (i < lines.length && /^[*-] /.test(lines[i])) {
+          items.push(MarkdownTools.parseInline(lines[i].replace(/^[*-] /, '')));
           i++;
         }
         result.push('<ul class="md-ul">' + items.map(item => '<li class="md-li">' + item + '</li>').join('') + '</ul>');
@@ -72,7 +66,13 @@ export class MarkdownTools {
 
       // Paragraph
       const paraLines: string[] = [];
-      while (i < lines.length && lines[i].trim() !== '' && !/^[*\-] /.test(lines[i]) && !/^\d+\. /.test(lines[i]) && !lines[i].trimEnd().startsWith('```')) {
+      while (
+        i < lines.length &&
+        lines[i].trim() !== '' &&
+        !/^[*-] /.test(lines[i]) &&
+        !/^\d+\. /.test(lines[i]) &&
+        !lines[i].trimEnd().startsWith('```')
+      ) {
         paraLines.push(lines[i]);
         i++;
       }
@@ -98,6 +98,8 @@ export class MarkdownTools {
     text = text.replace(/\*(.+?)\*/g, '<em class="md-italic">$1</em>');
 
     // Restore code placeholders
+    // The placeholders are wrapped in NUL characters on purpose: user text never contains them (stripped above).
+    // eslint-disable-next-line no-control-regex
     text = text.replace(/\x00CODE(\d+)\x00/g, (_match, index) => {
       return codePlaceholders[parseInt(index, 10)];
     });

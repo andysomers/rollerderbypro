@@ -1,37 +1,37 @@
-import {Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy} from "@angular/core";
-import {SelectInfo} from "../../models/select-info";
-import {Objects} from "../../tools/objects";
+import {Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild, ChangeDetectionStrategy} from '@angular/core';
+import {SelectInfo} from '../../models/select-info';
+import {Objects} from '../../tools/objects';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
-    selector: 'app-select',
-    templateUrl: './select.component.html',
-    styleUrls: ['./select.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-select',
+  templateUrl: './select.component.html',
+  styleUrls: ['./select.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [IconComponent]
 })
-export class SelectComponent {
-
-  @ViewChild("dialog") dialog!: ElementRef;
-  @ViewChild("glassPane") glassPane!: ElementRef;
-  @ViewChild("scroll") scroll!: ElementRef;
+export class SelectComponent<T = unknown> {
+  @ViewChild('dialog') dialog!: ElementRef;
+  @ViewChild('glassPane') glassPane!: ElementRef;
+  @ViewChild('scroll') scroll!: ElementRef;
 
   @Input()
   public title: string = 'Choose';
 
   @Input()
-  public selection: any;
+  public selection: T | undefined;
 
   @Input()
-  public values: any[] = [];
+  public values: (T | undefined)[] = [];
 
   @Input()
-  public moreValues: any[] = [];
+  public moreValues: (T | undefined)[] = [];
 
   @Input()
-  public highlights: any[] = [];
+  public highlights: (T | undefined)[] = [];
 
   @Input()
-  public renderer: (value: any) => SelectInfo = (value) => SelectInfo.of([value === undefined ? '' : value.toString()]);
+  public renderer: (value: T) => SelectInfo = value => SelectInfo.of([value === undefined || value === null ? '' : String(value)]);
 
   @Input()
   public disabled: boolean = false;
@@ -50,7 +50,7 @@ export class SelectComponent {
   public addText?: string;
 
   @Output()
-  public selectEvent: EventEmitter<any> = new EventEmitter<any>();
+  public selectEvent: EventEmitter<T> = new EventEmitter<T>();
 
   @Output()
   public addEvent: EventEmitter<void> = new EventEmitter<void>();
@@ -58,8 +58,7 @@ export class SelectComponent {
   public dialogVisible: boolean = false;
   public moreVisible: boolean = false;
 
-  private cache: Map<any, SelectInfo> = new Map<any, SelectInfo>();
-
+  private cache: Map<T, SelectInfo> = new Map<T, SelectInfo>();
 
   public showDialog() {
     if (this.disabled) {
@@ -80,9 +79,9 @@ export class SelectComponent {
     this.moreVisible = false;
   }
 
-  public onSelect(value: any): void {
-    this.closeDialog()
-    this.selectEvent.emit(value);
+  public onSelect(value: T | undefined): void {
+    this.closeDialog();
+    this.selectEvent.emit(value as T);
   }
 
   public onAdd(): void {
@@ -106,25 +105,27 @@ export class SelectComponent {
     }
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  handleEscapePress(event: Event): void {
+  @HostListener('document:keydown.escape')
+  handleEscapePress(): void {
     this.closeDialog();
   }
 
-  public isPresentInValues(value: any): boolean {
+  public isPresentInValues(value: T | undefined): boolean {
     return this.values.includes(value);
   }
 
-  public isHighlighted(value: any): boolean {
+  public isHighlighted(value: T | undefined): boolean {
     return this.highlights.includes(value);
   }
 
-  public render(value: any): SelectInfo {
-    if (this.cache.has(value)) {
-      return this.cache.get(value)!;
+  public render(value: T | undefined): SelectInfo {
+    // `undefined` (nothing selected) is rendered by the renderer too, like any other value.
+    const key = value as T;
+    if (this.cache.has(key)) {
+      return this.cache.get(key)!;
     }
-    const result = this.renderer(value);
-    this.cache.set(value, result);
+    const result = this.renderer(key);
+    this.cache.set(key, result);
     return result;
   }
 }

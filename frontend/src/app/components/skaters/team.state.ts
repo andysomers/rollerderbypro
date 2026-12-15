@@ -1,9 +1,8 @@
-import {League} from "../../models/league";
-import {Team} from "../../models/team";
-import {Skater} from "../../models/skater";
-import {Action} from "../../models/action";
-import {SearchTools} from "../../tools/search.tools";
-import {Objects} from "../../tools/objects";
+import {League} from '../../models/league';
+import {Team} from '../../models/team';
+import {Skater} from '../../models/skater';
+import {Action} from '../../models/action';
+import {SearchTools} from '../../tools/search.tools';
 
 export interface TeamData {
   leagueId?: number;
@@ -35,7 +34,7 @@ export class TeamState {
       filteredSkaters: [],
       actions: [],
       showInactiveSkaters: false,
-      loading: true,
+      loading: true
     });
   }
 
@@ -56,14 +55,14 @@ export class TeamState {
         return a.derbyNumber.localeCompare(b.derbyNumber);
       }),
       actions: actions,
-      loading: false,
+      loading: false
     }).filterSkaters();
   }
 
   public withLoading(loading: boolean): TeamState {
     return new TeamState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
@@ -71,29 +70,34 @@ export class TeamState {
     return new TeamState({
       ...this.data,
       leagueId: leagueId,
-      teamId: teamId,
+      teamId: teamId
     });
   }
 
   public withShowInactiveSkaters(showInactiveSkaters: boolean): TeamState {
     return new TeamState({
       ...this.data,
-      showInactiveSkaters: showInactiveSkaters,
+      showInactiveSkaters: showInactiveSkaters
     }).filterSkaters();
   }
 
   public withSearch(value: string | undefined): TeamState {
     return new TeamState({
       ...this.data,
-      search: value,
+      search: value
     }).filterSkaters();
   }
 
   private filterSkaters(): TeamState {
-    const textF = (skater: Skater) => skater.derbyName + skater.derbyNumber + (skater.isJammer ? 'Jammer' : '') + (skater.isCaptain ? 'Captain' : '');
+    const textF = (skater: Skater) =>
+      skater.derbyName + skater.derbyNumber + (skater.isJammer ? 'Jammer' : '') + (skater.isCaptain ? 'Captain' : '');
     return new TeamState({
       ...this.data,
-      filteredSkaters: SearchTools.filter(this.data.skaters.filter(s => this.data.showInactiveSkaters || s.isActive), textF, this.data.search),
+      filteredSkaters: SearchTools.filter(
+        this.data.skaters.filter(s => this.data.showInactiveSkaters || s.isActive),
+        textF,
+        this.data.search
+      )
     });
   }
 }

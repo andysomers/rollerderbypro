@@ -1,81 +1,100 @@
 <div class="page">
-
-  <app-loading *ngIf="(state$ | async)!.data.loading"></app-loading>
-  <div class="cards" *ngIf="!(state$ | async)!.data.loading">
-
-    <div class="card" *ngIf="(state$ | async)!.showRealTests">
-      <div class="card-header">
-        <div class="subtitle">
-          <app-icon name="edit"></app-icon>
-          Fill In
-        </div>
-      </div>
-      <ng-container *ngFor="let testGroup of (state$ | async)!.data.realTests; let groupIndex = index">
-        <div class="list" *ngIf="testGroup.length > 0">
-          <ng-container *ngFor="let test of testGroup; let testIndex = index">
-            <div class="list-group" *ngIf="testIndex === 0">
-              {{ groupIndex === 0 ? 'Mandatory' : 'Optional' }}
+  @if ((state$ | async)!.data.loading) {
+    <app-loading></app-loading>
+  }
+  @if (!(state$ | async)!.data.loading) {
+    <div class="cards">
+      @if ((state$ | async)!.showRealTests) {
+        <div class="card">
+          <div class="card-header">
+            <div class="subtitle">
+              <app-icon name="edit"></app-icon>
+              Fill In
             </div>
-            <ng-container *ngTemplateOutlet="testTemplate; context: { $implicit: test }"></ng-container>
-          </ng-container>
+          </div>
+          @for (testGroup of (state$ | async)!.data.realTests; track $index; let groupIndex = $index) {
+            @if (testGroup.length > 0) {
+              <div class="list">
+                @for (test of testGroup; track test.id; let testIndex = $index) {
+                  @if (testIndex === 0) {
+                    <div class="list-group">
+                      {{ groupIndex === 0 ? 'Mandatory' : 'Optional' }}
+                    </div>
+                  }
+                  <ng-container *ngTemplateOutlet="testTemplate; context: {$implicit: test}"></ng-container>
+                }
+              </div>
+            }
+          }
         </div>
-      </ng-container>
-    </div>
-
-    <div class="card" *ngIf="(state$ | async)!.showPracticeTests">
-      <div class="card-header">
-        <div class="subtitle">
-          <app-icon name="cards"></app-icon>
-          Study & Practice
-        </div>
-      </div>
-      <ng-container *ngFor="let testGroup of (state$ | async)!.data.practiceTests">
-        <div class="list" *ngIf="testGroup.length > 0">
-          <ng-container *ngFor="let test of testGroup; let testIndex = index">
-            <div class="list-group" *ngIf="testIndex === 0">
-              {{ test.category.displayName }}
+      }
+      @if ((state$ | async)!.showPracticeTests) {
+        <div class="card">
+          <div class="card-header">
+            <div class="subtitle">
+              <app-icon name="cards"></app-icon>
+              Study & Practice
             </div>
-            <ng-container *ngTemplateOutlet="testTemplate; context: { $implicit: test }"></ng-container>
-          </ng-container>
+          </div>
+          @for (testGroup of (state$ | async)!.data.practiceTests; track $index) {
+            @if (testGroup.length > 0) {
+              <div class="list">
+                @for (test of testGroup; track test.id; let testIndex = $index) {
+                  @if (testIndex === 0) {
+                    <div class="list-group">
+                      {{ test.category.displayName }}
+                    </div>
+                  }
+                  <ng-container *ngTemplateOutlet="testTemplate; context: {$implicit: test}"></ng-container>
+                }
+              </div>
+            }
+          }
         </div>
-      </ng-container>
-    </div>
-
-    <div class="card" *ngIf="(state$ | async)!.showFilteredTests">
-      <div class="list">
-        <ng-container *ngFor="let test of (state$ | async)!.data.filteredTests">
-          <ng-container *ngTemplateOutlet="testTemplate; context: { $implicit: test }"></ng-container>
-        </ng-container>
-      </div>
-    </div>
-
-    <ng-container *ngIf="(state$ | async)!.showEmptyMessage">
-      <div class="card">
-        <div class="list">
-          <div class="list-item-secondary">
-            <div class="list-text-message">
-              No tests found
+      }
+      @if ((state$ | async)!.showFilteredTests) {
+        <div class="card">
+          <div class="list">
+            @for (test of (state$ | async)!.data.filteredTests; track test.id) {
+              <ng-container *ngTemplateOutlet="testTemplate; context: {$implicit: test}"></ng-container>
+            }
+          </div>
+        </div>
+      }
+      @if ((state$ | async)!.showEmptyMessage) {
+        <div class="card">
+          <div class="list">
+            <div class="list-item-secondary">
+              <div class="list-text-message">No tests found</div>
             </div>
           </div>
         </div>
-      </div>
-    </ng-container>
-  </div>
+      }
+    </div>
+  }
 </div>
 
 <ng-template #testTemplate let-test>
   <div class="list-item-secondary" (click)="goToTest(test.id)">
     <div class="list-text-secondary">
       <div>{{ test.displayName }}</div>
-      <div *ngIf="test.description">{{ test.description }}</div>
+      @if (test.description) {
+        <div>{{ test.description }}</div>
+      }
     </div>
-    <div class="list-icons" *ngIf="!test.isPublic">
-      <div class="list-icon-secondary">
-        <app-icon name="invisible"></app-icon>
+    @if (!test.isPublic) {
+      <div class="list-icons">
+        <div class="list-icon-secondary">
+          <app-icon name="invisible"></app-icon>
+        </div>
       </div>
-    </div>
-    <div class="difficulty" *ngIf="test.difficulty">
-      <app-icon name="star_full" *ngFor="let _ of test.difficulty.icons"></app-icon>
-    </div>
+    }
+    @if (test.difficulty) {
+      <div class="difficulty">
+        @for (_ of test.difficulty.icons; track _) {
+          <app-icon name="star_full"></app-icon>
+        }
+      </div>
+    }
   </div>
 </ng-template>

@@ -1,11 +1,11 @@
-import {BehaviorSubject, catchError, finalize, firstValueFrom, from, map, Observable, of, share, switchMap} from "rxjs";
-import {Injectable} from "@angular/core";
-import {HttpClient} from "@angular/common/http";
-import Keycloak from "keycloak-js";
-import {SessionResponse, UserSession} from "../models/user-session";
-import {environment} from "../../environment";
-import {Scope} from "../models/scope";
-import {SessionTools} from "../tools/session.tools";
+import {BehaviorSubject, catchError, finalize, firstValueFrom, from, map, Observable, of, share, switchMap} from 'rxjs';
+import {Injectable, inject} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import Keycloak from 'keycloak-js';
+import {SessionResponse, UserSession} from '../models/user-session';
+import {environment} from '../../environment';
+import {Scope} from '../models/scope';
+import {SessionTools} from '../tools/session.tools';
 
 /**
  * Sign-in goes through Keycloak (authorization code flow with PKCE, see keycloak-js).
@@ -16,20 +16,18 @@ import {SessionTools} from "../tools/session.tools";
   providedIn: 'root'
 })
 export class SessionService {
+  private http = inject(HttpClient);
 
   public static readonly SESSION_URL = environment.backendUrl + '/auth/session/';
 
   private readonly keycloak = new Keycloak({
     url: SessionService.absoluteUrl(environment.keycloak.url),
     realm: environment.keycloak.realm,
-    clientId: environment.keycloak.clientId,
+    clientId: environment.keycloak.clientId
   });
   private _session$ = new BehaviorSubject<UserSession | undefined>(undefined);
   private _signInFailed$ = new BehaviorSubject<boolean>(false);
   private refresh$?: Observable<boolean>;
-
-  constructor(private http: HttpClient) {
-  }
 
   /**
    * Runs once before the app starts (see app.module.ts): sends a signed-out visitor to the
@@ -40,7 +38,7 @@ export class SessionService {
       const authenticated = await this.keycloak.init({
         onLoad: 'login-required',
         pkceMethod: 'S256',
-        checkLoginIframe: false,
+        checkLoginIframe: false
       });
       this.keycloak.onTokenExpired = () => this.refresh();
       if (authenticated) {
@@ -117,8 +115,8 @@ export class SessionService {
           this.login();
           return of(false);
         }),
-        finalize(() => this.refresh$ = undefined),
-        share(),
+        finalize(() => (this.refresh$ = undefined)),
+        share()
       );
     }
     return this.refresh$;
@@ -135,7 +133,7 @@ export class SessionService {
     }
     this._session$.next({
       ...session,
-      currentTenantId: currentTenantId,
+      currentTenantId: currentTenantId
     });
   }
 
@@ -154,7 +152,7 @@ export class SessionService {
           scopes: response.scopes,
           tenantIds: response.tenantIds || [],
           currentTenantId: response.currentTenantId ?? null,
-          derbyNumbers: response.derbyNumbers || {},
+          derbyNumbers: response.derbyNumbers || {}
         };
         this._session$.next(session);
         return session;

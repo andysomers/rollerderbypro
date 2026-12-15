@@ -1,5 +1,4 @@
 export class ColorTools {
-
   private static readonly WHITE = '#ffffff';
   private static readonly BLACK = '#000000';
 
@@ -35,8 +34,9 @@ export class ColorTools {
     if (!ColorTools.isSimilar(color1, color2)) {
       return [color1, color2];
     }
-    const isLight = ColorTools.contrastingText(color2) === ColorTools.BLACK
-      && ColorTools.isSimilar(color2, ColorTools.mixHexColors(color2, ColorTools.WHITE, 0.5));
+    const isLight =
+      ColorTools.contrastingText(color2) === ColorTools.BLACK &&
+      ColorTools.isSimilar(color2, ColorTools.mixHexColors(color2, ColorTools.WHITE, 0.5));
     return [color1, ColorTools.readable(ColorTools.mixHexColors(color2, isLight ? ColorTools.BLACK : ColorTools.WHITE, 0.5))];
   }
 
@@ -58,7 +58,8 @@ export class ColorTools {
    */
   public static contrastingText(background: string): string {
     return ColorTools.contrast(background, ColorTools.BLACK) >= ColorTools.contrast(background, ColorTools.WHITE)
-      ? ColorTools.BLACK : ColorTools.WHITE;
+      ? ColorTools.BLACK
+      : ColorTools.WHITE;
   }
 
   /**
@@ -85,7 +86,7 @@ export class ColorTools {
   private static luminance(hex: string): number {
     const [r, g, b] = ColorTools.toRgb(hex)
       .map(value => value / 255)
-      .map(value => value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4));
+      .map(value => (value <= 0.03928 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4)));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
@@ -98,19 +99,19 @@ export class ColorTools {
     factor = Math.max(0, Math.min(1, factor));
 
     // Extract RGB components from the first color
-    let r1 = parseInt(color1.substring(1, 3), 16);
-    let g1 = parseInt(color1.substring(3, 5), 16);
-    let b1 = parseInt(color1.substring(5, 7), 16);
+    const r1 = parseInt(color1.substring(1, 3), 16);
+    const g1 = parseInt(color1.substring(3, 5), 16);
+    const b1 = parseInt(color1.substring(5, 7), 16);
 
     // Extract RGB components from the second color
-    let r2 = parseInt(color2.substring(1, 3), 16);
-    let g2 = parseInt(color2.substring(3, 5), 16);
-    let b2 = parseInt(color2.substring(5, 7), 16);
+    const r2 = parseInt(color2.substring(1, 3), 16);
+    const g2 = parseInt(color2.substring(3, 5), 16);
+    const b2 = parseInt(color2.substring(5, 7), 16);
 
     // Calculate the interpolated RGB values
-    let r = Math.round(r1 + (r2 - r1) * factor);
-    let g = Math.round(g1 + (g2 - g1) * factor);
-    let b = Math.round(b1 + (b2 - b1) * factor);
+    const r = Math.round(r1 + (r2 - r1) * factor);
+    const g = Math.round(g1 + (g2 - g1) * factor);
+    const b = Math.round(b1 + (b2 - b1) * factor);
 
     // Convert each component back to hex and return the combined hex color
     return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;

@@ -1,20 +1,18 @@
-import {Component, OnDestroy, ChangeDetectionStrategy} from "@angular/core";
+import {Component, OnDestroy, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
-    selector: 'app-loading',
-    templateUrl: './loading.component.html',
-    styleUrls: ['./loading.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-loading',
+  templateUrl: './loading.component.html',
+  styleUrls: ['./loading.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
 export class LoadingComponent implements OnDestroy {
-
   visible: boolean = false;
 
-  private timeout: any;
+  private timeout: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    this.timeout = setTimeout(() => this.visible = true, 100);
+    this.timeout = setTimeout(() => (this.visible = true), 100);
   }
 
   ngOnDestroy(): void {

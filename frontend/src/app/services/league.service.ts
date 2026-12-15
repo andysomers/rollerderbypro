@@ -1,20 +1,18 @@
-import {Injectable} from "@angular/core";
-import {Observable} from "rxjs";
-import {League} from "../models/league";
-import { HttpClient } from "@angular/common/http";
-import {environment} from "../../environment";
-import {Action} from "../models/action";
-import {Url} from "../models/url";
+import {Injectable, inject} from '@angular/core';
+import {Observable} from 'rxjs';
+import {League} from '../models/league';
+import {HttpClient} from '@angular/common/http';
+import {environment} from '../../environment';
+import {Action} from '../models/action';
+import {Url} from '../models/url';
 
 @Injectable({
   providedIn: 'root'
 })
 export class LeagueService {
+  private http = inject(HttpClient);
 
   private leagues = Url.create(environment.backendUrl + '/stats/leagues');
-
-  constructor(private http: HttpClient) {
-  }
 
   public getLeagues(): Observable<League[]> {
     return this.http.get<League[]>(this.leagues.path);

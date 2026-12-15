@@ -1,50 +1,55 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {TestService} from "../../services/test.service";
-import {Message} from "../../models/message";
-import {CardData, TestSubmissionState} from "./test-submission.state";
-import {ActivatedRoute, Router} from "@angular/router";
-import {RouterTools} from "../../tools/router.tools";
-import {StateSubject} from "../../tools/state.subject";
-import {forkJoin, of} from "rxjs";
-import {TestQuestionService} from "../../services/test-question.service";
-import {NotificationService} from "../../services/notification.service";
-import {Objects} from "../../tools/objects";
-import {UserStorageService} from "../../services/user-storage.service";
-import {TestSubmissionService} from "../../services/test-submission.service";
-import {TestSubmission} from "../../models/learning/domain/test-submission";
-import {SessionService} from "../../services/session.service";
-import {TestQuestionAnswer} from "../../models/learning/domain/test-question-answer";
-import {PageService} from "../../services/page.service";
-import {DialogOptions} from "../../models/dialog-options";
-import {DialogService} from "../../services/dialog.service";
-import {Scope} from "../../models/scope";
-import {TestType} from "../../models/learning/domain/test-type";
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {TestService} from '../../services/test.service';
+import {Message} from '../../models/message';
+import {CardData, TestSubmissionState} from './test-submission.state';
+import {ActivatedRoute, Router} from '@angular/router';
+import {RouterTools} from '../../tools/router.tools';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, of} from 'rxjs';
+import {TestQuestionService} from '../../services/test-question.service';
+import {NotificationService} from '../../services/notification.service';
+import {Objects} from '../../tools/objects';
+import {UserStorageService} from '../../services/user-storage.service';
+import {TestSubmissionService} from '../../services/test-submission.service';
+import {TestSubmission} from '../../models/learning/domain/test-submission';
+import {SessionService} from '../../services/session.service';
+import {TestQuestionAnswer} from '../../models/learning/domain/test-question-answer';
+import {PageService} from '../../services/page.service';
+import {DialogOptions} from '../../models/dialog-options';
+import {DialogService} from '../../services/dialog.service';
+import {Scope} from '../../models/scope';
+import {TestType} from '../../models/learning/domain/test-type';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {AsyncPipe} from '@angular/common';
+import {MarkdownPipe} from '../../pipes/markdown.pipe';
 
 @Component({
   selector: 'app-test-fill-in',
   templateUrl: './test-submission.component.html',
   styleUrls: ['./test-submission.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: false
+  imports: [LoadingComponent, IconComponent, AsyncPipe, MarkdownPipe]
 })
 export class TestSubmissionComponent implements OnInit {
+  private testService = inject(TestService);
+  private testQuestionService = inject(TestQuestionService);
+  private testSubmissionService = inject(TestSubmissionService);
+  private notificationService = inject(NotificationService);
+  private userStorageService = inject(UserStorageService);
+  private sessionService = inject(SessionService);
+  private pageService = inject(PageService);
+  private dialogService = inject(DialogService);
+  private router = inject(Router);
+  private route = inject(ActivatedRoute);
 
   state$: StateSubject<TestSubmissionState> = new StateSubject<TestSubmissionState>(TestSubmissionState.create());
 
-  constructor(private testService: TestService,
-              private testQuestionService: TestQuestionService,
-              private testSubmissionService: TestSubmissionService,
-              private notificationService: NotificationService,
-              private userStorageService: UserStorageService,
-              private sessionService: SessionService,
-              private pageService: PageService,
-              private dialogService: DialogService,
-              private router: Router,
-              private route: ActivatedRoute) {
+  constructor() {
     this.sessionService.hasScope(Scope.TESTS_MANAGE).subscribe(canManage => this.state$.invoke(state => state.withCanManage(canManage)));
     this.state$.subscribe(state => {
-      this.pageService.invoke(page => page.reset(state.data.test ? state.data.test.displayName : 'Test')
-        .withBackButton(() => this.close())
+      this.pageService.invoke(page =>
+        page.reset(state.data.test ? state.data.test.displayName : 'Test').withBackButton(() => this.close())
       );
     });
   }
@@ -71,18 +76,11 @@ export class TestSubmissionComponent implements OnInit {
     forkJoin([
       this.testService.oneById(testId),
       this.testQuestionService.allByTestId(testId),
-      Objects.isNull(submissionId) ? of(undefined) : this.testSubmissionService.oneById(submissionId!),
+      Objects.isNull(submissionId) ? of(undefined) : this.testSubmissionService.oneById(submissionId!)
     ]).subscribe({
       next: ([test, questions, submission]) => {
         const cards = this.retrieveProgress();
-        this.state$.invoke(state => state.refresh(
-          userId,
-          currentUserDisplayName,
-          test,
-          questions,
-          cards,
-          submission
-        ));
+        this.state$.invoke(state => state.refresh(userId, currentUserDisplayName, test, questions, cards, submission));
       },
       error: () => {
         this.notificationService.show(Message.error(`Failed to load test`));
@@ -93,13 +91,13 @@ export class TestSubmissionComponent implements OnInit {
 
   public close(): void {
     const state = this.state$.getValue();
-    if (!!state.data.submission?.isFinished) {
+    if (state.data.submission?.isFinished) {
       this.doClose();
       return;
     }
-    this.dialogService.show(DialogOptions
-      .create('Stop Test', 'Are you sure you want to stop filling in this test?')
-      .withConfirm(() => this.doClose()));
+    this.dialogService.show(
+      DialogOptions.create('Stop Test', 'Are you sure you want to stop filling in this test?').withConfirm(() => this.doClose())
+    );
   }
 
   private doClose(): void {
@@ -174,8 +172,7 @@ export class TestSubmissionComponent implements OnInit {
     }
     const cards = state.data.cards;
     const questions = state.data.questions;
-    const isInitial = cards.length === questions.length &&
-      cards.filter(card => card.answer.answers.length === 0).length === cards.length;
+    const isInitial = cards.length === questions.length && cards.filter(card => card.answer.answers.length === 0).length === cards.length;
     const persistedCards = state.data.finished || isInitial || cards.length === 0 ? undefined : cards;
     this.userStorageService.set(this.persistedKey(state.data.testId!), persistedCards);
   }

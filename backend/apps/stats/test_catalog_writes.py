@@ -131,7 +131,7 @@ class CatalogueWriteTest(StatsAPITestCase):
 
         response = self.client.get(f'/api/stats/team-lines/?teamId={self.team1.id}')
 
-        self.assertEqual([l['id'] for l in response.data], [l1.id])
+        self.assertEqual([row['id'] for row in response.data], [l1.id])
 
 
 class DeleteGuardTest(StatsAPITestCase):

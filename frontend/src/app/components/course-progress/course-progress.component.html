@@ -1,35 +1,37 @@
-<ng-container *ngIf="progress.isEnrolled; else notEnrolled">
+@if (progress.isEnrolled) {
   <div class="progress-container">
-    <ng-container *ngIf="progress.skillsTotal > 0; else noSkills">
+    @if (progress.skillsTotal > 0) {
       <div class="progress-circle">
-        <div class="progress-ring" [style]="'--progress: ' + (progress.skillsPassed / progress.skillsTotal)">
+        <div class="progress-ring" [style]="'--progress: ' + progress.skillsPassed / progress.skillsTotal">
           <div class="progress-content">
-            <app-icon name="favorite_full"/>
+            <app-icon name="favorite_full" />
           </div>
         </div>
       </div>
-    </ng-container>
-
-    <ng-template #noSkills>
+    } @else {
       <div class="list-icons">
         <div class="list-icon-secondary">
           <app-icon name="favorite_full" />
         </div>
       </div>
-    </ng-template>
+    }
   </div>
-</ng-container>
-
-<ng-template #notEnrolled>
+} @else {
   <div class="list-icons">
-    <div class="list-icon-secondary" *ngIf="progress.canEnroll">
-      <app-icon name="favorite" />
-    </div>
-    <div class="list-icon-primary" *ngIf="progress.isPassed">
-      <app-icon name="check" />
-    </div>
-    <div class="list-icon-secondary" *ngIf="!progress.isCourseActive">
-      <app-icon name="invisible" />
-    </div>
+    @if (progress.canEnroll) {
+      <div class="list-icon-secondary">
+        <app-icon name="favorite" />
+      </div>
+    }
+    @if (progress.isPassed) {
+      <div class="list-icon-primary">
+        <app-icon name="check" />
+      </div>
+    }
+    @if (!progress.isCourseActive) {
+      <div class="list-icon-secondary">
+        <app-icon name="invisible" />
+      </div>
+    }
   </div>
-</ng-template>
+}

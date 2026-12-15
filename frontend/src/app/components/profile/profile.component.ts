@@ -1,33 +1,43 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {ProfileState} from "./profile.state";
-import {UserService} from "../../services/user.service";
-import {NotificationService} from "../../services/notification.service";
-import {Message} from "../../models/message";
-import {UserPayload} from "../../models/user-payload";
-import {User} from "../../models/user";
-import {StateSubject} from "../../tools/state.subject";
-import {PageService} from "../../services/page.service";
-import {Router} from "@angular/router";
-import {RouterTools} from "../../tools/router.tools";
-import {SessionService} from "../../services/session.service";
-import {TenantService} from "../../services/tenant.service";
-import {SelectInfo} from "../../models/select-info";
-import {Tenant} from "../../models/tenant";
-
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {ProfileState} from './profile.state';
+import {UserService} from '../../services/user.service';
+import {NotificationService} from '../../services/notification.service';
+import {Message} from '../../models/message';
+import {UserPayload} from '../../models/user-payload';
+import {User} from '../../models/user';
+import {StateSubject} from '../../tools/state.subject';
+import {PageService} from '../../services/page.service';
+import {Router} from '@angular/router';
+import {RouterTools} from '../../tools/router.tools';
+import {SessionService} from '../../services/session.service';
+import {TenantService} from '../../services/tenant.service';
+import {SelectInfo} from '../../models/select-info';
+import {Tenant} from '../../models/tenant';
+import {LoadingComponent} from '../loading/loading.component';
+import {IconComponent} from '../icon/icon.component';
+import {CheckboxComponent} from '../checkbox/checkbox.component';
+import {SelectComponent} from '../select/select.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-profile',
-    templateUrl: './profile.component.html',
-    styleUrls: ['./profile.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-profile',
+  templateUrl: './profile.component.html',
+  styleUrls: ['./profile.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LoadingComponent, IconComponent, CheckboxComponent, SelectComponent, AsyncPipe]
 })
 export class ProfileComponent implements OnInit {
+  private userService = inject(UserService);
+  private notificationService = inject(NotificationService);
+  private pageService = inject(PageService);
+  private sessionService = inject(SessionService);
+  private tenantService = inject(TenantService);
+  private router = inject(Router);
 
   state$: StateSubject<ProfileState> = new StateSubject<ProfileState>(ProfileState.create());
   tenantIdValues: number[] = [];
 
-  tenantRenderer = (value: any) => {
+  tenantRenderer = (value: unknown) => {
     if (!value) {
       return SelectInfo.of(['No tenant']);
     }
@@ -35,36 +45,33 @@ export class ProfileComponent implements OnInit {
     return SelectInfo.of([tenant?.name || 'Unknown']);
   };
 
-  constructor(private userService: UserService,
-              private notificationService: NotificationService,
-              private pageService: PageService,
-              private sessionService: SessionService,
-              private tenantService: TenantService,
-              private router: Router) {
+  constructor() {
     this.state$.subscribe(state => {
-      this.pageService.invoke(page => page
-        .reset(page.data.session?.displayName || 'Profile')
-        .withBackButton(() => RouterTools.goHome(this.router))
-        .withActions([
-          {
-            text: 'Save',
-            icon: 'save',
-            visible: true,
-            enabled: state.canSave,
-            active: true,
-            primary: true,
-            onClick: () => this.save()
-          },
-          {
-            text: 'Logout',
-            icon: 'logout',
-            visible: true,
-            enabled: true,
-            active: false,
-            primary: false,
-            onClick: () => this.logout()
-          }
-        ]));
+      this.pageService.invoke(page =>
+        page
+          .reset(page.data.session?.displayName || 'Profile')
+          .withBackButton(() => RouterTools.goHome(this.router))
+          .withActions([
+            {
+              text: 'Save',
+              icon: 'save',
+              visible: true,
+              enabled: state.canSave,
+              active: true,
+              primary: true,
+              onClick: () => this.save()
+            },
+            {
+              text: 'Logout',
+              icon: 'logout',
+              visible: true,
+              enabled: true,
+              active: false,
+              primary: false,
+              onClick: () => this.logout()
+            }
+          ])
+      );
     });
   }
 
@@ -112,7 +119,7 @@ export class ProfileComponent implements OnInit {
       displayName: state.data.displayName,
       pronouns: state.data.pronouns,
       currentTenantId: tenantChanged ? state.data.currentTenantId : undefined,
-      derbyNumbers: state.changedDerbyNumbers,
+      derbyNumbers: state.changedDerbyNumbers
     };
     this.userService.postCurrentUser(user).subscribe({
       next: user => {
@@ -125,23 +132,23 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-  public withDisplayName(event: any): void {
-    this.state$.invoke(state => state.withDisplayName(event.target.value));
+  public withDisplayName(event: Event): void {
+    this.state$.invoke(state => state.withDisplayName((event.target as HTMLInputElement).value));
   }
 
-  public withPronouns(event: any): void {
-    this.state$.invoke(state => state.withPronouns(event.target.value));
+  public withPronouns(event: Event): void {
+    this.state$.invoke(state => state.withPronouns((event.target as HTMLInputElement).value));
   }
 
-  public withDerbyNumber(event: any): void {
-    this.state$.invoke(state => state.withDerbyNumber(event.target.value));
+  public withDerbyNumber(event: Event): void {
+    this.state$.invoke(state => state.withDerbyNumber((event.target as HTMLInputElement).value));
   }
 
   public withDerbyNumberForAll(checked: boolean): void {
     this.state$.invoke(state => state.withDerbyNumberForAll(checked));
   }
 
-  public withCurrentTenant(tenantId: any): void {
+  public withCurrentTenant(tenantId: number | null): void {
     this.state$.invoke(state => state.withCurrentTenantId(tenantId ?? null));
   }
 

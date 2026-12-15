@@ -1,14 +1,10 @@
-import {AfterViewInit, Directive, DoCheck, ElementRef, HostListener} from '@angular/core';
+import {AfterViewInit, Directive, DoCheck, ElementRef, HostListener, inject} from '@angular/core';
 
-@Directive({
-    selector: '[appAutoResize]',
-    standalone: false
-})
+@Directive({selector: '[appAutoResize]'})
 export class AutoResizeDirective implements AfterViewInit, DoCheck {
+  private elementRef = inject<ElementRef<HTMLTextAreaElement>>(ElementRef);
 
   private curValue: string | undefined = undefined;
-
-  constructor(private elementRef: ElementRef<HTMLTextAreaElement>) {}
 
   ngAfterViewInit() {
     this.adjustHeight();
@@ -24,8 +20,8 @@ export class AutoResizeDirective implements AfterViewInit, DoCheck {
     }
   }
 
-  @HostListener('input', ['$event.target'])
-  onInput(textArea: EventTarget | null): void {
+  @HostListener('input')
+  onInput(): void {
     this.adjustHeight();
   }
 

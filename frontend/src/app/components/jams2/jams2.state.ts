@@ -1,11 +1,11 @@
-import {Game} from "../../models/game";
-import {Team} from "../../models/team";
-import {Skater} from "../../models/skater";
-import {Jam} from "../../models/jam";
-import {Action} from "../../models/action";
-import {JamExtraData} from "../../models/jam-extra-data";
-import {TeamLine} from "../../models/team-line";
-import {LapInfo} from "../../models/lapInfo";
+import {Game} from '../../models/game';
+import {Team} from '../../models/team';
+import {Skater} from '../../models/skater';
+import {Jam} from '../../models/jam';
+import {Action} from '../../models/action';
+import {JamExtraData} from '../../models/jam-extra-data';
+import {TeamLine} from '../../models/team-line';
+import {LapInfo} from '../../models/lapInfo';
 
 // Minimal per-jam view data rendered in the rail. The rail only shows the
 // score and the jammer number for each team, kept as strings so an empty
@@ -27,7 +27,7 @@ export interface Jams2Blocker {
   teamIndex: number;
   blockerIndex: number; // 0 = pivot, 1..3 = blockers
   isPivot: boolean;
-  area: string;         // CSS grid-area name
+  area: string; // CSS grid-area name
   skater?: Skater;
   penalties: number;
 }
@@ -97,7 +97,7 @@ export class Jams2State {
       selectedPeriod: undefined,
       selectedJamNumber: undefined,
       railPeriod: undefined,
-      periodRailItems: [[], []],
+      periodRailItems: [[], []]
     });
   }
 
@@ -148,15 +148,12 @@ export class Jams2State {
   }
 
   public isLastJamInPeriod(period: number, jamNumber: number): boolean {
-    const max = this.data.jams
-      .filter(jam => jam.period === period)
-      .reduce((m, jam) => Math.max(m, jam.jamNumber), 0);
+    const max = this.data.jams.filter(jam => jam.period === period).reduce((m, jam) => Math.max(m, jam.jamNumber), 0);
     return jamNumber === max;
   }
 
   public get selectedJam(): Jam | undefined {
-    return this.data.jams.find(jam =>
-      jam.period === this.data.selectedPeriod && jam.jamNumber === this.data.selectedJamNumber);
+    return this.data.jams.find(jam => jam.period === this.data.selectedPeriod && jam.jamNumber === this.data.selectedJamNumber);
   }
 
   public get selectedEditor(): Jams2Editor | undefined {
@@ -169,8 +166,8 @@ export class Jams2State {
     const jammer2 = this.findSkater(1, jam.team2JammerId);
     const team1Pivot = this.findSkater(0, jam.team1PivotId);
     const team2Pivot = this.findSkater(1, jam.team2PivotId);
-    const penalties = (skater?: Skater) => skater ? extra.penalties.filter(p => p.skaterId === skater.id).length : 0;
-    const blocker = (teamIndex: number, blockerIndex: number, isPivot: boolean, skaterId: any): Jams2Blocker => {
+    const penalties = (skater?: Skater) => (skater ? extra.penalties.filter(p => p.skaterId === skater.id).length : 0);
+    const blocker = (teamIndex: number, blockerIndex: number, isPivot: boolean, skaterId: number | undefined): Jams2Blocker => {
       const skater = this.findSkater(teamIndex, skaterId);
       return {
         teamIndex,
@@ -178,7 +175,7 @@ export class Jams2State {
         isPivot,
         area: `b${teamIndex + 1}${isPivot ? 'p' : blockerIndex}`,
         skater,
-        penalties: penalties(skater),
+        penalties: penalties(skater)
       };
     };
     return {
@@ -207,12 +204,12 @@ export class Jams2State {
         blocker(1, 1, false, jam.team2Blocker1Id),
         blocker(1, 2, false, jam.team2Blocker2Id),
         blocker(1, 3, false, jam.team2Blocker3Id),
-        blocker(1, 0, true, team2Pivot?.id),
-      ],
+        blocker(1, 0, true, team2Pivot?.id)
+      ]
     };
   }
 
-  private findSkater(teamIndex: number, skaterId: any): Skater | undefined {
+  private findSkater(teamIndex: number, skaterId: number | undefined): Skater | undefined {
     if (skaterId == null) {
       return undefined;
     }
@@ -234,26 +231,36 @@ export class Jams2State {
   public withRailPeriod(period: number): Jams2State {
     return new Jams2State({
       ...this.data,
-      railPeriod: period,
+      railPeriod: period
     });
   }
 
   public withQueryId(gameId: number | undefined): Jams2State {
     return new Jams2State({
       ...this.data,
-      gameId: gameId,
+      gameId: gameId
     });
   }
 
   public refreshGame(game?: Game): Jams2State {
     return new Jams2State({
       ...this.data,
-      game: game,
+      game: game
     });
   }
 
-  public refresh(team1: Team, team2: Team, skaters1: Skater[], skaters2: Skater[], lines1: TeamLine[], lines2: TeamLine[], game: Game | undefined, jams: Jam[], actions: Action[]): Jams2State {
-    const sortedJams = jams.slice().sort((a, b) => (a.period * 1000 + a.jamNumber) - (b.period * 1000 + b.jamNumber));
+  public refresh(
+    team1: Team,
+    team2: Team,
+    skaters1: Skater[],
+    skaters2: Skater[],
+    lines1: TeamLine[],
+    lines2: TeamLine[],
+    game: Game | undefined,
+    jams: Jam[],
+    actions: Action[]
+  ): Jams2State {
+    const sortedJams = jams.slice().sort((a, b) => a.period * 1000 + a.jamNumber - (b.period * 1000 + b.jamNumber));
     return new Jams2State({
       ...this.data,
       game: game,
@@ -264,14 +271,14 @@ export class Jams2State {
       lines1: lines1,
       lines2: lines2,
       jams: sortedJams,
-      actions: actions,
+      actions: actions
     }).rebuildRail();
   }
 
   public withAutoRefresh(autoRefresh: boolean): Jams2State {
     return new Jams2State({
       ...this.data,
-      autoRefresh: autoRefresh,
+      autoRefresh: autoRefresh
     });
   }
 
@@ -282,12 +289,15 @@ export class Jams2State {
       }
       return j;
     });
-    if (updatedJams.find(j => j.gameId === updatedJam.gameId && j.period === updatedJam.period && j.jamNumber === updatedJam.jamNumber) == null) {
+    if (
+      updatedJams.find(j => j.gameId === updatedJam.gameId && j.period === updatedJam.period && j.jamNumber === updatedJam.jamNumber) ==
+      null
+    ) {
       updatedJams.push(updatedJam);
     }
     return new Jams2State({
       ...this.data,
-      jams: updatedJams,
+      jams: updatedJams
     }).rebuildRail();
   }
 
@@ -295,7 +305,7 @@ export class Jams2State {
     const jams = this.data.jams.filter(jam => jam.period !== period || jam.jamNumber !== jamNumber);
     return new Jams2State({
       ...this.data,
-      jams: jams,
+      jams: jams
     }).rebuildRail();
   }
 
@@ -305,7 +315,7 @@ export class Jams2State {
     return new Jams2State({
       ...this.data,
       selectedPeriod: period,
-      selectedJamNumber: jamNumber,
+      selectedJamNumber: jamNumber
     }).applySelection();
   }
 
@@ -315,8 +325,8 @@ export class Jams2State {
   private rebuildRail(): Jams2State {
     const skater1Map: Record<number, Skater> = {};
     const skater2Map: Record<number, Skater> = {};
-    this.data.skaters1.forEach(s => skater1Map[s.id] = s);
-    this.data.skaters2.forEach(s => skater2Map[s.id] = s);
+    this.data.skaters1.forEach(s => (skater1Map[s.id] = s));
+    this.data.skaters2.forEach(s => (skater2Map[s.id] = s));
 
     const periodRailItems: Jams2RailItem[][] = [[], []];
     for (const jam of this.data.jams) {
@@ -333,15 +343,17 @@ export class Jams2State {
         team2JammerNumber: (jam.team2JammerId != null ? skater2Map[jam.team2JammerId] : undefined)?.derbyNumber ?? '',
         team1Lead: jam.lead === 1,
         team2Lead: jam.lead === 2,
-        selected: false,
+        selected: false
       });
     }
 
     return new Jams2State({
       ...this.data,
       periodRailItems: periodRailItems,
-      railPeriod: this.data.railPeriod ?? (periodRailItems[1].length > 0 ? 2 : 1),
-    }).resolveSelection().applySelection();
+      railPeriod: this.data.railPeriod ?? (periodRailItems[1].length > 0 ? 2 : 1)
+    })
+      .resolveSelection()
+      .applySelection();
   }
 
   private resolveSelection(): Jams2State {
@@ -353,7 +365,7 @@ export class Jams2State {
     return new Jams2State({
       ...this.data,
       selectedPeriod: lastJam?.period,
-      selectedJamNumber: lastJam?.jamNumber,
+      selectedJamNumber: lastJam?.jamNumber
     });
   }
 
@@ -363,11 +375,12 @@ export class Jams2State {
     const periodRailItems = this.data.periodRailItems.map(items =>
       items.map(item => ({
         ...item,
-        selected: item.period === period && item.jamNumber === jamNumber,
-      })));
+        selected: item.period === period && item.jamNumber === jamNumber
+      }))
+    );
     return new Jams2State({
       ...this.data,
-      periodRailItems: periodRailItems,
+      periodRailItems: periodRailItems
     });
   }
 }

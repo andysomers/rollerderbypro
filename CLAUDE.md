@@ -12,7 +12,9 @@ All in `scripts/`; they print a one-line summary on success and only the failure
 They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash` is WSL and fails: `& "C:\Program Files\Git\bin\bash.exe" scripts/app.sh status`). Where Python or Node 22+ is missing, they run in Docker by themselves.
 - `scripts/test-backend.sh [app ...|dotted.test.label] [--coverage] [-- extra manage.py args]`: backend tests (whole suite runs with `--parallel`), e.g. `scripts/test-backend.sh courses`.
 - `scripts/test-frontend.sh [src/app/path/x.spec.ts ...] [--coverage]`: Vitest, runs `npm ci` when `node_modules` is missing.
-- `scripts/check.sh`: pre-push check, backend + frontend suites with coverage (there are no linters in the repo).
+- `scripts/lint.sh [--fast] [--fix]`: Ruff (backend, `backend/ruff.toml`), ESLint and a type check (frontend). `--fast` skips the type check (`ng build` incl. templates, plus `tsc` on the specs); `--fix` applies safe autofixes.
+- `scripts/check.sh`: pre-push check, lint + backend + frontend suites with coverage.
+- `scripts/install-hooks.sh`: enable the git pre-commit hook (`.githooks/pre-commit` runs `lint.sh --fast`); run once per clone.
 - `scripts/app.sh start|stop|restart|status|logs|seed|reset --yes`: the local app on port 8080 (docker compose). `reset` deletes all data (`reset --yes --seed` also loads the demo data); `seed` adds fake demo data for three leagues (Home League, Harbour Rollers, Mountain Rollers), each with its own skaters, teams, a finished game with jams and courses with skills; `demo.rosie` (Home + Harbour) and `demo.sam` (all three) belong to several leagues, to try switching leagues. It runs `manage.py seed_demo_data`, is idempotent and never deletes, but only run it on the local PC, not from a cloud session.
 - `scripts/merge-main.sh [--push]`: merge `origin/main` into the current branch, keeping both sides of `whatsnew.md` conflicts.
 - `scripts/deps-check.sh [--apply]`: list outdated pip/npm packages (safe vs major); `--apply` runs `npm update` (in-range only).
@@ -24,6 +26,10 @@ They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash`
 - To try changes in the app, use the owner's local copy on port 8080, not a separate test copy.
 
 ## Conventions
+- Formatting is compact on purpose (the 80-column style is too spread out): long lines up to 140 columns, several conditions or attributes on one line. `frontend/.prettierrc.json` has these settings; run `npx prettier --write <files>` on files an Angular schematic (`ng generate @angular/core:...`) rewrote, which otherwise reformats them to 80 columns. There is no formatter check in lint.
+- Change detection uses Zone.js (`provideZoneChangeDetection()` in `frontend/src/app/app.config.ts`): components set fields from timers and HTTP callbacks. Angular 21+ is zoneless without it, and Angular's own standalone migration drops it; the specs set up Zone.js themselves, so only `app.config.spec.ts` notices. Keep it.
+- `@for` loops track by a stable key (`track item.id`, or `track $index` for lists without one), not by the item itself: the state objects are rebuilt on every change, so `track item` re-creates every row and logs NG0956 in the console.
+- Lint must pass (CI runs it) with no baseline: fix findings rather than suppressing them. A rule is switched off only deliberately, with the reason next to it in `frontend/eslint.config.mjs` / `backend/ruff.toml`.
 - Start new work on a fresh branch from `main` and open a PR to `main`. Follow-ups on the same feature go on the existing branch/PR.
 - `whatsnew.md`: add an entry only for functional changes (not dependency updates or tests), under a `## YYYY-MM-DD` heading for the merge date, newest first. When merging main, keep both entries on conflicts.
 - Tests are functional (user-facing behaviour). Don't add separate tests for helpers already covered.

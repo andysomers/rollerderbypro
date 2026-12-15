@@ -1,84 +1,102 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {GameState} from "./game.state";
-import {GameService} from "../../services/game.service";
-import {ColorService} from "../../services/color.service";
-import {ActivatedRoute, Router} from "@angular/router";
-import {StateSubject} from "../../tools/state.subject";
-import {forkJoin, of} from "rxjs";
-import {LeagueService} from "../../services/league.service";
-import {SkaterService} from "../../services/skater.service";
-import {TeamService} from "../../services/team.service";
-import {NotificationService} from "../../services/notification.service";
-import {Message} from "../../models/message";
-import {RouterTools} from "../../tools/router.tools";
-import {JamService} from "../../services/jam.service";
-import {League} from "../../models/league";
-import {Team} from "../../models/team";
-import {SelectInfo} from "../../models/select-info";
-import {Color} from "../../models/color";
-import {DialogService} from "../../services/dialog.service";
-import {DialogOptions} from "../../models/dialog-options";
-import {Tabs} from "../../models/tabs";
-import {Tab} from "../../models/tab";
-import {Objects} from "../../tools/objects";
-import {PageService} from "../../services/page.service";
-import {Game} from "../../models/game";
-import {RendererTools} from "../../tools/renderer.tools";
-import {TenantService} from "../../services/tenant.service";
-import {SessionService} from "../../services/session.service";
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {GameState} from './game.state';
+import {GameService} from '../../services/game.service';
+import {ColorService} from '../../services/color.service';
+import {ActivatedRoute, Router} from '@angular/router';
+import {StateSubject} from '../../tools/state.subject';
+import {forkJoin, of} from 'rxjs';
+import {LeagueService} from '../../services/league.service';
+import {SkaterService} from '../../services/skater.service';
+import {TeamService} from '../../services/team.service';
+import {NotificationService} from '../../services/notification.service';
+import {Message} from '../../models/message';
+import {RouterTools} from '../../tools/router.tools';
+import {JamService} from '../../services/jam.service';
+import {League} from '../../models/league';
+import {Team} from '../../models/team';
+import {Color} from '../../models/color';
+import {DialogService} from '../../services/dialog.service';
+import {DialogOptions} from '../../models/dialog-options';
+import {Tabs} from '../../models/tabs';
+import {Tab} from '../../models/tab';
+import {Objects} from '../../tools/objects';
+import {PageService} from '../../services/page.service';
+import {Game} from '../../models/game';
+import {RendererTools} from '../../tools/renderer.tools';
+import {TenantService} from '../../services/tenant.service';
+import {SessionService} from '../../services/session.service';
+import {LoadingComponent} from '../loading/loading.component';
+import {SelectComponent} from '../select/select.component';
+import {ColorSelectComponent} from '../color-select/color-select.component';
+import {DateComponent} from '../date/date.component';
+import {IconComponent} from '../icon/icon.component';
+import {CheckboxComponent} from '../checkbox/checkbox.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-game',
-    templateUrl: './game.component.html',
-    styleUrls: ['./game.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-game',
+  templateUrl: './game.component.html',
+  styleUrls: ['./game.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [LoadingComponent, SelectComponent, ColorSelectComponent, DateComponent, IconComponent, CheckboxComponent, AsyncPipe]
 })
 export class GameComponent implements OnInit {
+  private leagueService = inject(LeagueService);
+  private teamService = inject(TeamService);
+  private skaterService = inject(SkaterService);
+  private gameService = inject(GameService);
+  private colorService = inject(ColorService);
+  private jamService = inject(JamService);
+  private tenantService = inject(TenantService);
+  private sessionService = inject(SessionService);
+  private notificationService = inject(NotificationService);
+  private dialogService = inject(DialogService);
+  private route = inject(ActivatedRoute);
+  private pageService = inject(PageService);
+  private router = inject(Router);
 
   protected readonly RendererTools = RendererTools;
 
   state$: StateSubject<GameState> = new StateSubject<GameState>(GameState.create());
 
-  constructor(private leagueService: LeagueService,
-              private teamService: TeamService,
-              private skaterService: SkaterService,
-              private gameService: GameService,
-              private colorService: ColorService,
-              private jamService: JamService,
-              private tenantService: TenantService,
-              private sessionService: SessionService,
-              private notificationService: NotificationService,
-              private dialogService: DialogService,
-              private route: ActivatedRoute,
-              private pageService: PageService,
-              private router: Router) {
+  constructor() {
     this.state$.subscribe(state => {
-      this.pageService.invoke(page => page.reset(state.gameTitle)
-        .withBackButton(() => this.goToGames())
-        .withActions([{
-          text: 'Save',
-          icon: 'save',
-          visible: state.canEdit,
-          enabled: state.canSave,
-          primary: true,
-          active: true,
-          onClick: () => this.save()
-        }, {
-          text: 'Delete',
-          icon: 'delete',
-          visible: state.canDelete,
-          enabled: !!state.data.gameId,
-          primary: false,
-          active: false,
-          onClick: () => this.delete()
-        }])
-        .withTabs(Tabs.of([
-          Tab.of('Info'),
-          Tab.of('Jams', Objects.isNotNull(state.data.gameId), () => this.goToGameJams()),
-          Tab.of('Jams 🆕', Objects.isNotNull(state.data.gameId), () => this.goToGameJams2()),
-          Tab.of('Stats', Objects.isNotNull(state.data.gameId), () => this.goToGameStats()),
-        ], 0)))
+      this.pageService.invoke(page =>
+        page
+          .reset(state.gameTitle)
+          .withBackButton(() => this.goToGames())
+          .withActions([
+            {
+              text: 'Save',
+              icon: 'save',
+              visible: state.canEdit,
+              enabled: state.canSave,
+              primary: true,
+              active: true,
+              onClick: () => this.save()
+            },
+            {
+              text: 'Delete',
+              icon: 'delete',
+              visible: state.canDelete,
+              enabled: !!state.data.gameId,
+              primary: false,
+              active: false,
+              onClick: () => this.delete()
+            }
+          ])
+          .withTabs(
+            Tabs.of(
+              [
+                Tab.of('Info'),
+                Tab.of('Jams', Objects.isNotNull(state.data.gameId), () => this.goToGameJams()),
+                Tab.of('Jams 🆕', Objects.isNotNull(state.data.gameId), () => this.goToGameJams2()),
+                Tab.of('Stats', Objects.isNotNull(state.data.gameId), () => this.goToGameStats())
+              ],
+              0
+            )
+          )
+      );
     });
   }
 
@@ -88,9 +106,11 @@ export class GameComponent implements OnInit {
       const id = RouterTools.toNumber(params, 'gameId');
       this.state$.invoke(state => state.withQueryId(id));
     });
-    this.state$.get(state => '' + state.data.gameId).subscribe(() => {
-      this.refresh();
-    });
+    this.state$
+      .get(state => '' + state.data.gameId)
+      .subscribe(() => {
+        this.refresh();
+      });
   }
 
   public refresh(): void {
@@ -104,7 +124,7 @@ export class GameComponent implements OnInit {
       gameId ? this.gameService.oneById(gameId) : of(undefined),
       gameId ? this.jamService.getJamByGameId(gameId) : of([]),
       this.gameService.getActions(gameId),
-      this.colorService.getColors(),
+      this.colorService.getColors()
     ]).subscribe({
       next: ([leagues, teams, skaters, game, jams, actions, colors]) => {
         this.state$.invoke(state => state.withColors(colors).refresh(leagues, teams, skaters, game, jams, actions));
@@ -133,7 +153,7 @@ export class GameComponent implements OnInit {
       isLive: state.data.isLive,
       isFinished: state.data.isFinished,
       liveStreamUrl: state.data.liveStreamUrl,
-      tenantIds: state.data.selectedTenantIds,
+      tenantIds: state.data.selectedTenantIds
     } as Partial<Game>;
     if (!gameId) {
       this.gameService.create(game).subscribe({
@@ -150,7 +170,7 @@ export class GameComponent implements OnInit {
     // Update
     game = {
       id: gameId,
-      ...game,
+      ...game
     };
     this.gameService.update(gameId, game).subscribe({
       next: () => this.refresh(),
@@ -161,9 +181,9 @@ export class GameComponent implements OnInit {
   }
 
   public delete(): void {
-    this.dialogService.show(DialogOptions
-      .create('Delete Game', 'Are you sure you want to delete this game?')
-      .withConfirm(() => this.doDelete()));
+    this.dialogService.show(
+      DialogOptions.create('Delete Game', 'Are you sure you want to delete this game?').withConfirm(() => this.doDelete())
+    );
   }
 
   private doDelete(): void {
@@ -188,8 +208,8 @@ export class GameComponent implements OnInit {
     this.state$.invoke(state => state.withStartDate(startDate));
   }
 
-  public withLocation(event: any): void {
-    this.state$.invoke(state => state.withLocation(event.target.value));
+  public withLocation(event: Event): void {
+    this.state$.invoke(state => state.withLocation((event.target as HTMLInputElement).value));
   }
 
   public withLeague1(league?: League): void {
@@ -224,8 +244,8 @@ export class GameComponent implements OnInit {
     this.state$.invoke(state => state.withIsFinished(isFinished));
   }
 
-  public withLiveStreamUrl(event: any): void {
-    this.state$.invoke(state => state.withLiveStreamUrl(event.target.value));
+  public withLiveStreamUrl(event: Event): void {
+    this.state$.invoke(state => state.withLiveStreamUrl((event.target as HTMLInputElement).value));
   }
 
   public goToGameJams(): void {

@@ -1,28 +1,31 @@
-import {Component, OnInit, ChangeDetectionStrategy} from "@angular/core";
-import {NotificationService} from "../../services/notification.service";
-import {Observable} from "rxjs";
-import {NotificationsState} from "./notifications.state";
-import {Message} from "../../models/message";
-import {StateSubject} from "../../tools/state.subject";
-import {PageService} from "../../services/page.service";
+import {Component, OnInit, ChangeDetectionStrategy, inject} from '@angular/core';
+import {NotificationService} from '../../services/notification.service';
+import {Observable} from 'rxjs';
+import {NotificationsState} from './notifications.state';
+import {Message} from '../../models/message';
+import {StateSubject} from '../../tools/state.subject';
+import {PageService} from '../../services/page.service';
+import {AsyncPipe} from '@angular/common';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
-    selector: 'app-notifications',
-    templateUrl: './notifications.component.html',
-    styleUrls: ['./notifications.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-notifications',
+  templateUrl: './notifications.component.html',
+  styleUrls: ['./notifications.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [AsyncPipe, IconComponent]
 })
 export class NotificationsComponent implements OnInit {
+  private notificationService = inject(NotificationService);
 
   state$: StateSubject<NotificationsState> = new StateSubject<NotificationsState>(NotificationsState.create());
   type$: Observable<string>;
   chromeHidden$: Observable<boolean>;
 
-  constructor(private notificationService: NotificationService,
-              pageService: PageService) {
+  constructor() {
+    const pageService = inject(PageService);
     this.chromeHidden$ = pageService.page$.get(page => page.data.chromeHidden);
-    this.type$ = this.state$.get(state => !state.message || !state.message.type ? '' : state.message!.type);
+    this.type$ = this.state$.get(state => (!state.message || !state.message.type ? '' : state.message!.type));
   }
 
   ngOnInit(): void {

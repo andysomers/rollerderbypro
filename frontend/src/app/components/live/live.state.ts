@@ -1,17 +1,17 @@
-import {Game} from "../../models/game";
-import {Team} from "../../models/team";
-import {Skater} from "../../models/skater";
-import {Jam} from "../../models/jam";
-import {JamExtraData} from "../../models/jam-extra-data";
-import {Color} from "../../models/color";
-import {ColorTools} from "../../tools/color.tools";
-import {LapInfo} from "../../models/lapInfo";
-import {TeamLine} from "../../models/team-line";
-import {JamTools} from "../../tools/jam.tools";
-import {PredictionTools} from "../../tools/predictionTools";
-import {Objects} from "../../tools/objects";
-import {LiveChart} from "../../models/live-chart";
-import {LiveChartDataset} from "../../models/live-chart-dataset";
+import {Game} from '../../models/game';
+import {Team} from '../../models/team';
+import {Skater} from '../../models/skater';
+import {Jam} from '../../models/jam';
+import {JamExtraData} from '../../models/jam-extra-data';
+import {Color} from '../../models/color';
+import {ColorTools} from '../../tools/color.tools';
+import {LapInfo} from '../../models/lapInfo';
+import {TeamLine} from '../../models/team-line';
+import {JamTools} from '../../tools/jam.tools';
+import {PredictionTools} from '../../tools/predictionTools';
+import {Objects} from '../../tools/objects';
+import {LiveChart} from '../../models/live-chart';
+import {LiveChartDataset} from '../../models/live-chart-dataset';
 
 export interface PerformanceInfo {
   jamsPlayed: number;
@@ -60,23 +60,21 @@ export interface SkaterVsSkaterInfo {
 }
 
 export class VersusMode {
-  public static AVG_SCORE = new VersusMode("Avg score diff");
-  public static SCORE = new VersusMode("Score diff");
-  public static JAMS_PLAYED = new VersusMode("Jams Played");
+  public static AVG_SCORE = new VersusMode('Avg score diff');
+  public static SCORE = new VersusMode('Score diff');
+  public static JAMS_PLAYED = new VersusMode('Jams Played');
   public static VALUES = [VersusMode.AVG_SCORE, VersusMode.SCORE, VersusMode.JAMS_PLAYED];
 
-  constructor(public readonly displayName: string) {
-  }
+  constructor(public readonly displayName: string) {}
 }
 
 export class LiveMode {
-  public static JAMS = new LiveMode("jams");
-  public static SKATER_PERFORMANCE = new LiveMode("performance");
-  public static ESCAPES = new LiveMode("escapes");
+  public static JAMS = new LiveMode('jams');
+  public static SKATER_PERFORMANCE = new LiveMode('performance');
+  public static ESCAPES = new LiveMode('escapes');
   public static VALUES = [LiveMode.SKATER_PERFORMANCE, LiveMode.JAMS, LiveMode.ESCAPES];
 
-  constructor(public readonly code: string) {
-  }
+  constructor(public readonly code: string) {}
 
   public static fromCode(code: string | undefined): LiveMode | undefined {
     return LiveMode.VALUES.find(v => v.code === code);
@@ -127,7 +125,6 @@ export interface LiveData {
 }
 
 export class LiveState {
-
   readonly data: LiveData;
 
   constructor(data: LiveData) {
@@ -167,7 +164,7 @@ export class LiveState {
       mode: LiveMode.SKATER_PERFORMANCE,
       jammerVsJammerMode: VersusMode.AVG_SCORE,
       jammerVsLineMode: VersusMode.AVG_SCORE,
-      jammerVsPivotMode: VersusMode.AVG_SCORE,
+      jammerVsPivotMode: VersusMode.AVG_SCORE
     });
   }
 
@@ -176,9 +173,7 @@ export class LiveState {
   }
 
   public get showData(): boolean {
-    return this.jamsAvailable()
-      || this.escapesAvailable()
-      || this.skaterPerformanceAvailable();
+    return this.jamsAvailable() || this.escapesAvailable() || this.skaterPerformanceAvailable();
   }
 
   public jamsAvailable(): boolean {
@@ -186,7 +181,12 @@ export class LiveState {
   }
 
   public escapesAvailable(): boolean {
-    return this.escapesPerTeamAvailable() || this.escapesPerJammerAvailable() || this.escapesPerLineAvailable() || this.escapesPerPivotAvailable();
+    return (
+      this.escapesPerTeamAvailable() ||
+      this.escapesPerJammerAvailable() ||
+      this.escapesPerLineAvailable() ||
+      this.escapesPerPivotAvailable()
+    );
   }
 
   public escapesPerTeamAvailable(): boolean {
@@ -206,14 +206,16 @@ export class LiveState {
   }
 
   public skaterPerformanceAvailable(): boolean {
-    return this.jammersAvailable()
-      || this.linesAvailable()
-      || this.pivotsAvailable()
-      || this.jammerVsJammerAvailable()
-      || this.jammerVsLineAvailable(0)
-      || this.jammerVsLineAvailable(1)
-      || this.jammerVsPivotAvailable(0)
-      || this.jammerVsPivotAvailable(1);
+    return (
+      this.jammersAvailable() ||
+      this.linesAvailable() ||
+      this.pivotsAvailable() ||
+      this.jammerVsJammerAvailable() ||
+      this.jammerVsLineAvailable(0) ||
+      this.jammerVsLineAvailable(1) ||
+      this.jammerVsPivotAvailable(0) ||
+      this.jammerVsPivotAvailable(1)
+    );
   }
 
   public jammersAvailable(): boolean {
@@ -273,7 +275,8 @@ export class LiveState {
   }
 
   public get showSkaters(): boolean {
-    return false && this.data.mode === LiveMode.SKATER_PERFORMANCE && this.skatersAvailable();
+    // Switched off (was `false && ...`); restore `this.data.mode === LiveMode.SKATER_PERFORMANCE && this.skatersAvailable()` to enable.
+    return false;
   }
 
   public get showJammerVsJammer(): boolean {
@@ -315,25 +318,28 @@ export class LiveState {
   public refreshGame(game?: Game): LiveState {
     return new LiveState({
       ...this.data,
-      game: game,
+      game: game
     });
   }
 
-  public refresh(team1: Team, team2: Team, skaters1: Skater[], skaters2: Skater[], lines1: TeamLine[], lines2: TeamLine[], game: Game | undefined, jams: Jam[]): LiveState {
+  public refresh(
+    team1: Team,
+    team2: Team,
+    skaters1: Skater[],
+    skaters2: Skater[],
+    lines1: TeamLine[],
+    lines2: TeamLine[],
+    game: Game | undefined,
+    jams: Jam[]
+  ): LiveState {
     return new LiveState({
       ...this.data,
       game: game,
       teams: [team1, team2],
-      skaters: [
-        JamTools.filterAndSortSkaters(skaters1, jams),
-        JamTools.filterAndSortSkaters(skaters2, jams)
-      ],
-      lines: [
-        JamTools.filterAndSortLines(lines1, jams),
-        JamTools.filterAndSortLines(lines2, jams)
-      ],
-      jams: jams.sort((a, b) => (a.period * 1000 + a.jamNumber) - (b.period * 1000 + b.jamNumber)),
-      jamExtraDatas: jams.map(j => JamExtraData.fromJson(j.extraData)),
+      skaters: [JamTools.filterAndSortSkaters(skaters1, jams), JamTools.filterAndSortSkaters(skaters2, jams)],
+      lines: [JamTools.filterAndSortLines(lines1, jams), JamTools.filterAndSortLines(lines2, jams)],
+      jams: jams.sort((a, b) => a.period * 1000 + a.jamNumber - (b.period * 1000 + b.jamNumber)),
+      jamExtraDatas: jams.map(j => JamExtraData.fromJson(j.extraData))
     })
       .updateColors()
       .updateScores()
@@ -354,7 +360,7 @@ export class LiveState {
   public withColors(colors: Color[]): LiveState {
     return new LiveState({
       ...this.data,
-      colors: colors,
+      colors: colors
     });
   }
 
@@ -362,28 +368,28 @@ export class LiveState {
     return new LiveState({
       ...this.data,
       gameId: gameId,
-      mode: LiveMode.fromCode(mode) || this.data.mode,
+      mode: LiveMode.fromCode(mode) || this.data.mode
     });
   }
 
   public withJammerVsJammerMode(mode: VersusMode): LiveState {
     return new LiveState({
       ...this.data,
-      jammerVsJammerMode: mode,
+      jammerVsJammerMode: mode
     });
   }
 
   public withJammerVsLineMode(mode: VersusMode): LiveState {
     return new LiveState({
       ...this.data,
-      jammerVsLineMode: mode,
+      jammerVsLineMode: mode
     });
   }
 
   public withJammerVsPivotMode(mode: VersusMode): LiveState {
     return new LiveState({
       ...this.data,
-      jammerVsPivotMode: mode,
+      jammerVsPivotMode: mode
     });
   }
 
@@ -399,14 +405,8 @@ export class LiveState {
     const team2PeriodScores = this.calculatePeriodScores(1);
     return new LiveState({
       ...this.data,
-      periodScores: [
-        team1PeriodScores,
-        team2PeriodScores,
-      ],
-      totalScores: [
-        team1PeriodScores.reduce((a, b) => a + b, 0),
-        team2PeriodScores.reduce((a, b) => a + b, 0),
-      ]
+      periodScores: [team1PeriodScores, team2PeriodScores],
+      totalScores: [team1PeriodScores.reduce((a, b) => a + b, 0), team2PeriodScores.reduce((a, b) => a + b, 0)]
     });
   }
 
@@ -426,19 +426,19 @@ export class LiveState {
           label: this.data.teams[0]?.displayName,
           data: team1Scores,
           color: this.data.backgroundColors[0],
-          borderWidth: 2,
+          borderWidth: 2
         },
         <LiveChartDataset>{
           label: this.data.teams[1]?.displayName,
           data: team2Scores,
           color: this.data.backgroundColors[1],
-          borderWidth: 2,
+          borderWidth: 2
         }
       ]
     };
     return new LiveState({
       ...this.data,
-      scoreEvolution: scoreEvolution,
+      scoreEvolution: scoreEvolution
     });
   }
 
@@ -447,16 +447,26 @@ export class LiveState {
       ...this.data,
       jammerDeltaCharts: [
         this.getDeltaChart(0, this.data.jammerInfos[0], jam => JamTools.jammerId(jam, 0)),
-        this.getDeltaChart(1, this.data.jammerInfos[1], jam => JamTools.jammerId(jam, 1)),
+        this.getDeltaChart(1, this.data.jammerInfos[1], jam => JamTools.jammerId(jam, 1))
       ],
       lineDeltaCharts: [
-        this.getDeltaChart(0, this.data.lineInfos[0], jam => JamTools.lineId(jam, 0), info => info.displayName),
-        this.getDeltaChart(1, this.data.lineInfos[1], jam => JamTools.lineId(jam, 1), info => info.displayName),
+        this.getDeltaChart(
+          0,
+          this.data.lineInfos[0],
+          jam => JamTools.lineId(jam, 0),
+          info => info.displayName
+        ),
+        this.getDeltaChart(
+          1,
+          this.data.lineInfos[1],
+          jam => JamTools.lineId(jam, 1),
+          info => info.displayName
+        )
       ],
       pivotDeltaCharts: [
         this.getDeltaChart(0, this.data.pivotInfos[0], jam => JamTools.pivotId(jam, 0)),
-        this.getDeltaChart(1, this.data.pivotInfos[1], jam => JamTools.pivotId(jam, 1)),
-      ],
+        this.getDeltaChart(1, this.data.pivotInfos[1], jam => JamTools.pivotId(jam, 1))
+      ]
     });
   }
 
@@ -464,7 +474,7 @@ export class LiveState {
     teamIndex: number,
     infos: UnitInfo[],
     unitId: (jam: Jam) => number | undefined,
-    label: (info: UnitInfo) => string = info => info.extraName,
+    label: (info: UnitInfo) => string = info => info.extraName
   ): LiveChart {
     const labels = this.data.jams.map(j => j.period + '.' + j.jamNumber);
     const teamColor = this.data.backgroundColors[teamIndex];
@@ -480,8 +490,8 @@ export class LiveState {
         type: 'line',
         borderWidth: 1.4,
         radius: 0,
-        hoverRadius: 0,
-      },
+        hoverRadius: 0
+      }
     ];
 
     const unitColors = this.getDeltaColors(teamColor);
@@ -497,14 +507,14 @@ export class LiveState {
         borderWidth: 1,
         grouped: false,
         categoryPercentage: 0.9,
-        barPercentage: 0.85,
+        barPercentage: 0.85
       });
     }
 
     return {
       labels: labels,
       datasets: datasets,
-      legendFontSize: 10,
+      legendFontSize: 10
     };
   }
 
@@ -531,7 +541,10 @@ export class LiveState {
   }
 
   private getDeltaColors(teamColor: string): string[] {
-    const colors = ColorTools.palette(this.data.colors.map(color => color.hex), teamColor);
+    const colors = ColorTools.palette(
+      this.data.colors.map(color => color.hex),
+      teamColor
+    );
     return colors.length > 0 ? colors : [teamColor];
   }
 
@@ -548,10 +561,7 @@ export class LiveState {
   private updateJammerInfos(): LiveState {
     return new LiveState({
       ...this.data,
-      jammerInfos: [
-        this.getJammerInfos(0),
-        this.getJammerInfos(1)
-      ]
+      jammerInfos: [this.getJammerInfos(0), this.getJammerInfos(1)]
     }).updateJammerRelScores();
   }
 
@@ -568,7 +578,11 @@ export class LiveState {
       }
 
       const leads = this.data.jams.filter(j => JamTools.jammerId(j, teamIndex) === skater.id && j.lead === 1 + teamIndex).length;
-      const penalties = this.calculatePenalties((j, s) => JamTools.jammerId(j, teamIndex) === skater.id && s === skater.id, this.data.jams, this.data.jamExtraDatas);
+      const penalties = this.calculatePenalties(
+        (j, s) => JamTools.jammerId(j, teamIndex) === skater.id && s === skater.id,
+        this.data.jams,
+        this.data.jamExtraDatas
+      );
       const score = this.data.jams
         .filter(j => JamTools.jammerId(j, teamIndex) === skater.id)
         .map(j => JamTools.score(j, teamIndex) || 0)
@@ -589,7 +603,7 @@ export class LiveState {
         scoreRel: 0,
         scoreMin: scoreMin,
         scoreMinRel: 0,
-        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed),
+        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed)
       });
     }
     return result;
@@ -606,21 +620,20 @@ export class LiveState {
     }
     return new LiveState({
       ...this.data,
-      jammerInfos: this.data.jammerInfos.map(teamJammers => teamJammers.map(info => ({
-        ...info,
-        scoreRel: info.score / maxScore,
-        scoreMinRel: info.scoreMin / maxScore,
-      }))),
+      jammerInfos: this.data.jammerInfos.map(teamJammers =>
+        teamJammers.map(info => ({
+          ...info,
+          scoreRel: info.score / maxScore,
+          scoreMinRel: info.scoreMin / maxScore
+        }))
+      )
     });
   }
 
   private updateLineInfos(): LiveState {
     return new LiveState({
       ...this.data,
-      lineInfos: [
-        this.getLineInfos(0),
-        this.getLineInfos(1),
-      ]
+      lineInfos: [this.getLineInfos(0), this.getLineInfos(1)]
     }).updateLineRelScores();
   }
 
@@ -634,7 +647,11 @@ export class LiveState {
       }
 
       const leads = this.data.jams.filter(j => JamTools.lineId(j, teamIndex) === line.id && j.lead === 1 + teamIndex).length;
-      const penalties = this.calculatePenalties((j, s) => JamTools.lineId(j, teamIndex) === line.id && this.isSkaterOfTeam(s, teamIndex, false), this.data.jams, this.data.jamExtraDatas);
+      const penalties = this.calculatePenalties(
+        (j, s) => JamTools.lineId(j, teamIndex) === line.id && this.isSkaterOfTeam(s, teamIndex, false),
+        this.data.jams,
+        this.data.jamExtraDatas
+      );
       const score = this.data.jams
         .filter(j => JamTools.lineId(j, teamIndex) === line.id)
         .map(j => JamTools.score(j, teamIndex) || 0)
@@ -654,7 +671,7 @@ export class LiveState {
         scoreRel: 0,
         scoreMin: scoreMin,
         scoreMinRel: 0,
-        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed),
+        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed)
       });
     }
     return result;
@@ -662,7 +679,7 @@ export class LiveState {
 
   private updateLineRelScores(): LiveState {
     let maxScore = 1;
-    for (let teamLines of this.data.lineInfos) {
+    for (const teamLines of this.data.lineInfos) {
       for (const lineInfo of teamLines) {
         maxScore = Math.max(maxScore, lineInfo.score);
         maxScore = Math.max(maxScore, lineInfo.scoreMin);
@@ -670,21 +687,20 @@ export class LiveState {
     }
     return new LiveState({
       ...this.data,
-      lineInfos: this.data.lineInfos.map(teamLines => teamLines.map(info => ({
-        ...info,
-        scoreRel: info.score / maxScore,
-        scoreMinRel: info.scoreMin / maxScore,
-      }))),
+      lineInfos: this.data.lineInfos.map(teamLines =>
+        teamLines.map(info => ({
+          ...info,
+          scoreRel: info.score / maxScore,
+          scoreMinRel: info.scoreMin / maxScore
+        }))
+      )
     });
   }
 
   private updatePivotInfos(): LiveState {
     return new LiveState({
       ...this.data,
-      pivotInfos: [
-        this.getPivotInfos(0),
-        this.getPivotInfos(1),
-      ]
+      pivotInfos: [this.getPivotInfos(0), this.getPivotInfos(1)]
     }).updatePivotRelScores();
   }
 
@@ -698,7 +714,11 @@ export class LiveState {
       }
 
       const leads = this.data.jams.filter(j => JamTools.pivotId(j, teamIndex) === skater.id && j.lead === 1 + teamIndex).length;
-      const penalties = this.calculatePenalties((j, s) => JamTools.pivotId(j, teamIndex) === skater.id && this.isSkaterOfTeam(s, teamIndex, false), this.data.jams, this.data.jamExtraDatas);
+      const penalties = this.calculatePenalties(
+        (j, s) => JamTools.pivotId(j, teamIndex) === skater.id && this.isSkaterOfTeam(s, teamIndex, false),
+        this.data.jams,
+        this.data.jamExtraDatas
+      );
       const score = this.data.jams
         .filter(j => JamTools.pivotId(j, teamIndex) === skater.id)
         .map(j => JamTools.score(j, teamIndex) || 0)
@@ -719,7 +739,7 @@ export class LiveState {
         scoreRel: 0,
         scoreMin: scoreMin,
         scoreMinRel: 0,
-        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed),
+        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed)
       });
     }
 
@@ -737,21 +757,20 @@ export class LiveState {
     }
     return new LiveState({
       ...this.data,
-      pivotInfos: this.data.pivotInfos.map(teamPivots => teamPivots.map(info => ({
-        ...info,
-        scoreRel: info.score / maxScore,
-        scoreMinRel: info.scoreMin / maxScore,
-      }))),
+      pivotInfos: this.data.pivotInfos.map(teamPivots =>
+        teamPivots.map(info => ({
+          ...info,
+          scoreRel: info.score / maxScore,
+          scoreMinRel: info.scoreMin / maxScore
+        }))
+      )
     });
   }
 
   private updateSkaterInfos(): LiveState {
     return new LiveState({
       ...this.data,
-      skaterInfos: [
-        this.getSkaterInfos(0),
-        this.getSkaterInfos(1),
-      ]
+      skaterInfos: [this.getSkaterInfos(0), this.getSkaterInfos(1)]
     }).updateSkaterRelScores();
   }
 
@@ -765,7 +784,11 @@ export class LiveState {
       }
 
       const leads = this.data.jams.filter(j => JamTools.jamsToSkaterIds([j]).includes(skater.id) && j.lead === 1 + teamIndex).length;
-      const penalties = this.calculatePenalties((j, s) => JamTools.jamsToSkaterIds([j]).includes(skater.id) && this.isSkaterOfTeam(s, teamIndex, false), this.data.jams, this.data.jamExtraDatas);
+      const penalties = this.calculatePenalties(
+        (j, s) => JamTools.jamsToSkaterIds([j]).includes(skater.id) && this.isSkaterOfTeam(s, teamIndex, false),
+        this.data.jams,
+        this.data.jamExtraDatas
+      );
       const score = this.data.jams
         .filter(j => JamTools.jamsToSkaterIds([j]).includes(skater.id))
         .map(j => JamTools.score(j, teamIndex) || 0)
@@ -786,7 +809,7 @@ export class LiveState {
         scoreRel: 0,
         scoreMin: scoreMin,
         scoreMinRel: 0,
-        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed),
+        scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed)
       });
     }
 
@@ -804,39 +827,43 @@ export class LiveState {
     }
     return new LiveState({
       ...this.data,
-      skaterInfos: this.data.skaterInfos.map(teamPivots => teamPivots.map(info => ({
-        ...info,
-        scoreRel: info.score / maxScore,
-        scoreMinRel: info.scoreMin / maxScore,
-      }))),
+      skaterInfos: this.data.skaterInfos.map(teamPivots =>
+        teamPivots.map(info => ({
+          ...info,
+          scoreRel: info.score / maxScore,
+          scoreMinRel: info.scoreMin / maxScore
+        }))
+      )
     });
   }
 
   private updateJammerVsJammerInfos(): LiveState {
     const jammers1 = this.data.jammerInfos[0].map(j => j.id);
     const jammers2 = this.data.jammerInfos[1].map(j => j.id);
-    const hasJammers = jammers1.length > 0 && jammers2.length > 0 && this.data.jams.some(j => Objects.isNotNull(j.team1JammerId) && Objects.isNotNull(j.team2JammerId));
+    const hasJammers =
+      jammers1.length > 0 &&
+      jammers2.length > 0 &&
+      this.data.jams.some(j => Objects.isNotNull(j.team1JammerId) && Objects.isNotNull(j.team2JammerId));
     const result: SkaterVsSkaterInfo[][] = hasJammers
-      ? Array(jammers1.length).fill([]).map(() => Array(jammers2.length).fill({}))
+      ? Array(jammers1.length)
+          .fill([])
+          .map(() => Array(jammers2.length).fill({}))
       : [];
     for (let i = 0; i < jammers1.length && hasJammers; i++) {
       for (let j = 0; j < jammers2.length; j++) {
-        const jams = this.data.jams
-          .filter(jam => JamTools.jammerId(jam, 0) === jammers1[i] && JamTools.jammerId(jam, 1) === jammers2[j]);
+        const jams = this.data.jams.filter(jam => JamTools.jammerId(jam, 0) === jammers1[i] && JamTools.jammerId(jam, 1) === jammers2[j]);
         const jamsPlayed = jams.length;
-        const score = jams
-          .map(j => (JamTools.score(j, 0) || 0) - (JamTools.score(j, 1) || 0))
-          .reduce((a, b) => a + b, 0);
+        const score = jams.map(j => (JamTools.score(j, 0) || 0) - (JamTools.score(j, 1) || 0)).reduce((a, b) => a + b, 0);
         result[i][j] = {
           jamsPlayed: jamsPlayed,
           score: score,
-          scoreAvg: jamsPlayed === 0 ? 0 : Math.round(score / jamsPlayed),
-        }
+          scoreAvg: jamsPlayed === 0 ? 0 : Math.round(score / jamsPlayed)
+        };
       }
     }
     return new LiveState({
       ...this.data,
-      jammerVsJammerInfos: result,
+      jammerVsJammerInfos: result
     });
   }
 
@@ -844,10 +871,7 @@ export class LiveState {
     // Todo
     return new LiveState({
       ...this.data,
-      jammerVsLineInfos: [
-        this.getJammerVsLineInfos(0),
-        this.getJammerVsLineInfos(1),
-      ],
+      jammerVsLineInfos: [this.getJammerVsLineInfos(0), this.getJammerVsLineInfos(1)]
     });
   }
 
@@ -855,14 +879,20 @@ export class LiveState {
     const lineTeamIndex = 1 - teamIndex;
     const jammers = this.data.jammerInfos[teamIndex].map(s => s.id);
     const otherLines = this.data.lineInfos[lineTeamIndex].map(l => l.id);
-    const hasSkaters = jammers.length > 0 && otherLines.length > 0 && this.data.jams.some(j => Objects.isNotNull(JamTools.jammerId(j, teamIndex)) && Objects.isNotNull(JamTools.lineId(j, lineTeamIndex)));
+    const hasSkaters =
+      jammers.length > 0 &&
+      otherLines.length > 0 &&
+      this.data.jams.some(j => Objects.isNotNull(JamTools.jammerId(j, teamIndex)) && Objects.isNotNull(JamTools.lineId(j, lineTeamIndex)));
     const result: SkaterVsSkaterInfo[][] = hasSkaters
-      ? Array(jammers.length).fill([]).map(() => Array(otherLines.length).fill({}))
+      ? Array(jammers.length)
+          .fill([])
+          .map(() => Array(otherLines.length).fill({}))
       : [];
     for (let i = 0; i < jammers.length && hasSkaters; i++) {
       for (let j = 0; j < otherLines.length; j++) {
-        const jams = this.data.jams
-          .filter(jam => JamTools.jammerId(jam, teamIndex) === jammers[i] && JamTools.lineId(jam, lineTeamIndex) === otherLines[j]);
+        const jams = this.data.jams.filter(
+          jam => JamTools.jammerId(jam, teamIndex) === jammers[i] && JamTools.lineId(jam, lineTeamIndex) === otherLines[j]
+        );
         const jamsPlayed = jams.length;
         const score = jams
           .map(j => (JamTools.score(j, teamIndex) || 0) - (JamTools.score(j, lineTeamIndex) || 0))
@@ -870,8 +900,8 @@ export class LiveState {
         result[i][j] = {
           jamsPlayed: jamsPlayed,
           score: score,
-          scoreAvg: jamsPlayed === 0 ? 0 : Math.round(score / jamsPlayed),
-        }
+          scoreAvg: jamsPlayed === 0 ? 0 : Math.round(score / jamsPlayed)
+        };
       }
     }
     return result;
@@ -880,10 +910,7 @@ export class LiveState {
   private updateJammerVsPivotInfos(): LiveState {
     return new LiveState({
       ...this.data,
-      jammerVsPivotInfos: [
-        this.getJammerVsPivotInfos(0),
-        this.getJammerVsPivotInfos(1),
-      ],
+      jammerVsPivotInfos: [this.getJammerVsPivotInfos(0), this.getJammerVsPivotInfos(1)]
     });
   }
 
@@ -891,14 +918,22 @@ export class LiveState {
     const pivotTeamIndex = 1 - teamIndex;
     const jammers = this.data.jammerInfos[teamIndex].map(i => i.id);
     const pivots = this.data.pivotInfos[pivotTeamIndex].map(p => p.id);
-    const hasSkaters = jammers.length > 0 && pivots.length > 0 && this.data.jams.some(j => Objects.isNotNull(JamTools.jammerId(j, teamIndex)) && Objects.isNotNull(JamTools.pivotId(j, pivotTeamIndex)));
+    const hasSkaters =
+      jammers.length > 0 &&
+      pivots.length > 0 &&
+      this.data.jams.some(
+        j => Objects.isNotNull(JamTools.jammerId(j, teamIndex)) && Objects.isNotNull(JamTools.pivotId(j, pivotTeamIndex))
+      );
     const result: SkaterVsSkaterInfo[][] = hasSkaters
-      ? Array(jammers.length).fill([]).map(() => Array(pivots.length).fill({}))
+      ? Array(jammers.length)
+          .fill([])
+          .map(() => Array(pivots.length).fill({}))
       : [];
     for (let i = 0; i < jammers.length && hasSkaters; i++) {
       for (let j = 0; j < pivots.length; j++) {
-        const jams = this.data.jams
-          .filter(jam => JamTools.jammerId(jam, teamIndex) === jammers[i] && JamTools.pivotId(jam, pivotTeamIndex) === pivots[j]);
+        const jams = this.data.jams.filter(
+          jam => JamTools.jammerId(jam, teamIndex) === jammers[i] && JamTools.pivotId(jam, pivotTeamIndex) === pivots[j]
+        );
         const jamsPlayed = jams.length;
         const score = jams
           .map(j => (JamTools.score(j, teamIndex) || 0) - (JamTools.score(j, pivotTeamIndex) || 0))
@@ -906,8 +941,8 @@ export class LiveState {
         result[i][j] = {
           jamsPlayed: jamsPlayed,
           score: score,
-          scoreAvg: jamsPlayed === 0 ? 0 : Math.round(score / jamsPlayed),
-        }
+          scoreAvg: jamsPlayed === 0 ? 0 : Math.round(score / jamsPlayed)
+        };
       }
     }
     return result;
@@ -916,10 +951,7 @@ export class LiveState {
   private updateComboInfos(): LiveState {
     return new LiveState({
       ...this.data,
-      comboInfos: [
-        this.getComboInfos(0),
-        this.getComboInfos(1),
-      ],
+      comboInfos: [this.getComboInfos(0), this.getComboInfos(1)]
     }).updateComboRelScores();
   }
 
@@ -942,20 +974,27 @@ export class LiveState {
         }
 
         const performanceInfo = this.calculatePerformanceInfo(
-          teamIndex, this.data.jams, this.data.jamExtraDatas,
-          jam => JamTools.jammerId(jam, teamIndex) === jammerId && JamTools.lineId(jam, teamIndex) === lineId,
+          teamIndex,
+          this.data.jams,
+          this.data.jamExtraDatas,
+          jam => JamTools.jammerId(jam, teamIndex) === jammerId && JamTools.lineId(jam, teamIndex) === lineId
         );
         result.push({
           jammer: jammer,
           line: line,
-          ...performanceInfo,
+          ...performanceInfo
         });
       }
     }
     return result;
   }
 
-  private calculatePerformanceInfo(teamIndex: number, jams: Jam[], jamExtraDatas: JamExtraData[], predicate: (jam: Jam) => boolean): PerformanceInfo {
+  private calculatePerformanceInfo(
+    teamIndex: number,
+    jams: Jam[],
+    jamExtraDatas: JamExtraData[],
+    predicate: (jam: Jam) => boolean
+  ): PerformanceInfo {
     let leads = 0;
     let penalties = 0;
     let score = 0;
@@ -983,7 +1022,7 @@ export class LiveState {
       scoreRel: 0, // Will be calculated later
       scoreMin: scoreMin,
       scoreMinRel: 0, // Will be calculated later
-      scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed),
+      scoreAvg: jamsPlayed === 0 ? 0 : Math.round((score - scoreMin) / jamsPlayed)
     };
   }
 
@@ -998,33 +1037,23 @@ export class LiveState {
     }
     return new LiveState({
       ...this.data,
-      comboInfos: this.data.comboInfos.map(teamJammers => teamJammers.map(info => ({
-        ...info,
-        scoreRel: info.score / maxScore,
-        scoreMinRel: info.scoreMin / maxScore,
-      }))),
+      comboInfos: this.data.comboInfos.map(teamJammers =>
+        teamJammers.map(info => ({
+          ...info,
+          scoreRel: info.score / maxScore,
+          scoreMinRel: info.scoreMin / maxScore
+        }))
+      )
     });
   }
 
   private updateLapInfos(): LiveState {
     return new LiveState({
       ...this.data,
-      teamLapInfos: [
-        this.getTeamLapInfos(0),
-        this.getTeamLapInfos(1)
-      ],
-      jammerLapInfos: [
-        this.getJammerLapInfos(0),
-        this.getJammerLapInfos(1),
-      ],
-      lineLapInfos: [
-        this.getLineLapInfos(0),
-        this.getLineLapInfos(1),
-      ],
-      pivotLapInfos: [
-        this.getPivotLapInfos(0),
-        this.getPivotLapInfos(1),
-      ],
+      teamLapInfos: [this.getTeamLapInfos(0), this.getTeamLapInfos(1)],
+      jammerLapInfos: [this.getJammerLapInfos(0), this.getJammerLapInfos(1)],
+      lineLapInfos: [this.getLineLapInfos(0), this.getLineLapInfos(1)],
+      pivotLapInfos: [this.getPivotLapInfos(0), this.getPivotLapInfos(1)]
     });
   }
 
@@ -1156,7 +1185,7 @@ export class LiveState {
           isCurrentJammer2: finished || jammer2?.id === currentJammerId2,
           isPredictedScore: predictedScore,
           period: jamCopy.period,
-          showSeparator: jamCopy.period === 2 && jamNumber === 1,
+          showSeparator: jamCopy.period === 2 && jamNumber === 1
         };
         jamInfos[period - 1].push(jamInfo);
         if (i === jams.length - 1 && !finished) {
@@ -1168,13 +1197,11 @@ export class LiveState {
     return new LiveState({
       ...this.data,
       jamInfos: jamInfos,
-      currentJamInfo: currentJamInfo,
+      currentJamInfo: currentJamInfo
     });
   }
 
-  private calculatePenalties(predicate: (jam: Jam, skaterId: number) => boolean,
-                             jams: Jam[],
-                             jamExtraDatas: JamExtraData[]): number {
+  private calculatePenalties(predicate: (jam: Jam, skaterId: number) => boolean, jams: Jam[], jamExtraDatas: JamExtraData[]): number {
     let count = 0;
     for (let i = 0; i < jams.length; i++) {
       const jam = jams[i];

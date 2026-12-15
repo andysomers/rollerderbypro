@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Runs the fast linters (Ruff, ESLint) before every commit. Enable with scripts/install-hooks.sh.
+# Skip once with `git commit --no-verify`.
+exec "$(git rev-parse --show-toplevel)/scripts/lint.sh" --fast

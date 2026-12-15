@@ -1,6 +1,6 @@
-import {Test} from "../../models/learning/domain/test";
-import {TestQuestion} from "../../models/learning/domain/test-question";
-import {Objects} from "../../tools/objects";
+import {Test} from '../../models/learning/domain/test';
+import {TestQuestion} from '../../models/learning/domain/test-question';
+import {Objects} from '../../tools/objects';
 
 export interface CardData {
   questionIndex: number;
@@ -23,7 +23,6 @@ export interface TestStudyData {
 }
 
 export class TestStudyState {
-
   public static HARD_DELTA = 10;
   public static GOOD_DELTA = 50;
 
@@ -44,7 +43,7 @@ export class TestStudyState {
       rationale: '',
       isAnswerVisible: false,
       isRationaleVisible: false,
-      loading: true,
+      loading: true
     });
   }
 
@@ -73,7 +72,9 @@ export class TestStudyState {
   }
 
   public get rationale(): string {
-    return this.data.cards.length > 0 && this.data.questions[this.data.cards[0].questionIndex].rationale !== undefined ? this.data.questions[this.data.cards[0].questionIndex].rationale! : '';
+    return this.data.cards.length > 0 && this.data.questions[this.data.cards[0].questionIndex].rationale !== undefined
+      ? this.data.questions[this.data.cards[0].questionIndex].rationale!
+      : '';
   }
 
   public refresh(test: Test | undefined, questions: TestQuestion[], cards: CardData[] | undefined): TestStudyState {
@@ -84,21 +85,21 @@ export class TestStudyState {
       cards: this.validateCards(cards) ? cards! : this.newCards(questions),
       isAnswerVisible: false,
       isRationaleVisible: false,
-      loading: false,
+      loading: false
     });
   }
 
   public withLoading(loading: boolean): TestStudyState {
     return new TestStudyState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
   public withQueryId(testId?: number): TestStudyState {
     return new TestStudyState({
       ...this.data,
-      testId: testId,
+      testId: testId
     });
   }
 
@@ -123,17 +124,26 @@ export class TestStudyState {
   }
 
   private validateCards(candidates: CardData[] | undefined): boolean {
-    return !!candidates && candidates.length > 0 && candidates.filter(card => {
-      const hasProperties = card && card.hasOwnProperty('questionIndex') && card.hasOwnProperty('hard') && card.hasOwnProperty('good') && card.hasOwnProperty('easy');
-      if (!hasProperties) {
-        return false;
-      }
-      const isQuestionNumber = Objects.toNumber(card.questionIndex);
-      const isHardNumber = Objects.toNumber(card.hard);
-      const isGoodNumber = Objects.toNumber(card.good);
-      const isEasyNumber = Objects.toNumber(card.easy);
-      return isQuestionNumber !== undefined && isHardNumber !== undefined && isGoodNumber !== undefined && isEasyNumber !== undefined;
-    }).length === candidates.length;
+    return (
+      !!candidates &&
+      candidates.length > 0 &&
+      candidates.filter(card => {
+        const hasProperties =
+          card &&
+          Object.hasOwn(card, 'questionIndex') &&
+          Object.hasOwn(card, 'hard') &&
+          Object.hasOwn(card, 'good') &&
+          Object.hasOwn(card, 'easy');
+        if (!hasProperties) {
+          return false;
+        }
+        const isQuestionNumber = Objects.toNumber(card.questionIndex);
+        const isHardNumber = Objects.toNumber(card.hard);
+        const isGoodNumber = Objects.toNumber(card.good);
+        const isEasyNumber = Objects.toNumber(card.easy);
+        return isQuestionNumber !== undefined && isHardNumber !== undefined && isGoodNumber !== undefined && isEasyNumber !== undefined;
+      }).length === candidates.length
+    );
   }
 
   private newCards(questions: TestQuestion[]): CardData[] {
@@ -141,7 +151,7 @@ export class TestStudyState {
       questionIndex: i,
       hard: 0,
       good: 0,
-      easy: 0,
+      easy: 0
     }));
   }
 
@@ -158,14 +168,14 @@ export class TestStudyState {
         ...card,
         hard: card.hard + hardDelta,
         good: card.good + goodDelta,
-        easy: card.easy + easyDelta,
+        easy: card.easy + easyDelta
       });
     }
     return new TestStudyState({
       ...this.data,
       cards: cards,
       isAnswerVisible: false,
-      isRationaleVisible: false,
+      isRationaleVisible: false
     });
   }
 }

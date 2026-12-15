@@ -96,7 +96,7 @@ frontend_run() {
 frontend_setup() {
   if use_host _frontend_host; then
     FRONTEND=host
-    [ -x "$ROOT/frontend/node_modules/.bin/ng" ] || run_quiet "npm ci" frontend_run npm ci --no-audit --no-fund
+    [ -x "$ROOT/frontend/node_modules/.bin/ng" ] && [ -x "$ROOT/frontend/node_modules/.bin/eslint" ] || run_quiet "npm ci" frontend_run npm ci --no-audit --no-fund
     return
   fi
   need_docker "Node 22 or newer" || return 1

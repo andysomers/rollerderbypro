@@ -1,17 +1,21 @@
-<div class="notification-container"
-     [class.notification-container-maximised]="chromeHidden$ | async">
-  <div class="notification"
-       data-testid="notification-message"
-       [class.notification-success]="(type$ | async) === 'success'"
-       [class.notification-error]="(type$ | async) === 'error'">
+<div class="notification-container" [class.notification-container-maximised]="chromeHidden$ | async">
+  <div
+    class="notification"
+    data-testid="notification-message"
+    [class.notification-success]="(type$ | async) === 'success'"
+    [class.notification-error]="(type$ | async) === 'error'"
+  >
     <span class="notification-text">{{ (state$ | async)!.message?.text }}</span>
-    <button *ngIf="(state$ | async)!.message"
-            class="notification-close"
-            data-testid="notification-close"
-            type="button"
-            aria-label="Dismiss notification"
-            (click)="dismiss()">
-      <app-icon name="close"></app-icon>
-    </button>
+    @if ((state$ | async)!.message) {
+      <button
+        class="notification-close"
+        data-testid="notification-close"
+        type="button"
+        aria-label="Dismiss notification"
+        (click)="dismiss()"
+      >
+        <app-icon name="close"></app-icon>
+      </button>
+    }
   </div>
 </div>

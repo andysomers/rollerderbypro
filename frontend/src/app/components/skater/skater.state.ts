@@ -1,8 +1,7 @@
-import {League} from "../../models/league";
-import {Team} from "../../models/team";
-import {Skater} from "../../models/skater";
-import {Action} from "../../models/action";
-
+import {League} from '../../models/league';
+import {Team} from '../../models/team';
+import {Skater} from '../../models/skater';
+import {Action} from '../../models/action';
 
 export interface SkaterData {
   leagueId?: number;
@@ -51,7 +50,7 @@ export class SkaterState {
       isPivot: false,
       dirty: false,
       valid: true,
-      loading: true,
+      loading: true
     });
   }
 
@@ -82,19 +81,19 @@ export class SkaterState {
       derbyNameError: '',
       derbyNumber: skater?.derbyNumber.toString() || '',
       derbyNumberError: '',
-      isActive: !!skater ? skater.isActive : true,
-      isJammer: !!skater ? skater.isJammer : false,
-      isCaptain: !!skater ? skater.isCaptain : false,
-      isPivot: !!skater ? skater.isPivot : false,
+      isActive: skater ? skater.isActive : true,
+      isJammer: skater ? skater.isJammer : false,
+      isCaptain: skater ? skater.isCaptain : false,
+      isPivot: skater ? skater.isPivot : false,
       dirty: false,
-      loading: false,
+      loading: false
     }).validate();
   }
 
   public withLoading(loading: boolean): SkaterState {
     return new SkaterState({
       ...this.data,
-      loading: loading,
+      loading: loading
     });
   }
 
@@ -103,7 +102,7 @@ export class SkaterState {
       ...this.data,
       leagueId: leagueId,
       teamId: teamId,
-      skaterId: skaterId,
+      skaterId: skaterId
     });
   }
 
@@ -111,7 +110,7 @@ export class SkaterState {
     return new SkaterState({
       ...this.data,
       derbyName: derbyName,
-      dirty: true,
+      dirty: true
     }).validate();
   }
 
@@ -119,7 +118,7 @@ export class SkaterState {
     return new SkaterState({
       ...this.data,
       derbyNumber: derbyNumber,
-      dirty: true,
+      dirty: true
     }).validate();
   }
 
@@ -127,7 +126,7 @@ export class SkaterState {
     return new SkaterState({
       ...this.data,
       isActive: isActive,
-      dirty: true,
+      dirty: true
     });
   }
 
@@ -135,7 +134,7 @@ export class SkaterState {
     return new SkaterState({
       ...this.data,
       isJammer: isJammer,
-      dirty: true,
+      dirty: true
     });
   }
 
@@ -143,7 +142,7 @@ export class SkaterState {
     return new SkaterState({
       ...this.data,
       isCaptain: isCaptain,
-      dirty: true,
+      dirty: true
     });
   }
 
@@ -151,7 +150,7 @@ export class SkaterState {
     return new SkaterState({
       ...this.data,
       isPivot: isPivot,
-      dirty: true,
+      dirty: true
     });
   }
 
@@ -174,7 +173,7 @@ export class SkaterState {
       ...this.data,
       derbyNameError: derbyNameError,
       derbyNumberError: derbyNumberError,
-      valid: !derbyNameError && !derbyNumberError,
+      valid: !derbyNameError && !derbyNumberError
     });
   }
 }

@@ -1,9 +1,9 @@
-﻿import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { DialogComponent } from './dialog.component';
-import { DialogService } from '../../services/dialog.service';
-import { DialogOptions } from '../../models/dialog-options';
+﻿import {TestBed, ComponentFixture} from '@angular/core/testing';
+import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {DialogComponent} from './dialog.component';
+import {DialogService} from '../../services/dialog.service';
+import {DialogOptions} from '../../models/dialog-options';
 
 describe('DialogComponent', () => {
   let fixture: ComponentFixture<DialogComponent>;
@@ -14,7 +14,9 @@ describe('DialogComponent', () => {
   const el = (selector: string) => fixture.nativeElement.querySelector(selector) as HTMLElement | null;
 
   function show(confirmText = 'Delete', cancelText = 'Keep') {
-    service.show(DialogOptions.create('Remove user', 'Really remove?').withConfirm(onConfirm, confirmText).withCancel(onCancel, cancelText));
+    service.show(
+      DialogOptions.create('Remove user', 'Really remove?').withConfirm(onConfirm, confirmText).withCancel(onCancel, cancelText)
+    );
     fixture.detectChanges();
   }
 
@@ -23,10 +25,11 @@ describe('DialogComponent', () => {
     onConfirm = vi.fn();
     onCancel = vi.fn();
     TestBed.configureTestingModule({
-      imports: [CommonModule],
-      declarations: [DialogComponent],
-      schemas: [NO_ERRORS_SCHEMA],
-    });
+      imports: [CommonModule, DialogComponent],
+      schemas: [NO_ERRORS_SCHEMA]
+    })
+      // children are stubbed out by NO_ERRORS_SCHEMA before; keep the component's own imports out
+      .overrideComponent(DialogComponent, {set: {imports: [CommonModule], schemas: [NO_ERRORS_SCHEMA]}});
     service = TestBed.inject(DialogService);
     fixture = TestBed.createComponent(DialogComponent);
     fixture.detectChanges();

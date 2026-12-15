@@ -1,20 +1,18 @@
-import {Injectable} from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import {environment} from "../../environment";
-import {Skater} from "../models/skater";
-import {Observable} from "rxjs";
-import {Url} from "../models/url";
-import {Action} from "../models/action";
+import {Injectable, inject} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {environment} from '../../environment';
+import {Skater} from '../models/skater';
+import {Observable} from 'rxjs';
+import {Url} from '../models/url';
+import {Action} from '../models/action';
 
 @Injectable({
   providedIn: 'root'
 })
 export class SkaterService {
+  private http = inject(HttpClient);
 
   private skaters = Url.create(environment.backendUrl + '/stats/skaters');
-
-  constructor(private http: HttpClient) {
-  }
 
   public getSkaters(): Observable<Skater[]> {
     return this.http.get<Skater[]>(this.skaters.path);

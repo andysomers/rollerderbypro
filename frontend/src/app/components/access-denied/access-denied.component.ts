@@ -1,12 +1,9 @@
-import {Component, ChangeDetectionStrategy} from "@angular/core";
+import {Component, ChangeDetectionStrategy} from '@angular/core';
 
 @Component({
-    selector: 'app-access-denied',
-    templateUrl: './access-denied.component.html',
-    styleUrls: ['./access-denied.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-access-denied',
+  templateUrl: './access-denied.component.html',
+  styleUrls: ['./access-denied.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager
 })
-export class AccessDeniedComponent {
-
-}
+export class AccessDeniedComponent {}

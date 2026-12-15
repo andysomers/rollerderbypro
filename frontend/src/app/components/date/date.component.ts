@@ -1,19 +1,20 @@
-import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from "@angular/core";
-import {BehaviorSubject} from "rxjs";
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
+import {BehaviorSubject} from 'rxjs';
+import {IconComponent} from '../icon/icon.component';
+import {AsyncPipe} from '@angular/common';
 
 @Component({
-    selector: 'app-date',
-    templateUrl: './date.component.html',
-    styleUrls: ['./date.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-date',
+  templateUrl: './date.component.html',
+  styleUrls: ['./date.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [IconComponent, AsyncPipe]
 })
 export class DateComponent {
-
   @Input()
   public set date(date: Date | undefined) {
-    console.log("Reading date", date, !date ? undefined : new Date(date));
-    date = !!date ? new Date(date) : undefined;
+    console.log('Reading date', date, !date ? undefined : new Date(date));
+    date = date ? new Date(date) : undefined;
     this.tryDateToString(date);
   }
 
@@ -22,6 +23,8 @@ export class DateComponent {
     this.disabled$.next(disabled);
   }
 
+  // Keeps the template-facing name `date`.
+  // eslint-disable-next-line @angular-eslint/no-output-rename
   @Output('date')
   dateEvent: EventEmitter<Date> = new EventEmitter<Date>();
 
@@ -45,28 +48,28 @@ export class DateComponent {
     this.updateDate(undefined);
   }
 
-  public withYearString(event: any): void {
-    this.yearString = event.target.value;
+  public withYearString(event: Event): void {
+    this.yearString = (event.target as HTMLInputElement).value;
     this.tryStringToDate();
   }
 
-  public withMonthString(event: any): void {
-    this.monthString = event.target.value;
+  public withMonthString(event: Event): void {
+    this.monthString = (event.target as HTMLInputElement).value;
     this.tryStringToDate();
   }
 
-  public withDayString(event: any): void {
-    this.dayString = event.target.value;
+  public withDayString(event: Event): void {
+    this.dayString = (event.target as HTMLInputElement).value;
     this.tryStringToDate();
   }
 
-  public withHourString(event: any): void {
-    this.hourString = event.target.value;
+  public withHourString(event: Event): void {
+    this.hourString = (event.target as HTMLInputElement).value;
     this.tryStringToDate();
   }
 
-  public withMinuteString(event: any): void {
-    this.minuteString = event.target.value;
+  public withMinuteString(event: Event): void {
+    this.minuteString = (event.target as HTMLInputElement).value;
     this.tryStringToDate();
   }
 
@@ -76,7 +79,13 @@ export class DateComponent {
   }
 
   private tryStringToDate(): void {
-    if (this.yearString.length === 0 || this.monthString.length === 0 || this.dayString.length === 0 || this.hourString.length === 0 || this.minuteString.length === 0) {
+    if (
+      this.yearString.length === 0 ||
+      this.monthString.length === 0 ||
+      this.dayString.length === 0 ||
+      this.hourString.length === 0 ||
+      this.minuteString.length === 0
+    ) {
       return;
     }
 
@@ -88,7 +97,18 @@ export class DateComponent {
     if (isNaN(year) || isNaN(month) || isNaN(day) || isNaN(hour) || isNaN(minute)) {
       return;
     }
-    if (year < 1000 || year > 9999 || month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) {
+    if (
+      year < 1000 ||
+      year > 9999 ||
+      month < 1 ||
+      month > 12 ||
+      day < 1 ||
+      day > 31 ||
+      hour < 0 ||
+      hour > 23 ||
+      minute < 0 ||
+      minute > 59
+    ) {
       return;
     }
     const candidate = new Date(year, month - 1, day, hour, minute);

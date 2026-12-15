@@ -5,7 +5,7 @@ export interface Jam {
   jamNumber: number;
 
   lead?: number;
-  team1JammerId?: any;
+  team1JammerId?: number;
   team1PivotId?: number;
   team1Blocker1Id?: number;
   team1Blocker2Id?: number;

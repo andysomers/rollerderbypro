@@ -1,7 +1,6 @@
-import {League} from "../../models/league";
-import {Team} from "../../models/team";
-import {SearchTools} from "../../tools/search.tools";
-import {GameInfo} from "../games/games.state";
+import {League} from '../../models/league';
+import {Team} from '../../models/team';
+import {SearchTools} from '../../tools/search.tools';
 
 export interface TeamInfo {
   team: Team;
@@ -30,7 +29,7 @@ export class TeamsState {
       teams: [],
       teamInfos: [],
       filteredTeamInfos: [],
-      loading: true,
+      loading: true
     });
   }
 
@@ -43,25 +42,25 @@ export class TeamsState {
         .map(team => {
           return {
             team: team,
-            league: leagues.find(league => league.id === team.leagueId),
+            league: leagues.find(league => league.id === team.leagueId)
           };
         })
         .sort((a, b) => (a.league?.displayName + a.team.displayName).localeCompare(b.league?.displayName + b.team.displayName)),
-      loading: false,
+      loading: false
     }).filterTeams();
   }
 
   public withLoading(value: boolean): TeamsState {
     return new TeamsState({
       ...this.data,
-      loading: value,
+      loading: value
     });
   }
 
   public withSearch(value: string | undefined) {
     return new TeamsState({
       ...this.data,
-      search: value,
+      search: value
     }).filterTeams();
   }
 
@@ -69,7 +68,7 @@ export class TeamsState {
     const textF = (teamInfo: TeamInfo) => '' + teamInfo.league?.displayName + teamInfo.team.displayName;
     return new TeamsState({
       ...this.data,
-      filteredTeamInfos: SearchTools.filter(this.data.teamInfos, textF, this.data.search),
+      filteredTeamInfos: SearchTools.filter(this.data.teamInfos, textF, this.data.search)
     });
   }
 }

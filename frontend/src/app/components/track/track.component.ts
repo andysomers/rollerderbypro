@@ -1,17 +1,17 @@
-import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from "@angular/core";
-import {ColorTools} from "../../tools/color.tools";
-import {TrackSegment} from "../../models/track-segment";
-import {LapInfo} from "../../models/lapInfo";
+import {Component, EventEmitter, Input, Output, ChangeDetectionStrategy} from '@angular/core';
+import {ColorTools} from '../../tools/color.tools';
+import {TrackSegment} from '../../models/track-segment';
+import {LapInfo} from '../../models/lapInfo';
+import {IconComponent} from '../icon/icon.component';
 
 @Component({
-    selector: 'app-track',
-    templateUrl: './track.component.html',
-    styleUrls: ['./track.component.scss'],
-    changeDetection: ChangeDetectionStrategy.Eager,
-    standalone: false
+  selector: 'app-track',
+  templateUrl: './track.component.html',
+  styleUrls: ['./track.component.scss'],
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [IconComponent]
 })
 export class TrackComponent {
-
   private readonly trackColor = ColorTools.getStyleColor('neutral-1400');
   private readonly insideColor = ColorTools.getStyleColor('neutral-1100');
 
@@ -28,7 +28,7 @@ export class TrackComponent {
   @Input()
   public set lapInfos(lapInfos: LapInfo[]) {
     this.lapInfoMap = this.calculateLapInfoMap(lapInfos);
-  };
+  }
 
   @Input()
   public editable: boolean = false;
@@ -43,12 +43,12 @@ export class TrackComponent {
   }
 
   @Output()
-  public clickEvent: EventEmitter<TrackSegment> = new EventEmitter<TrackSegment>()
+  public clickEvent: EventEmitter<TrackSegment> = new EventEmitter<TrackSegment>();
 
   @Output()
-  public undoEvent: EventEmitter<void> = new EventEmitter<void>()
+  public undoEvent: EventEmitter<void> = new EventEmitter<void>();
 
-  public lapInfoMap: Map<String, number> = new Map<String, number>();
+  public lapInfoMap: Map<string, number> = new Map<string, number>();
   private trackSize = this.calculateTrackSize(TrackComponent.TRACK_WIDTH_DEFAULT);
   private _mainColor: string = '#ffffff';
 
@@ -77,17 +77,17 @@ export class TrackComponent {
 
   public getMaxValue(): number {
     let max = 3;
-    for (let value of this.lapInfoMap.values()) {
+    for (const value of this.lapInfoMap.values()) {
       max = Math.max(max, value);
     }
     return max;
   }
 
   public getCellStyle(): string {
-    let result = "";
+    let result = '';
     result += this.width(4);
     result += this.height(4);
-    result += this.position("relative");
+    result += this.position('relative');
     return result;
   }
 
@@ -96,17 +96,17 @@ export class TrackComponent {
       case 0:
         return this.getStyleForStraight(segment, lane);
       case 1:
-        return this.getStyleForCurve(segment, "bottom", "right", lane);
+        return this.getStyleForCurve(segment, 'bottom', 'right', lane);
       case 2:
-        return this.getStyleForCurve(segment, "top", "right", lane);
+        return this.getStyleForCurve(segment, 'top', 'right', lane);
       case 3:
         return this.getStyleForStraight(segment, lane);
       case 4:
-        return this.getStyleForCurve(segment, "top", "left", lane);
+        return this.getStyleForCurve(segment, 'top', 'left', lane);
       case 5:
-        return this.getStyleForCurve(segment, "bottom", "left", lane);
+        return this.getStyleForCurve(segment, 'bottom', 'left', lane);
     }
-    return "";
+    return '';
   }
 
   private getStyleForLane(segment: number, lane: number): string {
@@ -116,25 +116,25 @@ export class TrackComponent {
     const backgroundColor = lane === 0 ? this.insideColor : ColorTools.mixHexColors(this.trackColor, this.mainColor, brightness);
     const color = ColorTools.contrastingText(backgroundColor);
 
-    let result = "";
-    result += lane === 0 ? '' : this.cursor(this.editable ? "pointer" : "default");
-    result += this.display("flex");
-    result += this.position("absolute");
+    let result = '';
+    result += lane === 0 ? '' : this.cursor(this.editable ? 'pointer' : 'default');
+    result += this.display('flex');
+    result += this.position('absolute');
     result += this.color(color);
     result += this.backgroundColor(backgroundColor);
     return result;
   }
 
   private getStyleForCurve(segment: number, vertical: string, horizontal: string, lane: number): string {
-    let result = "";
+    let result = '';
     result += this.getStyleForLane(segment, lane);
-    result += vertical === "top" ? this.bottom(0) : this.top(0);
-    result += horizontal === "left" ? this.right(0) : this.left(0);
-    result += this.justifyContent(horizontal === "left" ? "flex-start" : "flex-end");
-    result += this.alignItems(vertical === "top" ? "flex-start" : "flex-end");
+    result += vertical === 'top' ? this.bottom(0) : this.top(0);
+    result += horizontal === 'left' ? this.right(0) : this.left(0);
+    result += this.justifyContent(horizontal === 'left' ? 'flex-start' : 'flex-end');
+    result += this.alignItems(vertical === 'top' ? 'flex-start' : 'flex-end');
     result += this.border(vertical, this.toLineOpacity(lane));
     result += this.border(horizontal, this.toLineOpacity(lane));
-    result += this.radius(vertical + "-" + horizontal, lane + 1);
+    result += this.radius(vertical + '-' + horizontal, lane + 1);
     result += this.width(lane + 1);
     result += this.height(lane + 1);
     result += this.padding(vertical, lane + 1);
@@ -143,16 +143,16 @@ export class TrackComponent {
   }
 
   private getStyleForStraight(segment: number, lane: number): string {
-    let result = "";
+    let result = '';
     result += this.getStyleForLane(segment, lane);
     result += this.width(4);
     result += this.height(1);
     result += this.top(segment === 3 ? 3 - lane : lane);
-    result += this.border(segment === 3 ? "top" : "bottom", this.toLineOpacity(lane));
-    result += segment === 0 && lane > 0 ? this.border("left") : '';
-    result += segment === 0 && lane > 0 ? this.border("right") : '';
-    result += this.justifyContent("center");
-    result += this.alignItems("center");
+    result += this.border(segment === 3 ? 'top' : 'bottom', this.toLineOpacity(lane));
+    result += segment === 0 && lane > 0 ? this.border('left') : '';
+    result += segment === 0 && lane > 0 ? this.border('right') : '';
+    result += this.justifyContent('center');
+    result += this.alignItems('center');
     return result;
   }
 
@@ -229,7 +229,7 @@ export class TrackComponent {
     return `background-color: ${color}; `;
   }
 
-  private calculateLapInfoMap(lapInfos: LapInfo[]): Map<String, number> {
+  private calculateLapInfoMap(lapInfos: LapInfo[]): Map<string, number> {
     const countsMap = new Map<string, number>();
     lapInfos.forEach(lapInfo => {
       const key = `${lapInfo.segment}-${lapInfo.lane}`;

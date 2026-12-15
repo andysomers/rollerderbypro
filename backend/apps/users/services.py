@@ -44,19 +44,26 @@ def _check_removable(user, actor, verb):
         raise UserActionError(f'You cannot {verb} the last administrator')
 
 
-def _sync_keycloak(call, *args):
-    """Run a Keycloak admin call; returns whether Keycloak was updated (False when not configured)."""
-    if not keycloak_admin.is_configured() or not args[0]:
-        return False
+KEYCLOAK_UPDATED = 'updated'
+KEYCLOAK_NOT_CONFIGURED = 'not-configured'  # no admin client secret: only the app account was changed
+KEYCLOAK_NO_ACCOUNT = 'no-account'  # the user was never linked to a Keycloak account (e.g. seeded demo users)
+
+
+def _sync_keycloak(call, keycloak_id, *args):
+    """Run a Keycloak admin call; returns what happened to the Keycloak account (KEYCLOAK_* above)."""
+    if not keycloak_id:
+        return KEYCLOAK_NO_ACCOUNT
+    if not keycloak_admin.is_configured():
+        return KEYCLOAK_NOT_CONFIGURED
     try:
-        call(*args)
+        call(keycloak_id, *args)
     except KeycloakAdminError as exc:
         raise UserActionError(f'Keycloak could not be updated, nothing was changed ({exc})', status=502) from exc
-    return True
+    return KEYCLOAK_UPDATED
 
 
 def set_active(user, active, actor):
-    """Disable or enable the account, here and in Keycloak. Returns whether Keycloak was updated (None: no change)."""
+    """Disable or enable the account, here and in Keycloak. Returns what happened to the Keycloak account (None: no change)."""
     if user.is_active == active:
         return None
     if not active:
@@ -69,7 +76,7 @@ def set_active(user, active, actor):
 
 
 def delete(user, actor):
-    """Permanently delete the account, its data and its Keycloak account. Returns whether Keycloak was updated."""
+    """Permanently delete the account, its data and its Keycloak account. Returns what happened to the Keycloak account."""
     _check_removable(user, actor, 'delete')
     with transaction.atomic():
         log_event(user, UserEvent.DELETED, actor, {'displayName': user.display_name})

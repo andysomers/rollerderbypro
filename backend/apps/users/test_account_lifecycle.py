@@ -44,7 +44,7 @@ class AccountLifecycleTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertFalse(response.data['active'])
-        self.assertTrue(response.data['keycloakUpdated'])
+        self.assertEqual(response.data['keycloak'], 'updated')
         self.member.refresh_from_db()
         self.assertFalse(self.member.is_active)
         self.set_enabled.assert_called_once_with('kc-member', False)
@@ -86,10 +86,22 @@ class AccountLifecycleTests(APITestCase):
         response = self.client.put(self.url(), {'active': False}, format='json')
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertFalse(response.data['keycloakUpdated'])
+        self.assertEqual(response.data['keycloak'], 'not-configured')
         self.member.refresh_from_db()
         self.assertFalse(self.member.is_active)
         self.set_enabled.assert_not_called()
+
+    def test_a_user_without_a_keycloak_account_is_only_changed_in_the_app(self):
+        local = User.objects.create_user(username='seeded')
+
+        disabled = self.client.put(self.url(local), {'active': False}, format='json')
+        deleted = self.client.delete(self.url(local, confirm='seeded'))
+
+        self.assertEqual(disabled.data['keycloak'], 'no-account')
+        self.assertEqual(deleted.data['keycloak'], 'no-account')
+        self.assertFalse(User.objects.filter(id=local.id).exists())
+        self.set_enabled.assert_not_called()
+        self.delete_user.assert_not_called()
 
     def test_active_must_be_true_or_false(self):
         response = self.client.put(self.url(), {'active': 'no'}, format='json')
@@ -114,7 +126,7 @@ class AccountLifecycleTests(APITestCase):
         response = self.client.delete(self.url(confirm='member'))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(response.data['keycloakUpdated'])
+        self.assertEqual(response.data['keycloak'], 'updated')
         self.assertFalse(User.objects.filter(id=self.member.id).exists())
         self.assertFalse(CourseParticipant.objects.filter(course=course).exists())
         self.delete_user.assert_called_once_with('kc-member')

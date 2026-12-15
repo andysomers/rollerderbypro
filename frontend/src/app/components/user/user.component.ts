@@ -213,8 +213,16 @@ export class UserComponent implements OnInit {
     });
   }
 
-  private static keycloakNote(user: {keycloakUpdated?: boolean}): string {
-    return user.keycloakUpdated === false ? ' (the Keycloak account was not changed: no connection set up)' : '';
+  /** A note for the notification when the Keycloak account was not changed along with the app account. */
+  private static keycloakNote(user: {keycloak?: string}): string {
+    switch (user.keycloak) {
+      case 'not-configured':
+        return ' (the Keycloak account was not changed: the connection to Keycloak is not set up)';
+      case 'no-account':
+        return ' (this user has no Keycloak account, only the app record was changed)';
+      default:
+        return '';
+    }
   }
 
   private static errorText(error: {error?: {error?: string}}, fallback: string): string {

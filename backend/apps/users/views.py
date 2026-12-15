@@ -168,18 +168,18 @@ def users(request):
         serializer = AdminUserSerializer(user, data=request.data, partial=True, context={'request': request})
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        keycloak_updated = None
+        keycloak = None
         try:
             with transaction.atomic():
                 user = serializer.save()
                 # Last: the Keycloak call cannot be rolled back, the database changes can.
                 if active is not drf_serializers.empty:
-                    keycloak_updated = services.set_active(user, active, request.user)
+                    keycloak = services.set_active(user, active, request.user)
         except services.UserActionError as exc:
             return Response({'error': str(exc)}, status=exc.status)
         data = AdminUserSerializer(user).data
-        if keycloak_updated is not None:
-            data['keycloakUpdated'] = keycloak_updated
+        if keycloak is not None:
+            data['keycloak'] = keycloak
         return Response(data)
 
     if request.method == 'DELETE':
@@ -201,7 +201,7 @@ def users(request):
 
         data = AdminUserSerializer(user).data
         try:
-            data['keycloakUpdated'] = services.delete(user, request.user)
+            data['keycloak'] = services.delete(user, request.user)
         except services.UserActionError as exc:
             return Response({'error': str(exc)}, status=exc.status)
         return Response(data)

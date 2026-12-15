@@ -4,6 +4,14 @@
 
 ## 2026-12-15
 
+### Disable or delete users, with a history
+
+- On a user's page an administrator can now **disable** someone (they cannot sign in, but everything they did is kept) and enable them again, or **delete** them for good after a confirmation. Both also change their Keycloak account, so a deleted person is really gone instead of coming back as an empty account at their next sign-in.
+- You cannot disable or delete yourself or the last administrator, and removing someone from a league asks for confirmation.
+- Role, league, disable, enable and delete changes are listed in a history on the user's page: who changed what, and when.
+- The Users list has a **Sync with Keycloak** button that disables the people whose Keycloak account was deleted or disabled in Keycloak itself.
+- Setup: this needs a Keycloak client for the API, see "Disabling and deleting users" in the README (new installs get it automatically).
+
 ### Jam editor no longer loses quick taps
 
 - Tapping + or - several times in a row on the jam editor, or two people editing the same team's jam on separate devices, no longer loses points. Score changes are added on the server instead of replacing the total, and saves are sent in order.

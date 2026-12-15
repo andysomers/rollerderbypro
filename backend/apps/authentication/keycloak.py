@@ -22,7 +22,7 @@ from django.db import transaction
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
 
-from apps.users.models import Tenant, User
+from apps.users.models import Tenant, User, UserEvent
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +99,7 @@ def _create_user(sub, username, email, claims):
         user.tenants.add(tenant)
         user.current_tenant = tenant
         user.save(update_fields=['current_tenant'])
+    UserEvent.objects.create(user=user, user_name=user.username, action=UserEvent.CREATED, details={'tenant': tenant.name if tenant else None})
     return user
 
 

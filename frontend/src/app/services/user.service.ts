@@ -5,6 +5,7 @@ import {HttpClient} from '@angular/common/http';
 import {environment} from '../../environment';
 import {SessionService} from './session.service';
 import {UserPayload} from '../models/user-payload';
+import {UserEvent} from '../models/user-event';
 
 @Injectable({
   providedIn: 'root'
@@ -45,7 +46,22 @@ export class UserService {
     return this.http.put<User>(this.userApiUrl + '/users/?id=' + id, user);
   }
 
-  public deleteUser(id: number): Observable<User> {
-    return this.http.delete<User>(this.userApiUrl + '/users/?id=' + id);
+  /** Disables or enables the account, and its Keycloak account with it. */
+  public setUserActive(id: number, active: boolean): Observable<User> {
+    return this.http.put<User>(this.userApiUrl + '/users/?id=' + id, {active});
+  }
+
+  /** Deletes the account for good, with its Keycloak account. The username confirms it. */
+  public deleteUser(id: number, username: string): Observable<User> {
+    return this.http.delete<User>(this.userApiUrl + '/users/', {params: {id, confirm: username}});
+  }
+
+  public getUserEvents(userId: number): Observable<UserEvent[]> {
+    return this.http.get<UserEvent[]>(this.userApiUrl + '/users/events/?userId=' + userId);
+  }
+
+  /** Disables the accounts whose Keycloak account is gone or disabled there. */
+  public syncUsers(): Observable<{disabled: string[]; deleted: string[]}> {
+    return this.http.post<{disabled: string[]; deleted: string[]}>(this.userApiUrl + '/users/sync/', {});
   }
 }

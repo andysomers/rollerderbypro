@@ -50,6 +50,8 @@ services:
       # Filled into the realm file on import (app URL and the `npm start` dev server).
       RDP_APP_URL: *app-url
       RDP_DEV_URL: http://localhost:4200
+      # Demo-only secret of the service account the API uses to disable/delete Keycloak users.
+      RDP_ADMIN_CLIENT_SECRET: demo-admin-client-secret
     volumes:
       # Imported on the first start only (when the realm does not exist yet).
       - ./docker/keycloak/import/rollerderbypro-realm.json:/opt/keycloak/data/import/rollerderbypro-realm.json:ro
@@ -77,6 +79,7 @@ services:
       DB_USER: rollerderbypro
       DB_PASSWORD: rollerderbypro
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
+      KEYCLOAK_ADMIN_CLIENT_SECRET: demo-admin-client-secret
       # Token issuers: the app itself and the `npm start` dev server.
       KEYCLOAK_ISSUER: http://localhost:${WEB_PORT:-8080}/auth/realms/rollerderbypro,http://localhost:4200/auth/realms/rollerderbypro
     depends_on:

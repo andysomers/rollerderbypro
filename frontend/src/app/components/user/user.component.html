@@ -10,6 +10,9 @@
 <ng-template #user>
   <div class="card">
     <div class="form">
+      @if ((state$ | async)!.data.user?.active === false) {
+        <div class="field-error" data-testid="user-disabled">This user is disabled and cannot sign in.</div>
+      }
       <div class="field">
         <label class="field-label" for="username">Username</label>
         <input type="text" class="field-text" id="username" readonly [value]="(state$ | async)!.data.username" />
@@ -114,4 +117,19 @@
       }
     </div>
   </div>
+  @if (events.length > 0) {
+    <div class="card" data-testid="user-history">
+      <div class="form">
+        <div class="field">
+          <label class="field-label">History</label>
+        </div>
+        @for (event of events; track event.id) {
+          <div class="field">
+            <div>{{ describeEvent(event) }}</div>
+            <div class="field-info">{{ event.createdAt | date: 'medium' }} · {{ event.actorName || 'system' }}</div>
+          </div>
+        }
+      </div>
+    </div>
+  }
 </ng-template>

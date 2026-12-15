@@ -45,6 +45,7 @@ services:
       KC_HEALTH_ENABLED: "true"
       RDP_APP_URL: ${PUBLIC_URL}
       RDP_DEV_URL: ${PUBLIC_URL}
+      RDP_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET in .env}
     volumes:
       - ./docker/keycloak/import/rollerderbypro-realm.json:/opt/keycloak/data/import/rollerderbypro-realm.json:ro
       - ./docker/keycloak/themes/rollerderbypro:/opt/keycloak/themes/rollerderbypro:ro
@@ -70,6 +71,7 @@ services:
       DB_USER: rollerderbypro
       DB_PASSWORD: ${DB_PASSWORD}
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080/auth
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-}
       KEYCLOAK_ISSUER: ${PUBLIC_URL}/auth/realms/rollerderbypro
     depends_on:
       mysql:

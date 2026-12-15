@@ -81,3 +81,36 @@ class UserTenant(models.Model):
 
     def __str__(self):
         return f"{self.user.username} -> {self.tenant.name}"
+
+
+class UserEvent(models.Model):
+    """Audit log of what happened to a user account (who did what, and when).
+
+    The names are copied so the entry stays readable after the account is deleted.
+    """
+
+    CREATED = 'created'
+    UPDATED = 'updated'
+    DISABLED = 'disabled'
+    ENABLED = 'enabled'
+    DELETED = 'deleted'
+    KEYCLOAK_SYNC = 'keycloak-sync'
+    ACTIONS = [CREATED, UPDATED, DISABLED, ENABLED, DELETED, KEYCLOAK_SYNC]
+
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='events', db_column='userId')
+    user_name = models.CharField(max_length=150, db_column='userName')
+    actor = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='performed_events', db_column='actorId'
+    )
+    # Empty when the system did it (first sign-in, Keycloak sync).
+    actor_name = models.CharField(max_length=150, blank=True, default='', db_column='actorName')
+    action = models.CharField(max_length=20, choices=[(action, action) for action in ACTIONS])
+    details = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_column='createdAt')
+
+    class Meta:
+        db_table = 'userEvent'
+        ordering = ['-id']
+
+    def __str__(self):
+        return f'{self.user_name}: {self.action}'

@@ -44,6 +44,17 @@ export class UsersComponent implements OnInit {
           )
         )
         .withSearch((query?: string) => this.search(query))
+        .withActions([
+          {
+            text: 'Sync with Keycloak',
+            icon: 'refresh_auto',
+            visible: true,
+            enabled: true,
+            active: false,
+            primary: false,
+            onClick: () => this.sync()
+          }
+        ])
     );
   }
 
@@ -58,6 +69,20 @@ export class UsersComponent implements OnInit {
         this.notificationService.show(Message.error('Failed to load users'));
         this.state$.invoke(state => state.withLoading(false));
       }
+    });
+  }
+
+  /** Disables the accounts whose Keycloak account was deleted or disabled there. */
+  public sync(): void {
+    this.userService.syncUsers().subscribe({
+      next: result => {
+        const count = result.disabled.length;
+        this.notificationService.show(
+          Message.success(count ? `Disabled ${count} user(s): ${result.disabled.join(', ')}` : 'Everyone is in line with Keycloak')
+        );
+        this.refresh();
+      },
+      error: error => this.notificationService.show(Message.error(error?.error?.error ?? 'Failed to sync with Keycloak'))
     });
   }
 

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
-from .models import Tenant, User
+from .models import Tenant, User, UserEvent
+from .services import log_event
 from .scopes import get_scopes_for_user
 
 
@@ -151,6 +152,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
     displayName = serializers.CharField(source='display_name')
     # Comes from the Keycloak realm role on every request (apps/authentication/keycloak.py).
     administrator = serializers.BooleanField(source='is_administrator', read_only=True)
+    # Disabling goes through services.set_active, which also updates Keycloak.
+    active = serializers.BooleanField(source='is_active', read_only=True)
     skater = serializers.BooleanField(source='is_skater')
     contactSafe = serializers.BooleanField(source='is_contact_safe')
     trainer = serializers.BooleanField(source='is_trainer')
@@ -176,6 +179,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
             'displayName',
             'pronouns',
             'administrator',
+            'active',
             'skater',
             'contactSafe',
             'trainer',
@@ -215,6 +219,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         tenants_provided = 'tenants' in validated_data
         current_tenant_provided = 'current_tenant' in validated_data
         tenants = validated_data.pop('tenants', None)
+        before = self._audited_values(instance)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         instance.save()
@@ -228,7 +233,27 @@ class AdminUserSerializer(serializers.ModelSerializer):
             ):
                 instance.current_tenant = None
                 instance.save(update_fields=['current_tenant'])
+        self._log_changes(instance, before)
         return instance
+
+    @staticmethod
+    def _audited_values(user):
+        return {
+            'displayName': user.display_name,
+            'skater': user.is_skater,
+            'contactSafe': user.is_contact_safe,
+            'trainer': user.is_trainer,
+            'bench': user.is_bench,
+            'tenants': sorted(user.tenants.values_list('name', flat=True)),
+            'currentTenant': user.current_tenant.name if user.current_tenant_id else None,
+        }
+
+    def _log_changes(self, user, before):
+        after = self._audited_values(user)
+        changes = {key: {'from': before[key], 'to': after[key]} for key in after if before[key] != after[key]}
+        if changes:
+            request = self.context.get('request')
+            log_event(user, UserEvent.UPDATED, request.user if request else None, changes)
 
 
 class UserListSerializer(serializers.ModelSerializer):

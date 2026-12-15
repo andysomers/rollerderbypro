@@ -4,6 +4,8 @@ export interface User {
   displayName: string;
   pronouns: string;
   administrator: boolean;
+  active?: boolean; // false when the account is disabled; only in the user administration
+  keycloakUpdated?: boolean; // after a disable/enable/delete: whether the Keycloak account was changed too
   skater: boolean;
   contactSafe: boolean;
   trainer: boolean;

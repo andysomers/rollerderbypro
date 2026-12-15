@@ -8,6 +8,7 @@ export class Api {
 
   static async from(page: Page): Promise<Api> {
     const tokenPromise = page.waitForRequest(r => r.url().includes('/api/') && !!r.headers()['authorization']);
+    await page.goto('about:blank'); // a fresh load, so the app sends its first API request
     await page.goto('/#/home');
     const token = (await (await tokenPromise).allHeaders())['authorization'];
     return new Api(page, token);

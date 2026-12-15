@@ -42,6 +42,9 @@ test('live game: create, track jams with lead and points, finish, check stats', 
     await pickInSelect(page, tile1, jammer1);
     await pickInSelect(page, tile2, jammer2);
     await page.getByTestId(lead).click();
+    if (lead !== 'lead-none') {
+      await expect(page.getByTestId(lead)).toHaveClass(/button-group-item-selected/); // saved, not just clicked
+    }
     await addPoints(1, p1);
     await addPoints(2, p2);
   };
@@ -67,8 +70,8 @@ test('live game: create, track jams with lead and points, finish, check stats', 
   await page.goto('/#/games');
   const row = page.getByTestId(`game-${gameId}`);
   await expect(row).toContainText(home.team.displayName);
-  await expect(row).toContainText('14');
-  await expect(row).toContainText('6');
+  await expect(row.locator('.score1')).toHaveText('14');
+  await expect(row.locator('.score2')).toHaveText('6');
 
   // Stats view.
   await page.goto(`/#/games/${gameId}/stats`);

@@ -1,9 +1,16 @@
-import {expect, test} from '@playwright/test';
+import {expect, Page, test} from '@playwright/test';
 import {uniqueSuffix} from '../support/api';
 import {clickPageButton, field} from '../support/derby';
 
 // Profile and home: change the derby number and pronouns, save, and see the number on the home page.
 // The original values are put back at the end, so the test leaves the account as it found it.
+// Clicks Save and waits for the server to answer the update.
+const save = async (page: Page) => {
+  const saved = page.waitForResponse(r => r.request().method() === 'POST' && r.url().includes('/user/current/'));
+  await clickPageButton(page, 'Save');
+  expect((await saved).ok()).toBeTruthy();
+};
+
 test('profile: derby number and pronouns show up after saving', async ({page}) => {
   const number = uniqueSuffix().slice(-4);
   await page.goto('/#/profile');
@@ -15,8 +22,7 @@ test('profile: derby number and pronouns show up after saving', async ({page}) =
   try {
     await derbyNumber.fill(number);
     await pronouns.fill('they/them');
-    await clickPageButton(page, 'Save');
-    await page.waitForLoadState('networkidle');
+    await save(page);
 
     await page.goto('/#/home');
     await expect(page.getByTestId('home-derby-number')).toContainText(number);
@@ -28,8 +34,6 @@ test('profile: derby number and pronouns show up after saving', async ({page}) =
     await page.goto('/#/profile');
     await field(page, 'Derby Number').fill(original.number);
     await field(page, 'Pronouns').fill(original.pronouns);
-    await clickPageButton(page, 'Save');
-    await page.waitForLoadState('networkidle');
-    await expect(page.getByText('Failed')).toHaveCount(0);
+    await save(page);
   }
 });

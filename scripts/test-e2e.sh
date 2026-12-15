@@ -25,7 +25,7 @@ curl -fs -o /dev/null "$BASE_URL/" || { echo "✗ $BASE_URL does not answer; sta
 
 version="$(sed -n 's/.*"@playwright\/test": "\([0-9.]*\)".*/\1/p' "$ROOT/e2e/package.json")"
 if use_host _frontend_host; then
-  run_quiet "e2e packages" bash -c "cd '$ROOT/e2e' && npm install --no-audit --no-fund && npx playwright install --with-deps chromium" || exit 1
+  run_quiet "e2e packages" bash -c "cd '$ROOT/e2e' && npm ci --no-audit --no-fund && npx playwright install chromium" || exit 1
   e2e_run() { (cd "$ROOT/e2e" && "$@"); }
 else
   need_docker "Node 22 or newer" || exit 1
@@ -36,7 +36,7 @@ else
       -e BASE_URL -e E2E_USER -e E2E_PASSWORD -e CI -e E2E_HOST_RESOLVER="MAP localhost host.docker.internal" \
       "mcr.microsoft.com/playwright:v$version-noble" "$@"
   }
-  run_quiet "e2e packages (Docker)" e2e_run npm install --no-audit --no-fund || exit 1
+  run_quiet "e2e packages (Docker)" e2e_run npm ci --no-audit --no-fund || exit 1
 fi
 
-run_quiet "e2e tests" e2e_run npx playwright test --reporter=list "${filters[@]}" "${extra[@]}"
+run_quiet "e2e tests" e2e_run npx playwright test --reporter=list ${filters[@]+"${filters[@]}"} ${extra[@]+"${extra[@]}"}

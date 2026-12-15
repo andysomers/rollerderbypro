@@ -19,7 +19,7 @@
 
     <div class="jams2-rail-scroll" #railScroll>
       @for (item of railItems$(); track item.jamNumber) {
-        <button class="jams2-rail-item"
+        <button class="jams2-rail-item" [attr.data-testid]="'jam-rail-' + item.jamNumber"
                 [class.jams2-rail-item-selected]="item.selected"
                 (click)="selectJam(item.period, item.jamNumber)">
           <div class="jams2-rail-item-number">{{ item.jamNumber }}</div>
@@ -35,7 +35,7 @@
         </button>
       }
       @if (canEditJams$()) {
-        <button class="jams2-rail-item jams2-rail-add" (click)="addJam()">
+        <button class="jams2-rail-item jams2-rail-add" data-testid="jam-add" (click)="addJam()">
           <div class="jams2-rail-item-number">{{ nextJamNumber$() }}</div>
           <div class="jams2-rail-add-plus">+</div>
         </button>
@@ -58,17 +58,17 @@
               <div class="button-group jbar-lead-group">
                 <button [class.button-group-item]="editor.lead !== 1"
                         [class.button-group-item-selected]="editor.lead === 1"
-                        [disabled]="!canEditJams$()" (click)="setLead(1)">
+                        [disabled]="!canEditJams$()" data-testid="lead-team1" (click)="setLead(1)">
                   <app-icon name="arrow_backward"></app-icon>
                 </button>
                 <button [class.button-group-item]="editor.lead !== 0"
                         [class.button-group-item-selected]="editor.lead === 0"
-                        [disabled]="!canEditJams$()" (click)="setLead(0)">
+                        [disabled]="!canEditJams$()" data-testid="lead-none" (click)="setLead(0)">
                   <app-icon name="close"></app-icon>
                 </button>
                 <button [class.button-group-item]="editor.lead !== 2"
                         [class.button-group-item-selected]="editor.lead === 2"
-                        [disabled]="!canEditJams$()" (click)="setLead(2)">
+                        [disabled]="!canEditJams$()" data-testid="lead-team2" (click)="setLead(2)">
                   <app-icon name="arrow_forward"></app-icon>
                 </button>
               </div>
@@ -104,8 +104,8 @@
                     (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
               <app-icon name="remove"></app-icon>
             </button>
-            <div class="jbar-score-value">{{ editor.team1Score }}</div>
-            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()"
+            <div class="jbar-score-value" data-testid="score-1">{{ editor.team1Score }}</div>
+            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()" data-testid="score-plus-1"
                     (pointerdown)="onScoreDown(0, 1)" (pointerup)="onScoreUp(0, 1)"
                     (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
               <app-icon name="add"></app-icon>
@@ -118,8 +118,8 @@
                     (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
               <app-icon name="remove"></app-icon>
             </button>
-            <div class="jbar-score-value">{{ editor.team2Score }}</div>
-            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()"
+            <div class="jbar-score-value" data-testid="score-2">{{ editor.team2Score }}</div>
+            <button class="button-icon-secondary jbar-score-button" [disabled]="!canEditJams$()" data-testid="score-plus-2"
                     (pointerdown)="onScoreDown(1, 1)" (pointerup)="onScoreUp(1, 1)"
                     (pointerleave)="onScoreCancel()" (contextmenu)="$event.preventDefault()">
               <app-icon name="add"></app-icon>

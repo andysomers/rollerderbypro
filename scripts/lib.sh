@@ -29,7 +29,7 @@ run_quiet() {
 # Last "Ran N tests" / "Tests  N passed" style line, if any.
 summary_line() {
   local l
-  l="$(grep -E '^Ran [0-9]+ tests?|Tests +[0-9]+ (passed|failed)' "$1" | tail -1)"
+  l="$(grep -E '^Ran [0-9]+ tests?|Tests +[0-9]+ (passed|failed)|^ +[0-9]+ passed' "$1" | tail -1)"
   [ -n "$l" ] && printf ' - %s' "$(echo "$l" | sed 's/^ *//')"
   return 0
 }

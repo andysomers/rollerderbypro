@@ -358,6 +358,18 @@ describe('Jams2Component', () => {
       );
     });
 
+    it('tells the server which skater a penalty belongs to, so another editor\'s skaters are kept', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3 }),
+      ]);
+
+      comp.changeSkaterPenalty(5, 1);
+
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith(
+        expect.objectContaining({ extraDataSkaterIds: [5] }),
+      );
+    });
+
     it('scores team 2 independently of team 1', () => {
       const comp = load([
         jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3, team2Score: 2 }),

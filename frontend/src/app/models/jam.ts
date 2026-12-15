@@ -23,6 +23,8 @@ export interface Jam {
   team2Score?: number;
   extraData?: string;
   // Write-only: add to the stored score on the server (atomic, never below 0) instead of replacing it.
+  // Write-only, with extraData: only these skaters' penalties and laps are taken from extraData, the rest stays as stored.
+  extraDataSkaterIds?: number[];
   team1ScoreDelta?: number;
   team2ScoreDelta?: number;
 

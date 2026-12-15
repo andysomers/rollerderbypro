@@ -333,7 +333,8 @@ export class Jams2Component implements OnInit, OnDestroy {
       return;
     }
     this.patchSelectedJam({
-      extraData: extra.withPenaltyCount(skaterId, next).toJson()
+      extraData: extra.withPenaltyCount(skaterId, next).toJson(),
+      extraDataSkaterIds: [skaterId]
     });
   }
 
@@ -394,7 +395,7 @@ export class Jams2Component implements OnInit, OnDestroy {
       segment: segment.segment,
       lane: segment.lane
     });
-    this.patchSelectedJam({extraData: extra.toJson()});
+    this.patchSelectedJam({extraData: extra.toJson(), extraDataSkaterIds: [jammerId]});
   }
 
   public undoLap(teamIndex: number): void {
@@ -407,7 +408,7 @@ export class Jams2Component implements OnInit, OnDestroy {
       return;
     }
     const extra = JamExtraData.fromJson(jam.extraData).deleteLastLap(jammerId);
-    this.patchSelectedJam({extraData: extra.toJson()});
+    this.patchSelectedJam({extraData: extra.toJson(), extraDataSkaterIds: [jammerId]});
   }
 
   // Only the last jam in a period may be deleted (the data is positional).
@@ -703,6 +704,7 @@ export class Jams2Component implements OnInit, OnDestroy {
       .data.jams.find(j => j.gameId === patch.gameId && j.period === patch.period && j.jamNumber === patch.jamNumber);
     if (current) {
       const local: Jam = {...current, ...fields};
+      delete local.extraDataSkaterIds; // only meaningful for the server
       if (team1ScoreDelta) {
         local.team1Score = Math.max(0, (current.team1Score ?? 0) + team1ScoreDelta);
       }

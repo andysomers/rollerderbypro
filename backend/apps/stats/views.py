@@ -4,6 +4,7 @@ Views for stats module.
 Implements CRUD operations for League, Team, Skater, Game, TeamLine, and Jam.
 Uses query parameters for filtering.
 """
+import json
 import uuid
 
 from django.db import transaction
@@ -193,11 +194,41 @@ def parse_score_deltas(data):
     return deltas
 
 
+def _extra_data_dict(value):
+    """extraData is stored as sent by the client: a JSON string or an object."""
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            value = None
+    return value if isinstance(value, dict) else {}
+
+
+def merge_extra_data(stored, sent, skater_ids):
+    """Take only the penalties and laps of skater_ids from `sent` and keep everything else of `stored`, so two
+    editors changing different skaters (e.g. each their own team) do not overwrite each other."""
+    ids = {int(i) for i in skater_ids}
+    stored_dict, sent_dict = _extra_data_dict(stored), _extra_data_dict(sent)
+    merged = dict(stored_dict)
+    for key in ('penalties', 'laps'):
+        kept = [e for e in stored_dict.get(key) or [] if e.get('skaterId') not in ids]
+        taken = [e for e in sent_dict.get(key) or [] if e.get('skaterId') in ids]
+        merged[key] = kept + taken
+    return json.dumps(merged) if isinstance(sent, str) else merged
+
+
 def save_jam(jam, data, deltas, partial):
     """Save a jam under a row lock. Score deltas are added in the database (never below 0), so edits
     from several devices add up. Returns (jam, None) or (None, serializer errors)."""
     if jam is not None:
         jam = Jam.objects.select_for_update().get(pk=jam.pk)
+        skater_ids = data.get('extraDataSkaterIds')
+        if isinstance(skater_ids, list) and 'extraData' in data:
+            try:
+                merged = merge_extra_data(jam.extra_data, data['extraData'], skater_ids)
+            except (TypeError, ValueError, AttributeError):
+                return None, {'extraDataSkaterIds': ['Invalid extraData merge request.']}
+            data = {**data, 'extraData': merged}
     serializer = JamSerializer(jam, data=data, partial=partial)
     if not serializer.is_valid():
         return None, serializer.errors

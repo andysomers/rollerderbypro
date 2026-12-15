@@ -12,7 +12,6 @@ from .models import (
     CourseSkillUser,
     CourseStatus,
     CourseTenant,
-    SkillCategory,
 )
 from .tests import CoursesAPITestCase
 
@@ -21,7 +20,7 @@ class WriteTestCase(CoursesAPITestCase):
     """Shared builders. The trainer (self.user) is active in Home League and also a member of Away League."""
 
     def make_course(self, name, *tenants, **fields):
-        fields.setdefault('category', SkillCategory.SKATE)
+        fields.setdefault('category_id', 'SKATE')
         course = Course.objects.create(display_name=name, **fields)
         for tenant in tenants or (self.tenant_home,):
             CourseTenant.objects.create(course=course, tenant=tenant)
@@ -46,34 +45,34 @@ class CourseUpdateDeleteTests(WriteTestCase):
     url = '/api/courses/courses/'
 
     def test_update_changes_fields_in_response_and_database(self):
-        course = self.make_course('Old Name', description='old', category=SkillCategory.SKATE)
+        course = self.make_course('Old Name', description='old', category_id='SKATE')
 
         response = self.client.put(
             f'{self.url}?id={course.id}',
-            {'displayName': 'New Name', 'description': 'fresh', 'category': SkillCategory.THEORY,
+            {'displayName': 'New Name', 'description': 'fresh', 'category': 'THEORY',
              'isContactSafe': True, 'isActive': False},
             format='json',
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['displayName'], 'New Name')
-        self.assertEqual(response.data['category'], SkillCategory.THEORY)
+        self.assertEqual(response.data['category'], 'THEORY')
         self.assertFalse(response.data['isActive'])
         course.refresh_from_db()
         self.assertEqual(
-            (course.display_name, course.description, course.category, course.is_contact_safe, course.is_active),
-            ('New Name', 'fresh', SkillCategory.THEORY, True, False),
+            (course.display_name, course.description, course.category_id, course.is_contact_safe, course.is_active),
+            ('New Name', 'fresh', 'THEORY', True, False),
         )
 
     def test_update_is_partial_and_keeps_other_fields(self):
-        course = self.make_course('Keep', description='stay', category=SkillCategory.CONTACT)
+        course = self.make_course('Keep', description='stay', category_id='CONTACT')
 
         response = self.client.put(f'{self.url}?id={course.id}', {'description': 'changed'}, format='json')
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         course.refresh_from_db()
-        self.assertEqual((course.display_name, course.description, course.category),
-                         ('Keep', 'changed', SkillCategory.CONTACT))
+        self.assertEqual((course.display_name, course.description, course.category_id),
+                         ('Keep', 'changed', 'CONTACT'))
 
     def test_update_with_tenant_ids_replaces_the_course_tenants(self):
         course = self.make_course('Shared', self.tenant_home, self.tenant_away)
@@ -224,7 +223,7 @@ class CourseSkillUpdateDeleteTests(WriteTestCase):
     def setUp(self):
         super().setUp()
         self.course = self.make_course('Home Course')
-        self.skill = self.make_skill(self.course, 'Hockey Stop', description='old', category=SkillCategory.SKATE)
+        self.skill = self.make_skill(self.course, 'Hockey Stop', description='old', category_id='SKATE')
 
     def test_update_changes_fields_in_response_and_database(self):
         response = self.client.put(
@@ -660,7 +659,7 @@ class CourseSkillReadTests(WriteTestCase):
         self.course_a = self.make_course('Course A')
         self.course_b = self.make_course('Course B')
         self.away_course = self.make_course('Away Course', self.tenant_away)
-        self.a1 = self.make_skill(self.course_a, 'A1', category=SkillCategory.SKATE)
+        self.a1 = self.make_skill(self.course_a, 'A1', category_id='SKATE')
         self.a2 = self.make_skill(self.course_a, 'A2')
         self.b1 = self.make_skill(self.course_b, 'B1')
         self.away_skill = self.make_skill(self.away_course, 'Away1')
@@ -672,7 +671,7 @@ class CourseSkillReadTests(WriteTestCase):
         self.assertEqual(response.data['id'], self.a1.id)
         self.assertEqual(response.data['displayName'], 'A1')
         self.assertEqual(response.data['courseId'], self.course_a.id)
-        self.assertEqual(response.data['category'], SkillCategory.SKATE)
+        self.assertEqual(response.data['category'], 'SKATE')
 
     def test_get_by_id_of_other_tenant_is_not_found(self):
         response = self.client.get(f'{self.url}?id={self.away_skill.id}')
@@ -819,7 +818,6 @@ class SkillUserReadTests(WriteTestCase):
 class EnumEndpointTests(CoursesAPITestCase):
     def test_enum_endpoints_return_the_full_lists(self):
         expected = {
-            '/api/courses/skill-category/': ['SKATE', 'CONTACT', 'THEORY'],
             '/api/courses/course-status/': ['ENROLLED', 'PASSED'],
             '/api/courses/skill-status/': ['OPEN', 'PARTIALLY', 'MASTERED'],
         }

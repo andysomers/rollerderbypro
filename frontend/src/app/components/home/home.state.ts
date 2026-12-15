@@ -138,7 +138,7 @@ export class HomeState {
         progressLabel: this.buildProgressLabel(progress),
       };
     }).filter(courseInfo => courseInfo.progress.isEnrolled || courseInfo.progress.isPassed).sort((a, b) => {
-      return (a.course.category + a.course.displayName).localeCompare(b.course.category + b.course.displayName);
+      return (a.course.categoryName + a.course.displayName).localeCompare(b.course.categoryName + b.course.displayName);
     });
     return new HomeState({
       ...this.data,

@@ -7,13 +7,24 @@ from rest_framework import serializers
 
 from apps.users.models import Tenant, User
 
-from .models import Course, CourseParticipant, CourseSkill, CourseSkillUser
+from .models import Course, CourseParticipant, CourseSkill, CourseSkillUser, SkillCategory
+
+
+class SkillCategorySerializer(serializers.ModelSerializer):
+    """Serializer for SkillCategory model."""
+
+    class Meta:
+        model = SkillCategory
+        fields = ['id', 'code', 'name']
+        read_only_fields = ['code']
 
 
 class CourseSerializer(serializers.ModelSerializer):
     """Serializer for Course model."""
 
     displayName = serializers.CharField(source='display_name')
+    category = serializers.SlugRelatedField(slug_field='code', queryset=SkillCategory.objects.all())
+    categoryName = serializers.CharField(source='category.name', read_only=True)
     isContactSafe = serializers.BooleanField(source='is_contact_safe')
     isActive = serializers.BooleanField(source='is_active')
     tenantIds = serializers.PrimaryKeyRelatedField(
@@ -30,6 +41,7 @@ class CourseSerializer(serializers.ModelSerializer):
             'displayName',
             'description',
             'category',
+            'categoryName',
             'isContactSafe',
             'isActive',
             'tenantIds',
@@ -49,6 +61,9 @@ class CourseSkillSerializer(serializers.ModelSerializer):
         queryset=Course.objects.all(),
     )
     displayName = serializers.CharField(source='display_name')
+    category = serializers.SlugRelatedField(
+        slug_field='code', queryset=SkillCategory.objects.all(), allow_null=True, required=False)
+    categoryName = serializers.SerializerMethodField()
     subCategory = serializers.CharField(source='sub_category', allow_blank=True, required=False)
     isActive = serializers.BooleanField(source='is_active')
 
@@ -60,9 +75,13 @@ class CourseSkillSerializer(serializers.ModelSerializer):
             'displayName',
             'description',
             'category',
+            'categoryName',
             'subCategory',
             'isActive',
         ]
+
+    def get_categoryName(self, skill):
+        return skill.category.name if skill.category else ''
 
 
 class CourseParticipantSerializer(serializers.ModelSerializer):

@@ -3,13 +3,16 @@ import {Action} from '../../models/action';
 import {CourseStatus} from '../../models/courses/domain/course-status';
 import {SkillCategory} from '../../models/courses/domain/skill-category';
 
+const SKATE = new SkillCategory('SKATE', 'Skate Skills');
+const CONTACT = new SkillCategory('CONTACT', 'Contact Skills');
+
 describe('CourseParticipantState', () => {
   const alice: any = {id: 4, displayName: 'Alice'};
   const bob: any = {id: 5, displayName: 'Bob'};
   let nextId = 1;
 
   function skill(name: string, over: any = {}): any {
-    return {id: nextId++, courseId: 1, displayName: name, category: SkillCategory.SKATE, subCategory: '', isActive: true, ...over};
+    return {id: nextId++, courseId: 1, displayName: name, category: SKATE, subCategory: '', isActive: true, ...over};
   }
 
   const participant = (over: any = {}): any => ({id: 20, courseId: 1, userId: 4, status: CourseStatus.PASSED, isActive: false, ...over});
@@ -137,7 +140,7 @@ describe('CourseParticipantState', () => {
 
   describe('skill sections', () => {
     it('groups skills by category and marks passed ones for this participant only (60 and up)', () => {
-      const a = skill('A'), b = skill('B'), c = skill('C', {category: SkillCategory.CONTACT});
+      const a = skill('A'), b = skill('B'), c = skill('C', {category: CONTACT});
       const s = loaded(participant(), [Action.EDIT], [a, b, c], [csu(4, a.id, 60), csu(4, b.id, 59), csu(5, c.id, 100)]);
       expect(s.data.courseSkillSectionInfos.map(x => x.category)).toEqual(['Skate Skills', 'Contact Skills']);
       expect(s.data.courseSkillSectionInfos[0].infos.map(i => [i.displayName, i.isPassed])).toEqual([['A', true], ['B', false]]);

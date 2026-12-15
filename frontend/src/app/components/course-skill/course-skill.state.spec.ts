@@ -2,6 +2,10 @@ import {CourseSkillState} from './course-skill.state';
 import {Action} from '../../models/action';
 import {SkillCategory} from '../../models/courses/domain/skill-category';
 
+const SKATE = new SkillCategory('SKATE', 'Skate Skills');
+const CONTACT = new SkillCategory('CONTACT', 'Contact Skills');
+const THEORY = new SkillCategory('THEORY', 'Gameplay & Strategy');
+
 describe('CourseSkillState', () => {
   function skill(over: any = {}): any {
     return {
@@ -9,7 +13,7 @@ describe('CourseSkillState', () => {
       courseId: 1,
       displayName: 'Hockey stop',
       description: 'Stop hard',
-      category: SkillCategory.SKATE,
+      category: SKATE,
       subCategory: 'Stops',
       isActive: true,
       ...over,
@@ -36,7 +40,7 @@ describe('CourseSkillState', () => {
       const s = loaded();
       expect(s.data.displayName).toBe('Hockey stop');
       expect(s.data.description).toBe('Stop hard');
-      expect(s.data.category).toBe(SkillCategory.SKATE);
+      expect(s.data.category).toBe(SKATE);
       expect(s.data.subCategory).toBe('Stops');
       expect(s.data.isActive).toBe(true);
       expect(s.data.dirty).toBe(false);
@@ -84,7 +88,7 @@ describe('CourseSkillState', () => {
     });
 
     it('becomes saveable with name and category', () => {
-      const s = loaded(null).withDisplayName('Plow stop').withCategory(SkillCategory.CONTACT);
+      const s = loaded(null).withDisplayName('Plow stop').withCategory(CONTACT);
       expect(s.data.valid).toBe(true);
       expect(s.canSave).toBe(true);
     });
@@ -104,13 +108,13 @@ describe('CourseSkillState', () => {
 
   describe('request bodies', () => {
     it('toCourseSkill maps the editable fields and ids', () => {
-      const s = loaded().withDisplayName('New name').withCategory(SkillCategory.THEORY);
+      const s = loaded().withDisplayName('New name').withCategory(THEORY);
       expect(s.toCourseSkill()).toEqual({
         id: 3,
         courseId: 1,
         displayName: 'New name',
         description: 'Stop hard',
-        category: SkillCategory.THEORY,
+        category: THEORY,
         subCategory: 'Stops',
         isActive: true,
       });

@@ -8,20 +8,22 @@ from django.db import models
 from apps.users.models import Tenant, User
 
 
-class SkillCategory:
-    """Skill category choices."""
+class SkillCategory(models.Model):
+    """A category of courses and their skills. All tenants share one list.
 
-    SKATE = 'SKATE'
-    CONTACT = 'CONTACT'
-    THEORY = 'THEORY'
+    Courses and skills point at the category by its code, which never changes, so renaming a category
+    only changes what people see.
+    """
 
-    CHOICES = [
-        (SKATE, 'Skate'),
-        (CONTACT, 'Contact'),
-        (THEORY, 'Theory'),
-    ]
+    code = models.CharField(max_length=50, unique=True)
+    name = models.CharField(max_length=50, unique=True)
 
-    VALUES = [SKATE, CONTACT, THEORY]
+    class Meta:
+        db_table = 'skillCategory'
+        ordering = ['id']
+
+    def __str__(self):
+        return self.name
 
 
 class CourseStatus:
@@ -59,7 +61,9 @@ class Course(models.Model):
 
     display_name = models.CharField(max_length=100, db_column='displayName')
     description = models.TextField(blank=True, default='')
-    category = models.CharField(max_length=20, choices=SkillCategory.CHOICES)
+    category = models.ForeignKey(
+        SkillCategory, on_delete=models.PROTECT, to_field='code', db_column='category', related_name='courses',
+    )
     is_contact_safe = models.BooleanField(default=False, db_column='isContactSafe')
     is_active = models.BooleanField(default=True, db_column='isActive')
     tenants = models.ManyToManyField(
@@ -88,7 +92,10 @@ class CourseSkill(models.Model):
     )
     display_name = models.CharField(max_length=100, db_column='displayName', blank=True, default='')
     description = models.TextField(blank=True, default='')
-    category = models.CharField(max_length=20, choices=SkillCategory.CHOICES, blank=True, default='')
+    category = models.ForeignKey(
+        SkillCategory, on_delete=models.PROTECT, to_field='code', db_column='category', related_name='course_skills',
+        null=True, blank=True,
+    )
     sub_category = models.CharField(max_length=50, blank=True, default='', db_column='subCategory')
     is_active = models.BooleanField(default=True, db_column='isActive')
 

@@ -38,7 +38,8 @@ export class TenantsComponent implements OnInit {
             [
               Tab.of('Users', true, () => RouterTools.goToUsers(this.router)),
               Tab.of('Tenants', true),
-              Tab.of('Colors', true, () => RouterTools.goToColors(this.router))
+              Tab.of('Colors', true, () => RouterTools.goToColors(this.router)),
+              Tab.of('Categories', true, () => RouterTools.goToCategories(this.router))
             ],
             1
           )

@@ -41,14 +41,11 @@
           </div>
           <div class="field">
             <label class="field-label">Category</label>
-            <app-select
-              title="Select Category"
+            <app-category-select
               [disabled]="!(state$ | async)!.canEdit"
-              [selection]="(state$ | async)!.data.category"
-              [renderer]="RendererTools.skillCategoryRenderer()"
+              [selectedCode]="(state$ | async)!.data.category?.code"
               (selectEvent)="withCategory($event)"
-              [values]="(state$ | async)!.data.categories"
-            ></app-select>
+            ></app-category-select>
           </div>
           <div class="field">
             <label class="field-label" for="subCategory">Sub-category</label>

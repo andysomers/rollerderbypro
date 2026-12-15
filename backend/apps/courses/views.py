@@ -3,6 +3,9 @@ Views for courses module.
 
 Implements CRUD operations for Course, CourseSkill, CourseParticipant, and CourseSkillUser.
 """
+import uuid
+
+from django.db.models import ProtectedError
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
@@ -25,6 +28,7 @@ from .serializers import (
     CourseSerializer,
     CourseSkillSerializer,
     CourseSkillUserSerializer,
+    SkillCategorySerializer,
 )
 
 
@@ -37,7 +41,7 @@ def scoped_courses(user):
     """Courses visible in the user's active tenant."""
     if not user.current_tenant_id:
         return Course.objects.none()
-    return Course.objects.filter(tenants__id=user.current_tenant_id).distinct()
+    return Course.objects.filter(tenants__id=user.current_tenant_id).select_related('category').distinct()
 
 
 def parse_and_validate_tenant_ids(user, tenant_ids):
@@ -101,11 +105,54 @@ def course_is_visible(user, course_id):
 # Enum Endpoints
 # =============================================================================
 
-@api_view(['GET'])
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def skill_categories(request):
-    """Return all skill categories."""
-    return Response(SkillCategory.VALUES)
+    """Handle CRUD operations of the course categories, which all tenants share.
+
+    Anyone can read them. Whoever manages courses can add one (also while editing a course or skill);
+    renaming and deleting is for administrators. A category that courses or skills still use cannot be deleted.
+    """
+    if request.method == 'GET':
+        return Response(SkillCategorySerializer(SkillCategory.objects.all(), many=True).data)
+
+    if request.method == 'POST':
+        if not (has_scope(request.user, Scope.COURSES_MANAGE) or has_scope(request.user, Scope.CATEGORIES_WRITE)):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        category = None
+    else:
+        if not has_scope(request.user, Scope.CATEGORIES_WRITE):
+            return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+        category_id = request.query_params.get('id')
+        if not category_id:
+            return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            category = SkillCategory.objects.get(id=category_id)
+        except (SkillCategory.DoesNotExist, ValueError):
+            return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'DELETE':
+        try:
+            category.delete()
+        except ProtectedError:
+            return Response(
+                {'error': 'This category is still used by courses or skills'}, status=status.HTTP_409_CONFLICT)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    serializer = SkillCategorySerializer(category, data=request.data, partial=category is not None)
+    if not serializer.is_valid():
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    name = serializer.validated_data.get('name', '').strip()
+    if not name:
+        return Response({'name': ['Name is required']}, status=status.HTTP_400_BAD_REQUEST)
+    if SkillCategory.objects.filter(name__iexact=name).exclude(id=category.id if category else 0).exists():
+        return Response({'name': ['There is already a category with this name']}, status=status.HTTP_400_BAD_REQUEST)
+
+    if category:
+        return Response(SkillCategorySerializer(serializer.save(name=name)).data)
+    category = serializer.save(name=name, code=uuid.uuid4().hex)
+    return Response(SkillCategorySerializer(category).data, status=status.HTTP_201_CREATED)
 
 
 @api_view(['GET'])
@@ -291,7 +338,7 @@ def skill_actions(request):
 @permission_classes([IsAuthenticated])
 def course_skills(request):
     """Handle course skill CRUD operations."""
-    scoped_qs = CourseSkill.objects.filter(course__in=scoped_courses(request.user)).distinct()
+    scoped_qs = CourseSkill.objects.filter(course__in=scoped_courses(request.user)).select_related('category').distinct()
 
     if request.method == 'GET':
         if not has_scope(request.user, Scope.COURSES_READ):

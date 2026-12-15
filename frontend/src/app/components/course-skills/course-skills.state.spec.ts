@@ -1,12 +1,15 @@
 import {CourseSkillsState} from './course-skills.state';
 import {SkillCategory} from '../../models/courses/domain/skill-category';
 
+const SKATE = new SkillCategory('SKATE', 'Skate Skills');
+const THEORY = new SkillCategory('THEORY', 'Gameplay & Strategy');
+
 describe('CourseSkillsState', () => {
   const course: any = {id: 1, displayName: 'Course'};
   let nextId = 1;
 
   function skill(name: string, over: any = {}): any {
-    return {id: nextId++, courseId: 1, displayName: name, category: SkillCategory.SKATE, subCategory: '', isActive: true, ...over};
+    return {id: nextId++, courseId: 1, displayName: name, category: SKATE, subCategory: '', isActive: true, ...over};
   }
 
   const csu = (courseSkillId: number, trainerScore?: number): any => ({courseSkillId, trainerScore});
@@ -91,9 +94,9 @@ describe('CourseSkillsState', () => {
   describe('sections', () => {
     it('groups visible skills by category display name in order of appearance', () => {
       const s = loaded([
-        skill('B skate', {category: SkillCategory.SKATE}),
-        skill('A theory', {category: SkillCategory.THEORY}),
-        skill('A skate', {category: SkillCategory.SKATE}),
+        skill('B skate', {category: SKATE}),
+        skill('A theory', {category: THEORY}),
+        skill('A skate', {category: SKATE}),
       ]);
       // infos are sorted by name first: 'A skate', 'A theory', 'B skate'
       expect(s.data.sectionInfos.map(x => x.category)).toEqual(['Skate Skills', 'Gameplay & Strategy']);

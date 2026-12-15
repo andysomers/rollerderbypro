@@ -64,7 +64,7 @@ class AccountLifecycleTests(APITestCase):
         self.assertEqual(self.events(UserEvent.ENABLED).count(), 1)
 
     def test_a_disabled_user_keeps_their_course_progress(self):
-        course = Course.objects.create(display_name='Basics')
+        course = Course.objects.create(display_name='Basics', category_id='SKATE')
         CourseParticipant.objects.create(course=course, user=self.member)
 
         self.client.put(self.url(), {'active': False}, format='json')
@@ -120,7 +120,7 @@ class AccountLifecycleTests(APITestCase):
         self.delete_user.assert_not_called()
 
     def test_deleting_a_user_removes_their_data_and_keycloak_account_and_is_logged(self):
-        course = Course.objects.create(display_name='Basics')
+        course = Course.objects.create(display_name='Basics', category_id='SKATE')
         CourseParticipant.objects.create(course=course, user=self.member)
 
         response = self.client.delete(self.url(confirm='member'))

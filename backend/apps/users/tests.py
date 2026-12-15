@@ -154,7 +154,7 @@ class TenantApiTests(APITestCase):
         self.assertEqual(self.user.current_tenant_id, self.tenant_away.id)
 
     def test_delete_tenant_blocked_when_it_has_a_course(self):
-        course = Course.objects.create(display_name='Stops', category='SKATE')
+        course = Course.objects.create(display_name='Stops', category_id='SKATE')
         course.tenants.add(self.tenant_away)
 
         self.assertDeleteBlocked()

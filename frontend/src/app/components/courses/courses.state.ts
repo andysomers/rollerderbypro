@@ -99,7 +99,7 @@ export class CoursesState {
   private updateCourseInfos(): CoursesState {
     const courseInfos: CourseInfo[] = [];
     let prevGroup = undefined;
-    const sortedCourses = [...this.data.courses].sort((a, b) => (a.category + a.displayName).localeCompare(b.category + b.displayName));
+    const sortedCourses = [...this.data.courses].sort((a, b) => (a.categoryName + a.displayName).localeCompare(b.categoryName + b.displayName));
     const allActiveCourseSkills = this.data.courseSkills.filter(cs => cs.isActive);
     for (const course of sortedCourses) {
       // Course status
@@ -108,7 +108,7 @@ export class CoursesState {
       const isPassed = !!courseParticipant && courseParticipant.status === CourseStatus.PASSED;
 
       // Group
-      const candidateGroup = course.category;
+      const candidateGroup = course.categoryName;
       const curGroup = prevGroup !== candidateGroup ? candidateGroup : '';
       prevGroup = candidateGroup;
 

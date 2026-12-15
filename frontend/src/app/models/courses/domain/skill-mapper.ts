@@ -9,7 +9,7 @@ export class SkillMapper {
   public static fromCourseSkillDto(dto: CourseSkillDto): CourseSkill {
     return {
       ...dto,
-      category: SkillCategory.fromCode(dto.category),
+      category: dto.category ? new SkillCategory(dto.category, dto.categoryName) : SkillCategory.NONE,
     };
   }
 

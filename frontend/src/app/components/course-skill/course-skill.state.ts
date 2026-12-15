@@ -26,7 +26,6 @@ export interface CourseSkillData {
   displayNameError?: string;
   description: string;
   category?: SkillCategory;
-  categories: SkillCategory[];
   subCategory: string;
   isActive: boolean;
   dirty: boolean;
@@ -55,7 +54,6 @@ export class CourseSkillState {
       displayName: '',
       description: '',
       category: undefined,
-      categories: SkillCategory.VALUES,
       subCategory: '',
       isActive: true,
       dirty: false,
@@ -125,7 +123,7 @@ export class CourseSkillState {
       isActive: courseSkill ? courseSkill.isActive : true,
       displayName: courseSkill ? courseSkill.displayName : '',
       description: courseSkill ? courseSkill.description : '',
-      category: courseSkill ? courseSkill.category : undefined,
+      category: courseSkill?.category?.code ? courseSkill.category : undefined,
       subCategory: courseSkill ? courseSkill.subCategory : '',
       courseSkillUsers: courseSkillUsers,
       courseParticipants: courseParticipants,
@@ -193,7 +191,7 @@ export class CourseSkillState {
     }).validate();
   }
 
-  public withCategory(category: SkillCategory): CourseSkillState {
+  public withCategory(category?: SkillCategory): CourseSkillState {
     return new CourseSkillState({
       ...this.data,
       category: category,

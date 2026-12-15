@@ -1,0 +1,34 @@
+<div class="page">
+  @if ((state$ | async)!.data.loading) {
+    <app-loading></app-loading>
+  }
+  @if (!(state$ | async)!.data.loading) {
+    <div class="cards">
+      <div class="card">
+        <div class="list">
+          @for (category of (state$ | async)!.data.filteredCategories; track category.id) {
+            <div class="list-item-secondary" (click)="showDialog(category)">
+              <div class="list-text-secondary category-row">{{ category.displayName }}</div>
+            </div>
+          }
+          @if ((state$ | async)!.data.filteredCategories.length === 0) {
+            <div class="list-item-secondary">
+              <div class="list-text-message">No categories found</div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+@if (dialogVisible) {
+  <app-category-dialog
+    [category]="editedCategory"
+    [categories]="(state$ | async)!.data.categories"
+    [canDelete]="true"
+    (saveEvent)="onSaved()"
+    (deleteEvent)="delete(editedCategory!)"
+    (closeEvent)="closeDialog()"
+  ></app-category-dialog>
+}

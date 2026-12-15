@@ -20,6 +20,7 @@ import {AccessDeniedComponent} from "./components/access-denied/access-denied.co
 import {TeamLineComponent} from "./components/team-line/team-line.component";
 import {UserComponent} from "./components/user/user.component";
 import {ColorsComponent} from "./components/colors/colors.component";
+import {CategoriesComponent} from "./components/categories/categories.component";
 import {TenantsComponent} from "./components/tenants/tenants.component";
 import {TenantComponent} from "./components/tenant/tenant.component";
 import {TestComponent} from "./components/test/test.component";
@@ -328,6 +329,12 @@ const routes: Routes = [
     component: ColorsComponent,
     canActivate: [AuthGuard],
     data: {scope: Scope.COLORS_WRITE}
+  },
+  {
+    path: 'admin/categories',
+    component: CategoriesComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.CATEGORIES_WRITE}
   }
 ];
 

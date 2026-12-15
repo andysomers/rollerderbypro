@@ -3,7 +3,8 @@ export interface CourseSkillDto {
   courseId: number;
   displayName: string;
   description: string;
-  category: string;
+  category: string | null;
+  categoryName: string;
   subCategory: string;
   isActive: boolean;
 }

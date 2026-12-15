@@ -59,6 +59,39 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "rollerderbypro-admin",
+      "name": "Roller Derby Pro API (user management)",
+      "description": "Service account the API uses to disable or delete Keycloak accounts together with the app accounts",
+      "enabled": true,
+      "publicClient": false,
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${RDP_ADMIN_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "kc-admin-api",
+        "basic",
+        "roles",
+        "acr"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-rollerderbypro-admin",
+      "enabled": true,
+      "serviceAccountClientId": "rollerderbypro-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users"
+        ]
+      }
     }
   ]
 }

@@ -77,6 +77,25 @@ class KeycloakAuthenticationTests(APITestCase):
         self.assertEqual(response.data['currentTenantId'], self.home.id)
         self.assertFalse(response.data['administrator'])
 
+    def test_sign_in_picks_an_active_league_for_a_member_without_one(self):
+        away = Tenant.objects.create(name='Away League', description='Other league')
+        user = User.objects.create_user(username='jane', keycloak_id='kc-sub-1')
+        user.tenants.set([away, self.home])
+
+        response = self.get_session(make_token())
+
+        self.assertEqual(response.data['currentTenantId'], self.home.id)
+
+    def test_sign_in_keeps_the_chosen_league_and_leaves_non_members_without_one(self):
+        away = Tenant.objects.create(name='Away League', description='Other league')
+        chosen = User.objects.create_user(username='jane', keycloak_id='kc-sub-1', current_tenant=away)
+        chosen.tenants.set([away, self.home])
+        loner = User.objects.create_user(username='loner', keycloak_id='kc-sub-2')
+
+        self.assertEqual(self.get_session(make_token()).data['currentTenantId'], away.id)
+        self.assertIsNone(self.get_session(make_token(sub='kc-sub-2', preferred_username='loner')).data['currentTenantId'])
+        self.assertEqual(loner.tenants.count(), 0)
+
     def test_second_login_reuses_user(self):
         first = self.get_session(make_token())
         second = self.get_session(make_token())

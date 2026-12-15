@@ -84,17 +84,39 @@ describe('UserService', () => {
     httpMock.expectOne('/api/user/users/?username=jane').flush({});
   });
 
-  it('updateUser PUTs the payload to ?id= and deleteUser DELETEs ?id=', () => {
+  it('updateUser PUTs the payload to ?id=', () => {
     const payload: any = {displayName: 'X'};
     service.updateUser(5, payload).subscribe();
     const put = httpMock.expectOne('/api/user/users/?id=5');
     expect(put.request.method).toBe('PUT');
     expect(put.request.body).toEqual(payload);
     put.flush({});
+  });
 
-    service.deleteUser(5).subscribe();
-    const del = httpMock.expectOne('/api/user/users/?id=5');
+  it('setUserActive PUTs only the active flag', () => {
+    service.setUserActive(5, false).subscribe();
+    const put = httpMock.expectOne('/api/user/users/?id=5');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({active: false});
+    put.flush({});
+  });
+
+  it('deleteUser DELETEs ?id= and repeats the username as confirmation', () => {
+    service.deleteUser(5, 'jane').subscribe();
+    const del = httpMock.expectOne(req => req.url === '/api/user/users/');
     expect(del.request.method).toBe('DELETE');
+    expect(del.request.params.get('id')).toBe('5');
+    expect(del.request.params.get('confirm')).toBe('jane');
     del.flush({});
+  });
+
+  it('getUserEvents and syncUsers use the audit log and sync endpoints', () => {
+    service.getUserEvents(5).subscribe();
+    httpMock.expectOne('/api/user/users/events/?userId=5').flush([]);
+
+    service.syncUsers().subscribe();
+    const post = httpMock.expectOne('/api/user/users/sync/');
+    expect(post.request.method).toBe('POST');
+    post.flush({disabled: [], deleted: []});
   });
 });

@@ -1,13 +1,15 @@
 from django.db import transaction
-from rest_framework import status
+from rest_framework import serializers as drf_serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from .serializers import CurrentUserSerializer, AdminUserSerializer, TenantSerializer
 from .scopes import Scope, get_scopes_for_user
-from .models import Tenant, User, UserTenant
+from . import services
+from .models import Tenant, User, UserEvent, UserTenant
 
+from apps.authentication import keycloak_admin
 from apps.courses.models import Course
 from apps.learning.models import Test
 from apps.stats.models import Game, League
@@ -160,11 +162,25 @@ def users(request):
         except User.DoesNotExist:
             return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
 
-        serializer = AdminUserSerializer(user, data=request.data, partial=True)
-        if serializer.is_valid():
-            user = serializer.save()
-            return Response(AdminUserSerializer(user).data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        active = request.data.get('active', drf_serializers.empty)
+        if active is not drf_serializers.empty and not isinstance(active, bool):
+            return Response({'active': 'Must be true or false'}, status=status.HTTP_400_BAD_REQUEST)
+        serializer = AdminUserSerializer(user, data=request.data, partial=True, context={'request': request})
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        keycloak = None
+        try:
+            with transaction.atomic():
+                user = serializer.save()
+                # Last: the Keycloak call cannot be rolled back, the database changes can.
+                if active is not drf_serializers.empty:
+                    keycloak = services.set_active(user, active, request.user)
+        except services.UserActionError as exc:
+            return Response({'error': str(exc)}, status=exc.status)
+        data = AdminUserSerializer(user).data
+        if keycloak is not None:
+            data['keycloak'] = keycloak
+        return Response(data)
 
     if request.method == 'DELETE':
         if not has_scope(request.user, Scope.USERS_WRITE):
@@ -179,9 +195,56 @@ def users(request):
         except User.DoesNotExist:
             return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
 
+        # Deleting is permanent (course progress and test results go with it), so the caller must repeat the username.
+        if request.query_params.get('confirm') != user.username:
+            return Response({'error': 'Repeat the username in "confirm" to delete this user'}, status=status.HTTP_400_BAD_REQUEST)
+
         data = AdminUserSerializer(user).data
-        user.delete()
+        try:
+            data['keycloak'] = services.delete(user, request.user)
+        except services.UserActionError as exc:
+            return Response({'error': str(exc)}, status=exc.status)
         return Response(data)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def user_events(request):
+    """The audit log of user accounts, newest first; `userId` limits it to one account."""
+    if not has_scope(request.user, Scope.USERS_WRITE):
+        return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+    events = UserEvent.objects.all()
+    user_id = request.query_params.get('userId')
+    if user_id:
+        if not user_id.isdigit():
+            return Response({'error': 'userId must be a number'}, status=status.HTTP_400_BAD_REQUEST)
+        events = events.filter(user_id=user_id)
+    return Response([
+        {
+            'id': event.id,
+            'userId': event.user_id,
+            'userName': event.user_name,
+            'actorName': event.actor_name,
+            'action': event.action,
+            'details': event.details,
+            'createdAt': event.created_at,
+        }
+        for event in events[:100]
+    ])
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def sync_users(request):
+    """Disable the accounts whose Keycloak account was deleted or disabled there."""
+    if not has_scope(request.user, Scope.USERS_WRITE):
+        return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+    if not keycloak_admin.is_configured():
+        return Response({'error': 'The connection to Keycloak is not set up'}, status=status.HTTP_409_CONFLICT)
+    try:
+        return Response(services.sync_from_keycloak(request.user))
+    except services.UserActionError as exc:
+        return Response({'error': str(exc)}, status=exc.status)
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])

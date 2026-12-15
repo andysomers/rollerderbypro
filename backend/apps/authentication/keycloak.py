@@ -5,7 +5,7 @@ the access token as `Authorization: Bearer <token>`. This class verifies the
 token signature against the realm's public keys, checks issuer, audience and
 expiry, and maps the token to a local `User` by its subject (`sub`) only: the
 first sign-in creates the account (no roles, in the default tenant), later
-sign-ins find it again. Usernames and email addresses are never used to link
+sign-ins find it again and pick an active tenant if there is none. Usernames and email addresses are never used to link
 accounts, so a changed or unverified email cannot take over someone else's.
 
 Keycloak owns identity and passwords. Administrator rights come from the realm
@@ -22,7 +22,7 @@ from django.db import transaction
 from rest_framework.authentication import BaseAuthentication, get_authorization_header
 from rest_framework.exceptions import AuthenticationFailed
 
-from apps.users.models import Tenant, User
+from apps.users.models import Tenant, User, UserEvent
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +76,13 @@ def user_for_claims(claims):
         if changed:
             user.save(update_fields=changed)
 
+        # A member of a league always has one active: e.g. after the league they were in was taken away.
+        if user.current_tenant_id is None:
+            first = user.tenants.order_by('id').first()
+            if first is not None:
+                user.current_tenant = first
+                user.save(update_fields=['current_tenant'])
+
     if not user.is_active:
         raise AuthenticationFailed('User account is disabled')
     return user
@@ -99,6 +106,7 @@ def _create_user(sub, username, email, claims):
         user.tenants.add(tenant)
         user.current_tenant = tenant
         user.save(update_fields=['current_tenant'])
+    UserEvent.objects.create(user=user, user_name=user.username, action=UserEvent.CREATED, details={'tenant': tenant.name if tenant else None})
     return user
 
 

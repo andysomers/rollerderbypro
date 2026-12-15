@@ -135,6 +135,10 @@ KEYCLOAK_ISSUERS = [
 ]
 KEYCLOAK_AUDIENCE = os.environ.get('KEYCLOAK_AUDIENCE', 'rollerderbypro-api')
 KEYCLOAK_ADMIN_ROLE = os.environ.get('KEYCLOAK_ADMIN_ROLE', 'administrator')
+# Service account the API uses to disable/delete Keycloak accounts (apps/authentication/keycloak_admin.py).
+# Without a secret only the app's own accounts are changed.
+KEYCLOAK_ADMIN_CLIENT_ID = os.environ.get('KEYCLOAK_ADMIN_CLIENT_ID', 'rollerderbypro-admin')
+KEYCLOAK_ADMIN_CLIENT_SECRET = os.environ.get('KEYCLOAK_ADMIN_CLIENT_SECRET', '')
 
 # CORS settings (configured per environment)
 CORS_ALLOWED_ORIGINS = []

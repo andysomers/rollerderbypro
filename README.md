@@ -109,6 +109,31 @@ Accounts are linked by Keycloak's user id only, never by username or email.
 Administrator rights are read from the Keycloak token on every request. Removing the role
 in Keycloak takes effect when the person's access token is renewed (within 5 minutes).
 
+### Disabling and deleting users
+
+On a person's page in *Admin → Users*:
+
+- **Disable** blocks sign-in but keeps everything (roles, leagues, course progress, test
+  results). **Enable** undoes it. The Keycloak account is disabled or enabled with it.
+- **Delete** is permanent: the app account *and the Keycloak account* go, with the person's
+  course progress, test results and league memberships. The dialog asks for confirmation
+  and the API requires the username as `confirm`. Games and stats are not touched.
+- You cannot disable or delete yourself or the last active administrator.
+- Role, league and disable/enable/delete changes are written to an audit log, shown on the
+  person's page (`GET /api/user/users/events/`).
+- **Sync with Keycloak** (Users list, or `manage.py sync_keycloak_users`) disables the app
+  accounts whose Keycloak account was deleted or disabled in the Keycloak console. It never
+  deletes from the screen; the command's `--delete` flag does.
+
+This needs the confidential client `rollerderbypro-admin` in the realm, with its service
+account holding the `manage-users` and `view-users` roles of `realm-management`, and its
+secret in `KEYCLOAK_ADMIN_CLIENT_SECRET`. A new install gets the client from the realm
+file. **For an existing realm** (the file is only imported once), create the client by hand
+(*Clients → Create*, client authentication on, service accounts roles on, no other flows),
+assign the two roles under *Service accounts roles*, add the client scope `kc-admin-api` under *Client scopes* (Keycloak 26.8 needs it for admin API tokens; without it the API gets a 401), and copy its secret from *Credentials*. A client that exists already without the scope only needs that scope added.
+Without the secret the app still disables and deletes its own accounts but leaves Keycloak
+alone, and says so.
+
 ### Leagues (tenants)
 
 Each tenant is a separate league with its own courses, tests, games and stats catalogue
@@ -128,6 +153,7 @@ The demo needs no configuration. `docker-compose.prod.yml` reads `.env`:
 | `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD`, `KEYCLOAK_DB_PASSWORD` | Database passwords |
 | `DJANGO_SECRET_KEY` | Django's secret key: a long random string |
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | The Keycloak administrator (master realm), created on the first start |
+| `KEYCLOAK_ADMIN_CLIENT_SECRET` | Secret of the realm client `rollerderbypro-admin`, which the API uses to disable or delete Keycloak accounts (see *Disabling and deleting users*) |
 | `BIND_ADDRESS`, `WEB_PORT` | Where the `web` container listens for your proxy (default `127.0.0.1:8080`) |
 
 The Keycloak login pages use the theme in `docker/keycloak/themes/rollerderbypro`

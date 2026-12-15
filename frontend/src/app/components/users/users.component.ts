@@ -4,6 +4,7 @@ import {NotificationService} from '../../services/notification.service';
 import {Router} from '@angular/router';
 import {Message} from '../../models/message';
 import {UserService} from '../../services/user.service';
+import {TenantService} from '../../services/tenant.service';
 import {UsersState} from './users.state';
 import {RouterTools} from '../../tools/router.tools';
 import {PageService} from '../../services/page.service';
@@ -21,6 +22,7 @@ import {AsyncPipe} from '@angular/common';
 })
 export class UsersComponent implements OnInit {
   private userService = inject(UserService);
+  private tenantService = inject(TenantService);
   private notificationService = inject(NotificationService);
   private pageService = inject(PageService);
   private router = inject(Router);
@@ -44,10 +46,22 @@ export class UsersComponent implements OnInit {
           )
         )
         .withSearch((query?: string) => this.search(query))
+        .withActions([
+          {
+            text: 'Sync with Keycloak',
+            icon: 'refresh_auto',
+            visible: true,
+            enabled: true,
+            active: false,
+            primary: false,
+            onClick: () => this.sync()
+          }
+        ])
     );
   }
 
   ngOnInit(): void {
+    this.tenantService.getTenants().subscribe({next: tenants => this.state$.invoke(state => state.withTenants(tenants))});
     this.refresh();
   }
 
@@ -58,6 +72,20 @@ export class UsersComponent implements OnInit {
         this.notificationService.show(Message.error('Failed to load users'));
         this.state$.invoke(state => state.withLoading(false));
       }
+    });
+  }
+
+  /** Disables the accounts whose Keycloak account was deleted or disabled there. */
+  public sync(): void {
+    this.userService.syncUsers().subscribe({
+      next: result => {
+        const count = result.disabled.length;
+        this.notificationService.show(
+          Message.success(count ? `Disabled ${count} user(s): ${result.disabled.join(', ')}` : 'Everyone is in line with Keycloak')
+        );
+        this.refresh();
+      },
+      error: error => this.notificationService.show(Message.error(error?.error?.error ?? 'Failed to sync with Keycloak'))
     });
   }
 

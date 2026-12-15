@@ -12,11 +12,23 @@
           @for (user of (state$ | async)!.data.filteredUsers; track user.id) {
             <div class="list-items-users" (click)="goToUser(user.id)">
               <div class="list-text-secondary">
-                <div>{{ user.displayName }}</div>
+                <div>{{ user.displayName }}@if (user.active === false) {<span data-testid="user-disabled"> (disabled)</span>}</div>
                 <div>{{ user.username }}</div>
               </div>
               <div class="list-text-secondary">
                 {{ (state$ | async)!.roleNames(user) }}
+              </div>
+              <div class="list-text-secondary" data-testid="user-tenants">
+                @for (tenant of (state$ | async)!.tenantEntries(user); track tenant.name; let last = $last) {
+                  @if (tenant.active) {
+                    <strong data-testid="user-active-tenant">{{ tenant.name }}</strong>
+                  } @else {
+                    {{ tenant.name }}
+                  }
+                  @if (!last) {,&nbsp;}
+                } @empty {
+                  No league
+                }
               </div>
             </div>
           }

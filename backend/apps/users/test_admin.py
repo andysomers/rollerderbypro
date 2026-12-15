@@ -19,7 +19,7 @@ class AdminUserDeleteAndTenantReadTests(APITestCase):
     # --- DELETE /api/user/users/ ---
 
     def test_admin_deletes_a_user_and_gets_the_deleted_user_back(self):
-        response = self.client.delete(f'/api/user/users/?id={self.member.id}')
+        response = self.client.delete(f'/api/user/users/?id={self.member.id}&confirm=member')
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data['id'], self.member.id)

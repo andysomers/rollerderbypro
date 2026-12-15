@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Jams2Component } from './jams2.component';
 import { TeamService } from '../../services/team.service';
 import { TeamLineService } from '../../services/team-line.service';
@@ -303,10 +303,13 @@ describe('Jams2Component', () => {
   });
 
   describe('editor commands', () => {
-    it('adds to the score and sends exactly the new total for the selected jam', () => {
+    it('adds to the score and sends only the change for the selected jam', () => {
       const comp = load([
         jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3 }),
       ]);
+      jamService.createOrUpdateJam.mockReturnValue(
+        of(jam(1, '2024-01-01T10:01:00.000000Z', { team1Score: 7 })),
+      );
 
       comp.changeScore(0, 4);
 
@@ -315,9 +318,56 @@ describe('Jams2Component', () => {
         gameId: 71,
         period: 1,
         jamNumber: 1,
-        team1Score: 7,
+        team1ScoreDelta: 4,
       });
       expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(7);
+    });
+
+    it('keeps every quick tap and ignores an older response arriving late', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 5 }),
+      ]);
+      const first = new Subject<Jam>();
+      const second = new Subject<Jam>();
+      const third = new Subject<Jam>();
+      jamService.createOrUpdateJam
+        .mockReturnValueOnce(first)
+        .mockReturnValueOnce(second)
+        .mockReturnValueOnce(third);
+
+      comp.changeScore(0, 1);
+      comp.changeScore(0, 1);
+      comp.changeScore(0, 1);
+
+      // The screen already shows all three points; only the first save has gone out.
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(8);
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledTimes(1);
+
+      first.next(jam(1, '2024-01-01T10:00:01.000000Z', { team1Score: 6 }));
+      first.complete();
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(8);
+      second.next(jam(1, '2024-01-01T10:00:02.000000Z', { team1Score: 7 }));
+      second.complete();
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(8);
+      third.next(jam(1, '2024-01-01T10:00:03.000000Z', { team1Score: 8 }));
+      third.complete();
+      expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(8);
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledTimes(3);
+      expect(jamService.createOrUpdateJam).toHaveBeenLastCalledWith(
+        expect.objectContaining({ team1ScoreDelta: 1 }),
+      );
+    });
+
+    it('tells the server which skater a penalty belongs to, so another editor\'s skaters are kept', () => {
+      const comp = load([
+        jam(1, '2024-01-01T10:00:00.000000Z', { team1Score: 3 }),
+      ]);
+
+      comp.changeSkaterPenalty(5, 1);
+
+      expect(jamService.createOrUpdateJam).toHaveBeenCalledWith(
+        expect.objectContaining({ extraDataSkaterIds: [5] }),
+      );
     });
 
     it('scores team 2 independently of team 1', () => {
@@ -331,7 +381,7 @@ describe('Jams2Component', () => {
         gameId: 71,
         period: 1,
         jamNumber: 1,
-        team2Score: 3,
+        team2ScoreDelta: 1,
       });
     });
 
@@ -362,7 +412,7 @@ describe('Jams2Component', () => {
         gameId: 71,
         period: 1,
         jamNumber: 1,
-        team1Score: 0,
+        team1ScoreDelta: -3,
       });
       expect(comp.state$.getValue().selectedEditor?.team1Score).toBe(0);
     });

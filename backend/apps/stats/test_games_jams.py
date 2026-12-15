@@ -414,6 +414,56 @@ class JamTenantAPITest(StatsAPITestCase):
         self.assertEqual(self.game_home.score_1, 13)
         self.assertEqual(self.game_home.score_2, 6)
 
+    def test_score_deltas_add_to_the_stored_score_so_two_editors_do_not_overwrite_each_other(self):
+        jam = Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=5, team_2_score=1)
+        body = {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1}
+
+        # Two devices both saw 5 and each add one point.
+        first = self.client.post('/api/stats/jams/', {**body, 'team1ScoreDelta': 1}, format='json')
+        second = self.client.post('/api/stats/jams/', {**body, 'team1ScoreDelta': 1, 'team2ScoreDelta': -4}, format='json')
+
+        self.assertEqual(first.data['team1Score'], 6)
+        self.assertEqual(second.data['team1Score'], 7)
+        self.assertEqual(second.data['team2Score'], 0)  # never below zero
+        jam.refresh_from_db()
+        self.game_home.refresh_from_db()
+        self.assertEqual((jam.team_1_score, jam.team_2_score), (7, 0))
+        self.assertEqual((self.game_home.score_1, self.game_home.score_2), (7, 0))
+
+    def test_invalid_score_delta_is_400(self):
+        Jam.objects.create(game=self.game_home, jam_number=1, period=1, team_1_score=5)
+        response = self.client.post(
+            '/api/stats/jams/', {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1ScoreDelta': 'x'}, format='json'
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('team1ScoreDelta', response.data)
+        huge = self.client.post(
+            '/api/stats/jams/', {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'team1ScoreDelta': 10**10}, format='json'
+        )
+        self.assertEqual(huge.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_extra_data_merge_keeps_the_other_skaters_penalties_and_laps(self):
+        import json
+        Jam.objects.create(
+            game=self.game_home, jam_number=1, period=1,
+            extra_data=json.dumps({
+                'penalties': [{'skaterId': 1, 'code': '?'}, {'skaterId': 2, 'code': '?'}],
+                'laps': [{'skaterId': 2, 'segment': 3, 'lane': 1}],
+            }),
+        )
+        # A stale editor of skater 1 only knew about skater 1: it adds a second penalty and a lap.
+        sent = {'penalties': [{'skaterId': 1, 'code': '?'}, {'skaterId': 1, 'code': '?'}], 'laps': [{'skaterId': 1, 'segment': 2, 'lane': 0}]}
+        response = self.client.post(
+            '/api/stats/jams/',
+            {'gameId': self.game_home.id, 'period': 1, 'jamNumber': 1, 'extraData': json.dumps(sent), 'extraDataSkaterIds': [1]},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        stored = json.loads(Jam.objects.get(game=self.game_home, jam_number=1).extra_data)
+        self.assertEqual(sorted(p['skaterId'] for p in stored['penalties']), [1, 1, 2])
+        self.assertEqual(sorted(lap['skaterId'] for lap in stored['laps']), [1, 2])
+
     def test_zero_scoring_jam_resets_stale_game_score_to_zero(self):
         Game.objects.filter(id=self.game_home.id).update(score_1=5, score_2=5)
         response = self.client.post(

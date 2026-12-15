@@ -4,6 +4,10 @@
 
 ## 2026-12-15
 
+### Jam editor no longer loses quick taps
+
+- Tapping + or - several times in a row on the jam editor, or two people editing the same team's jam on separate devices, no longer loses points. Score changes are added on the server instead of replacing the total, and saves are sent in order.
+
 ### Course category is a dropdown
 
 - On the course page the category is now chosen from a list (Skate Skills, Contact Skills, Gameplay & Strategy) instead of typed in. Typing a free category used to fail when saving with only a generic error.

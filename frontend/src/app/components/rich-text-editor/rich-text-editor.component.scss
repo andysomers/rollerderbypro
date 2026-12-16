@@ -9,6 +9,7 @@
 
 .rte-toolbar {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   padding: 4px;
   border-bottom: 1px solid variables.$field-border-color;
@@ -40,4 +41,15 @@
 :host ::ng-deep .ProseMirror {
   outline: none;
   min-height: 68px;
+}
+
+.rte-select {
+  background: transparent;
+  color: inherit;
+  border: 1px solid variables.$field-border-color;
+  border-radius: 4px;
+}
+
+:host ::ng-deep .ProseMirror .selectedCell {
+  background: rgba(128, 128, 128, 0.3);
 }

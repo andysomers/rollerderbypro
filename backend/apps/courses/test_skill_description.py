@@ -33,7 +33,14 @@ class SkillDescriptionTests(WriteTestCase):
 
     def test_scripts_handlers_links_and_images_are_removed(self):
         saved = self.save('<p onclick="x()">Hi <a href="javascript:x()">link</a><img src=x onerror=x()></p><script>x()</script>')
-        self.assertEqual(saved, '<p>Hi link</p>')
+        self.assertEqual(saved, '<p>Hi <a rel="noopener noreferrer">link</a></p>')
+
+    def test_headings_underline_links_and_tables_are_kept_but_not_unsafe_links(self):
+        html = ('<h2>Stops</h2><p><u>Lean</u> <a href="https://example.com/x" rel="noopener noreferrer">video</a> '
+                '<a href="mailto:a@b.c" rel="noopener noreferrer">mail</a></p>'
+                '<table><tbody><tr><th colspan="1" rowspan="1"><p>A</p></th></tr><tr><td><p>1</p></td></tr></tbody></table>')
+        self.assertEqual(self.save(html), html)
+        self.assertEqual(self.save('<a href="javascript:x()">x</a>'), '<a rel="noopener noreferrer">x</a>')
 
     def test_migration_turns_plain_text_into_escaped_paragraphs(self):
         self.skill.description = 'Line one\nLine <two> & more\n\nLine three'

@@ -1,10 +1,25 @@
 <div class="rte" [class.rte-disabled]="disabled">
   @if (!disabled) {
     <div class="rte-toolbar">
+      <select class="rte-select" title="Text style" [value]="heading" (change)="setHeading($event)">
+        <option value="0">Normal</option>
+        <option value="2">Heading</option>
+        <option value="3">Subheading</option>
+      </select>
       <button type="button" class="rte-button" title="Bold" [class.rte-active]="isActive('bold')" (mousedown)="$event.preventDefault()" (click)="toggle('bold')"><b>B</b></button>
       <button type="button" class="rte-button" title="Italic" [class.rte-active]="isActive('italic')" (mousedown)="$event.preventDefault()" (click)="toggle('italic')"><i>I</i></button>
+      <button type="button" class="rte-button" title="Underline" [class.rte-active]="isActive('underline')" (mousedown)="$event.preventDefault()" (click)="toggle('underline')"><u>U</u></button>
+      <button type="button" class="rte-button" title="Link" [class.rte-active]="isActive('link')" (mousedown)="$event.preventDefault()" (click)="setLink()">Link</button>
       <button type="button" class="rte-button" title="Bullet list" [class.rte-active]="isActive('bulletList')" (mousedown)="$event.preventDefault()" (click)="toggle('bulletList')">&bull; List</button>
       <button type="button" class="rte-button" title="Numbered list" [class.rte-active]="isActive('orderedList')" (mousedown)="$event.preventDefault()" (click)="toggle('orderedList')">1. List</button>
+      <button type="button" class="rte-button" title="Insert table" (mousedown)="$event.preventDefault()" (click)="table('insert')">Table</button>
+      @if (inTable) {
+        <button type="button" class="rte-button" title="Add row" (mousedown)="$event.preventDefault()" (click)="table('addRow')">+ Row</button>
+        <button type="button" class="rte-button" title="Add column" (mousedown)="$event.preventDefault()" (click)="table('addColumn')">+ Column</button>
+        <button type="button" class="rte-button" title="Delete row" (mousedown)="$event.preventDefault()" (click)="table('deleteRow')">- Row</button>
+        <button type="button" class="rte-button" title="Delete column" (mousedown)="$event.preventDefault()" (click)="table('deleteColumn')">- Column</button>
+        <button type="button" class="rte-button" title="Delete table" (mousedown)="$event.preventDefault()" (click)="table('delete')">Delete table</button>
+      }
     </div>
   }
   <div #host class="rte-content rich-text" data-testid="rich-text-editor"></div>

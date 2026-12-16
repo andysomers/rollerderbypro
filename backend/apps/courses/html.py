@@ -18,10 +18,15 @@ def is_empty_html(html):
     return not _TAGS.sub('', (html or '').replace('&nbsp;', ' ')).strip() and '<img' not in (html or '').lower()
 
 
-ALLOWED_TAGS = {'p', 'br', 'strong', 'em', 'ul', 'ol', 'li'}
+ALLOWED_TAGS = {'p', 'br', 'strong', 'em', 'u', 'ul', 'ol', 'li', 'h2', 'h3', 'a', 'table', 'tbody', 'thead', 'tr', 'th', 'td'}
+ALLOWED_ATTRIBUTES = {'a': {'href'}, 'th': {'colspan', 'rowspan'}, 'td': {'colspan', 'rowspan'}}
+ALLOWED_URL_SCHEMES = {'http', 'https', 'mailto'}
 
 
 def clean_html(html):
-    """Keep only the formatting the editor offers; scripts, event handlers, links and images are removed. '' when empty."""
-    cleaned = nh3.clean(html or '', tags=ALLOWED_TAGS, attributes={})
+    """Keep only the formatting the editor offers; scripts, event handlers, images and other link types are removed.
+
+    Returns '' when nothing is left. Links open with rel="noopener noreferrer".
+    """
+    cleaned = nh3.clean(html or '', tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRIBUTES, url_schemes=ALLOWED_URL_SCHEMES)
     return '' if is_empty_html(cleaned) else cleaned

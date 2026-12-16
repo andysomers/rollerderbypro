@@ -32,6 +32,7 @@ class Scope:
     TENANT_READ = 'tenant-read'
     TENANT_WRITE = 'tenant-write'
     COLORS_WRITE = 'colors-write'
+    CATEGORIES_WRITE = 'categories-write'
 
     @classmethod
     def all_scopes(cls):
@@ -51,6 +52,7 @@ class Scope:
             cls.USERS_READ, cls.USERS_WRITE,
             cls.TENANT_READ, cls.TENANT_WRITE,
             cls.COLORS_WRITE,
+            cls.CATEGORIES_WRITE,
         ]
 
 

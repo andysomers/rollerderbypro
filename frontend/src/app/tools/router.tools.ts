@@ -169,6 +169,10 @@ export class RouterTools {
     router.navigate(['/admin/tenants/new']);
   }
 
+  public static goToCategories(router: Router): void {
+    router.navigate(['/admin/categories']);
+  }
+
   public static goToColors(router: Router): void {
     router.navigate(['/admin/colors']);
   }

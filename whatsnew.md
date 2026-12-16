@@ -4,6 +4,13 @@
 
 ## 2026-12-15
 
+### Course categories are a list you can extend
+
+- The course categories (Skate Skills, Contact Skills, Gameplay & Strategy) now live in the database instead of in the code. All existing courses and skills keep their category.
+- In the category dropdown of a course or a skill, choose **Add new category...** to create one on the spot. Everyone who can manage courses can do this. The list is shared by all leagues.
+- Administrators can rename and delete categories under **Administration > Categories**. A category that a course or skill still uses cannot be deleted.
+- The courses list now shows the category's name above its courses instead of the internal code.
+
 ### Disable or delete users, with a history
 
 - On a user's page an administrator can now **disable** someone (they cannot sign in, but everything they did is kept) and enable them again, or **delete** them for good after a confirmation. Both also change their Keycloak account, so a deleted person is really gone instead of coming back as an empty account at their next sign-in.

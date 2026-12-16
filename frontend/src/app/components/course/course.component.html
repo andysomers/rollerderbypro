@@ -30,15 +30,11 @@
         <div class="form">
           <div class="field">
             <label class="field-label">Category</label>
-            <app-select
-              title="Select Category"
+            <app-category-select
               [disabled]="!(state$ | async)!.canEdit"
-              [selection]="selectedCategory((state$ | async)!.data.category)"
-              [renderer]="RendererTools.skillCategoryRenderer()"
-              [includeEmpty]="false"
-              [values]="categories"
+              [selectedCode]="(state$ | async)!.data.category"
               (selectEvent)="withCategory($event)"
-            ></app-select>
+            ></app-category-select>
             @if ((state$ | async)!.data.categoryError) {
               <div class="field-error">
                 {{ (state$ | async)!.data.categoryError }}

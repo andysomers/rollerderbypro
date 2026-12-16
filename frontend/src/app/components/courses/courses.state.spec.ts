@@ -3,7 +3,7 @@ import {CourseStatus} from '../../models/courses/domain/course-status';
 
 describe('CoursesState', () => {
   function course(id: number, name: string, over: any = {}): any {
-    return {id, displayName: name, category: 'Skating', isContactSafe: false, isActive: true, ...over};
+    return {id, displayName: name, categoryName: 'Skating', isContactSafe: false, isActive: true, ...over};
   }
 
   const participant = (courseId: number, status: CourseStatus): any => ({courseId, status});
@@ -18,12 +18,12 @@ describe('CoursesState', () => {
 
   describe('ordering and groups', () => {
     it('sorts by category then name', () => {
-      const s = loaded([course(1, 'B', {category: 'Skating'}), course(2, 'A', {category: 'Theory'}), course(3, 'A', {category: 'Skating'})]);
+      const s = loaded([course(1, 'B', {categoryName: 'Skating'}), course(2, 'A', {categoryName: 'Theory'}), course(3, 'A', {categoryName: 'Skating'})]);
       expect(s.data.courseInfos.map(i => i.course.id)).toEqual([3, 1, 2]);
     });
 
     it('sets the group only on the first course of each category', () => {
-      const s = loaded([course(1, 'B', {category: 'Skating'}), course(2, 'A', {category: 'Theory'}), course(3, 'A', {category: 'Skating'})]);
+      const s = loaded([course(1, 'B', {categoryName: 'Skating'}), course(2, 'A', {categoryName: 'Theory'}), course(3, 'A', {categoryName: 'Skating'})]);
       expect(s.data.courseInfos.map(i => i.group)).toEqual(['Skating', '', 'Theory']);
     });
   });

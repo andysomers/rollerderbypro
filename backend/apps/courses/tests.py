@@ -5,7 +5,7 @@ from rest_framework.test import APIClient, APITestCase
 from apps.users.models import Tenant, User
 from apps.users.testing import ActionsAPITestCase
 
-from .models import Course, CourseParticipant, CourseSkill, CourseSkillUser, SkillCategory
+from .models import Course, CourseParticipant, CourseSkill, CourseSkillUser
 
 
 class CoursesAPITestCase(APITestCase):
@@ -54,7 +54,7 @@ class CoursesAPITestCase(APITestCase):
 
 class CourseAPITest(CoursesAPITestCase):
     def make_course(self, name, tenant=None, **fields):
-        fields.setdefault('category', SkillCategory.SKATE)
+        fields.setdefault('category_id', 'SKATE')
         course = Course.objects.create(display_name=name, **fields)
         course.tenants.add(tenant or self.tenant_home)
         return course
@@ -63,7 +63,7 @@ class CourseAPITest(CoursesAPITestCase):
         return {
             'displayName': 'New Course',
             'description': 'desc',
-            'category': SkillCategory.THEORY,
+            'category': 'THEORY',
             'isContactSafe': True,
             'isActive': True,
             **extra,
@@ -78,8 +78,8 @@ class CourseAPITest(CoursesAPITestCase):
         self.assertEqual([item['displayName'] for item in response.data], ['Home Course'])
 
     def test_list_courses_filtered_by_category(self):
-        self.make_course('Skating', category=SkillCategory.SKATE)
-        self.make_course('Rules', category=SkillCategory.THEORY)
+        self.make_course('Skating', category_id='SKATE')
+        self.make_course('Rules', category_id='THEORY')
 
         response = self.client.get('/api/courses/courses/?category=THEORY')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -138,7 +138,7 @@ class CourseAPITest(CoursesAPITestCase):
         response = self.client.post('/api/courses/courses/', self.valid_payload(), format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data['displayName'], 'New Course')
-        self.assertEqual(response.data['category'], SkillCategory.THEORY)
+        self.assertEqual(response.data['category'], 'THEORY')
         self.assertEqual(response.data['tenantIds'], [self.tenant_home.id])
         created = Course.objects.get(id=response.data['id'])
         self.assertEqual(set(created.tenants.values_list('id', flat=True)), {self.tenant_home.id})
@@ -212,9 +212,9 @@ class CourseAPITest(CoursesAPITestCase):
 class CourseSkillAPITest(CoursesAPITestCase):
     def setUp(self):
         super().setUp()
-        self.course_home = Course.objects.create(display_name='Course Home', category=SkillCategory.SKATE)
+        self.course_home = Course.objects.create(display_name='Course Home', category_id='SKATE')
         self.course_home.tenants.add(self.tenant_home)
-        self.course_away = Course.objects.create(display_name='Course Away', category=SkillCategory.SKATE)
+        self.course_away = Course.objects.create(display_name='Course Away', category_id='SKATE')
         self.course_away.tenants.add(self.tenant_away)
 
     def skill_payload(self, course, **extra):
@@ -222,23 +222,23 @@ class CourseSkillAPITest(CoursesAPITestCase):
             'courseId': course.id,
             'displayName': 'New Skill',
             'description': '',
-            'category': SkillCategory.SKATE,
+            'category': 'SKATE',
             'subCategory': '',
             'isActive': True,
             **extra,
         }
 
     def test_course_skills_follow_course_tenant(self):
-        CourseSkill.objects.create(course=self.course_home, display_name='A', category=SkillCategory.SKATE)
-        CourseSkill.objects.create(course=self.course_away, display_name='B', category=SkillCategory.SKATE)
+        CourseSkill.objects.create(course=self.course_home, display_name='A', category_id='SKATE')
+        CourseSkill.objects.create(course=self.course_away, display_name='B', category_id='SKATE')
 
         response = self.client.get('/api/courses/course-skills/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual([item['displayName'] for item in response.data], ['A'])
 
     def test_get_course_skill_by_id_is_tenant_scoped(self):
-        home = CourseSkill.objects.create(course=self.course_home, display_name='A', category=SkillCategory.SKATE)
-        away = CourseSkill.objects.create(course=self.course_away, display_name='B', category=SkillCategory.SKATE)
+        home = CourseSkill.objects.create(course=self.course_home, display_name='A', category_id='SKATE')
+        away = CourseSkill.objects.create(course=self.course_away, display_name='B', category_id='SKATE')
 
         found = self.client.get(f'/api/courses/course-skills/?id={home.id}')
         self.assertEqual(found.status_code, status.HTTP_200_OK)
@@ -272,12 +272,12 @@ class CourseSkillAPITest(CoursesAPITestCase):
 class CourseParticipantAndSkillUserAPITest(CoursesAPITestCase):
     def setUp(self):
         super().setUp()
-        self.course_home = Course.objects.create(display_name='Course Home', category=SkillCategory.SKATE)
+        self.course_home = Course.objects.create(display_name='Course Home', category_id='SKATE')
         self.course_home.tenants.add(self.tenant_home)
-        self.course_away = Course.objects.create(display_name='Course Away', category=SkillCategory.SKATE)
+        self.course_away = Course.objects.create(display_name='Course Away', category_id='SKATE')
         self.course_away.tenants.add(self.tenant_away)
-        self.skill_home = CourseSkill.objects.create(course=self.course_home, display_name='Skill Home', category=SkillCategory.SKATE)
-        self.skill_away = CourseSkill.objects.create(course=self.course_away, display_name='Skill Away', category=SkillCategory.SKATE)
+        self.skill_home = CourseSkill.objects.create(course=self.course_home, display_name='Skill Home', category_id='SKATE')
+        self.skill_away = CourseSkill.objects.create(course=self.course_away, display_name='Skill Away', category_id='SKATE')
 
     def post_score(self, user, skill, score):
         return self.client.post('/api/courses/skill-users/', {
@@ -351,7 +351,7 @@ class CourseParticipantAndSkillUserAPITest(CoursesAPITestCase):
         for score in (0, 100):
             with self.subTest(score=score):
                 skill = CourseSkill.objects.create(
-                    course=self.course_home, display_name=f'Bound {score}', category=SkillCategory.SKATE)
+                    course=self.course_home, display_name=f'Bound {score}', category_id='SKATE')
                 response = self.post_score(self.readonly_user, skill, score)
                 self.assertEqual(response.status_code, status.HTTP_201_CREATED)
                 stored = CourseSkillUser.objects.get(user=self.readonly_user, course_skill=skill)
@@ -361,7 +361,7 @@ class CourseParticipantAndSkillUserAPITest(CoursesAPITestCase):
         for score in (-1, 101):
             with self.subTest(score=score):
                 skill = CourseSkill.objects.create(
-                    course=self.course_home, display_name=f'Out {score}', category=SkillCategory.SKATE)
+                    course=self.course_home, display_name=f'Out {score}', category_id='SKATE')
                 response = self.post_score(self.readonly_user, skill, score)
                 self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
                 self.assertIn('selfScore', response.data)
@@ -373,7 +373,7 @@ class SelfEnrollmentAPITest(CoursesAPITestCase):
 
     def setUp(self):
         super().setUp()
-        self.course = Course.objects.create(display_name='Open Course', category=SkillCategory.SKATE)
+        self.course = Course.objects.create(display_name='Open Course', category_id='SKATE')
         self.course.tenants.add(self.tenant_home)
         self.peer = User.objects.create_user(username='peer', is_skater=True)
         self.peer.tenants.add(self.tenant_home)
@@ -401,7 +401,7 @@ class SelfEnrollmentAPITest(CoursesAPITestCase):
         self.assertEqual(CourseParticipant.objects.count(), 0)
 
     def test_skater_cannot_join_inactive_course(self):
-        inactive = Course.objects.create(display_name='Closed', category=SkillCategory.SKATE, is_active=False)
+        inactive = Course.objects.create(display_name='Closed', category_id='SKATE', is_active=False)
         inactive.tenants.add(self.tenant_home)
         response = self.enroll(self.readonly_user, inactive)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -456,7 +456,7 @@ class SelfEnrollmentAPITest(CoursesAPITestCase):
 class CoursesActionsTest(ActionsAPITestCase):
     def setUp(self):
         super().setUp()
-        self.course = Course.objects.create(display_name='Course', category=SkillCategory.SKATE)
+        self.course = Course.objects.create(display_name='Course', category_id='SKATE')
         self.course.tenants.add(self.home)
         self.course_skill = CourseSkill.objects.create(course=self.course, display_name='Skill')
         self.participant = CourseParticipant.objects.create(course=self.course, user=self.skater)

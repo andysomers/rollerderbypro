@@ -191,14 +191,14 @@ describe('HomeState.refresh', () => {
 
   describe('courses', () => {
     const courses: any[] = [
-      {id: 1, displayName: '[2] Beta', description: 'Beta course', category: 'B', isActive: true},
-      {id: 2, displayName: 'Alpha', description: 'Alpha course', category: 'A', isActive: true},
-      {id: 3, displayName: 'Gamma', description: 'Gamma course', category: 'C', isActive: true},
-      {id: 4, displayName: 'Delta', description: 'Delta course', category: 'D', isActive: true},
-      {id: 5, displayName: 'Epsilon', description: 'Epsilon course', category: 'E', isActive: true},
+      {id: 1, displayName: '[2] Beta', description: 'Beta course', categoryName: 'B', isActive: true},
+      {id: 2, displayName: 'Alpha', description: 'Alpha course', categoryName: 'A', isActive: true},
+      {id: 3, displayName: 'Gamma', description: 'Gamma course', categoryName: 'C', isActive: true},
+      {id: 4, displayName: 'Delta', description: 'Delta course', categoryName: 'D', isActive: true},
+      {id: 5, displayName: 'Epsilon', description: 'Epsilon course', categoryName: 'E', isActive: true},
       // Same category, input order is the reverse of name order.
-      {id: 6, displayName: 'Zulu', description: 'Zulu course', category: 'Q', isActive: true},
-      {id: 7, displayName: 'Bravo', description: 'Bravo course', category: 'Q', isActive: true},
+      {id: 6, displayName: 'Zulu', description: 'Zulu course', categoryName: 'Q', isActive: true},
+      {id: 7, displayName: 'Bravo', description: 'Bravo course', categoryName: 'Q', isActive: true},
     ];
     const participants: any[] = [
       {id: 1, courseId: 1, status: CourseStatus.ENROLLED, isActive: true},

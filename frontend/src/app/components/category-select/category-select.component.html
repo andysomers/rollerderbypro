@@ -1,0 +1,15 @@
+<app-select
+  title="Select Category"
+  addText="Add new category..."
+  [disabled]="disabled"
+  [selection]="selection"
+  [renderer]="renderer"
+  [includeEmpty]="false"
+  [values]="categories"
+  (selectEvent)="selectEvent.emit($event)"
+  (addEvent)="dialogVisible = true"
+></app-select>
+
+@if (dialogVisible) {
+  <app-category-dialog [categories]="categories" (saveEvent)="onAdded($event)" (closeEvent)="dialogVisible = false"></app-category-dialog>
+}

@@ -12,7 +12,6 @@ import {PageService} from '../../services/page.service';
 import {CourseService} from '../../services/course.service';
 import {Course} from '../../models/courses/domain/course';
 import {Action} from '../../models/action';
-import {RendererTools} from '../../tools/renderer.tools';
 import {CourseSkillService} from '../../services/course-skill.service';
 import {CourseSkill} from '../../models/courses/domain/course-skill';
 import {CourseSkillUserService} from '../../services/course-skill-user.service';
@@ -25,7 +24,7 @@ import {CourseSkillUser} from '../../models/courses/domain/course-skill-user';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
 import {AutoResizeDirective} from '../../directives/auto-resize.directive';
-import {SelectComponent} from '../select/select.component';
+import {CategorySelectComponent} from '../category-select/category-select.component';
 import {CheckboxComponent} from '../checkbox/checkbox.component';
 import {AsyncPipe} from '@angular/common';
 
@@ -34,7 +33,7 @@ import {AsyncPipe} from '@angular/common';
   templateUrl: './course-skill.component.html',
   styleUrls: ['./course-skill.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoadingComponent, IconComponent, AutoResizeDirective, SelectComponent, CheckboxComponent, AsyncPipe]
+  imports: [LoadingComponent, IconComponent, AutoResizeDirective, CategorySelectComponent, CheckboxComponent, AsyncPipe]
 })
 export class CourseSkillComponent implements OnInit {
   private courseService = inject(CourseService);
@@ -48,7 +47,6 @@ export class CourseSkillComponent implements OnInit {
   private pageService = inject(PageService);
   private dialogService = inject(DialogService);
 
-  protected readonly RendererTools = RendererTools;
 
   state$: StateSubject<CourseSkillState> = new StateSubject<CourseSkillState>(CourseSkillState.create());
 
@@ -212,7 +210,7 @@ export class CourseSkillComponent implements OnInit {
     this.state$.invoke(state => state.withDescription((event.target as HTMLInputElement).value));
   }
 
-  public withCategory(category: SkillCategory): void {
+  public withCategory(category?: SkillCategory): void {
     this.state$.invoke(state => state.withCategory(category));
   }
 

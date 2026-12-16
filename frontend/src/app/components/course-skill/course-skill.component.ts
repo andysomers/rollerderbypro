@@ -23,7 +23,7 @@ import {SkillCategory} from '../../models/courses/domain/skill-category';
 import {CourseSkillUser} from '../../models/courses/domain/course-skill-user';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
-import {AutoResizeDirective} from '../../directives/auto-resize.directive';
+import {RichTextEditorComponent} from '../rich-text-editor/rich-text-editor.component';
 import {CategorySelectComponent} from '../category-select/category-select.component';
 import {CheckboxComponent} from '../checkbox/checkbox.component';
 import {AsyncPipe} from '@angular/common';
@@ -33,7 +33,7 @@ import {AsyncPipe} from '@angular/common';
   templateUrl: './course-skill.component.html',
   styleUrls: ['./course-skill.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoadingComponent, IconComponent, AutoResizeDirective, CategorySelectComponent, CheckboxComponent, AsyncPipe]
+  imports: [LoadingComponent, IconComponent, RichTextEditorComponent, CategorySelectComponent, CheckboxComponent, AsyncPipe]
 })
 export class CourseSkillComponent implements OnInit {
   private courseService = inject(CourseService);
@@ -206,8 +206,8 @@ export class CourseSkillComponent implements OnInit {
     this.state$.invoke(state => state.withDisplayName((event.target as HTMLInputElement).value));
   }
 
-  public withDescription(event: Event): void {
-    this.state$.invoke(state => state.withDescription((event.target as HTMLInputElement).value));
+  public withDescription(description: string): void {
+    this.state$.invoke(state => state.withDescription(description));
   }
 
   public withCategory(category?: SkillCategory): void {

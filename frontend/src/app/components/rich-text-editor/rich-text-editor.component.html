@@ -1,0 +1,11 @@
+<div class="rte" [class.rte-disabled]="disabled">
+  @if (!disabled) {
+    <div class="rte-toolbar">
+      <button type="button" class="rte-button" title="Bold" [class.rte-active]="isActive('bold')" (mousedown)="$event.preventDefault()" (click)="toggle('bold')"><b>B</b></button>
+      <button type="button" class="rte-button" title="Italic" [class.rte-active]="isActive('italic')" (mousedown)="$event.preventDefault()" (click)="toggle('italic')"><i>I</i></button>
+      <button type="button" class="rte-button" title="Bullet list" [class.rte-active]="isActive('bulletList')" (mousedown)="$event.preventDefault()" (click)="toggle('bulletList')">&bull; List</button>
+      <button type="button" class="rte-button" title="Numbered list" [class.rte-active]="isActive('orderedList')" (mousedown)="$event.preventDefault()" (click)="toggle('orderedList')">1. List</button>
+    </div>
+  }
+  <div #host class="rte-content rich-text" data-testid="rich-text-editor"></div>
+</div>

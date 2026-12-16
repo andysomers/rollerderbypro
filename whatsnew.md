@@ -2,6 +2,13 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-16
+
+### Formatted skill descriptions
+
+- The description of a course skill is now edited with a rich text editor: bold, italic, bullet and numbered lists. It shows formatted on the skills overview, on a participant's skills and in the skill's own page.
+- Existing descriptions keep their text: each line becomes a paragraph.
+
 ## 2026-12-15
 
 ### Course categories are a list you can extend

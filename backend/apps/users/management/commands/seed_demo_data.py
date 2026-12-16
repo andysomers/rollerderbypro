@@ -174,7 +174,7 @@ class Command(BaseCommand):
                     'description': description, 'category_id': category, 'is_contact_safe': contact_safe})
             CourseTenant.objects.get_or_create(course=course, tenant=tenant)
             course_skills = [CourseSkill.objects.get_or_create(course=course, display_name=skill, defaults={
-                'description': text, 'category_id': category, 'sub_category': sub})[0]
+                'description': f'<p>{text}</p>', 'category_id': category, 'sub_category': sub})[0]
                 for skill, text, sub in skills]
             for number, user in enumerate(skaters):
                 if contact_safe and not user.is_contact_safe:

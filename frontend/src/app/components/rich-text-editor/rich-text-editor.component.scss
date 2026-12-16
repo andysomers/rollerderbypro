@@ -44,10 +44,21 @@
 }
 
 .rte-select {
-  background: transparent;
-  color: inherit;
+  background: variables.$field-background-color;
+  color: variables.$field-color;
+  height: 26px;
+  padding: 0 4px;
   border: 1px solid variables.$field-border-color;
-  border-radius: 4px;
+  border-radius: variables.$field-border-radius;
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+
+  // The opened list is drawn by the browser: give the options the same colors so they stay readable.
+  option {
+    background: variables.$field-background-color;
+    color: variables.$field-color;
+  }
 }
 
 :host ::ng-deep .ProseMirror .selectedCell {

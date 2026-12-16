@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from apps.courses.html import plain_text_to_html
 from apps.courses.models import Course, CourseParticipant, CourseSkill, CourseSkillUser, CourseTenant
 from apps.stats.models import Game, GameTenant, Jam, League, Skater, Team, TeamColor, TeamLine
 from apps.users.models import Tenant, User, UserTenant
@@ -174,7 +175,7 @@ class Command(BaseCommand):
                     'description': description, 'category_id': category, 'is_contact_safe': contact_safe})
             CourseTenant.objects.get_or_create(course=course, tenant=tenant)
             course_skills = [CourseSkill.objects.get_or_create(course=course, display_name=skill, defaults={
-                'description': text, 'category_id': category, 'sub_category': sub})[0]
+                'description': plain_text_to_html(text), 'category_id': category, 'sub_category': sub})[0]
                 for skill, text, sub in skills]
             for number, user in enumerate(skaters):
                 if contact_safe and not user.is_contact_safe:

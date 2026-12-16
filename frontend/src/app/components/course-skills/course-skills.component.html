@@ -20,7 +20,7 @@
             <div class="list-item-secondary" (click)="goToCourseSkill(info.course, info.courseSkill)">
               <div class="list-text-secondary">
                 <div>{{ info.courseSkill.displayName }}</div>
-                <div>{{ info.courseSkill.description }}</div>
+                <div class="rich-text" [innerHTML]="info.courseSkill.description"></div>
               </div>
               @if (info.isPassed) {
                 <div class="list-icons">

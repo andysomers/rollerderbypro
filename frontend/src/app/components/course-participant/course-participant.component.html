@@ -75,7 +75,7 @@
             <div class="list-item-secondary list-item-disabled">
               <div class="list-text-secondary">
                 <div>{{ info.courseSkill.displayName }}</div>
-                <div>{{ info.courseSkill.description }}</div>
+                <div class="rich-text" [innerHTML]="info.courseSkill.description"></div>
               </div>
               <div class="list-actions">
                 <button class="list-action-icon" [class.list-icon-faded]="!info.isPassed" (click)="toggleSkillPassed(info.courseSkillId)">

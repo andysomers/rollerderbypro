@@ -1,0 +1,66 @@
+@use "variables";
+
+.rte {
+  background: variables.$field-background-color;
+  color: variables.$field-color;
+  border: 1px solid variables.$field-border-color;
+  border-radius: variables.$field-border-radius;
+}
+
+.rte-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-bottom: 1px solid variables.$field-border-color;
+}
+
+.rte-button {
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.rte-active {
+  border-color: variables.$field-border-color;
+  font-weight: bold;
+}
+
+.rte-content {
+  padding: 6px;
+  min-height: 80px;
+}
+
+.rte-disabled {
+  opacity: 0.7;
+}
+
+:host ::ng-deep .ProseMirror {
+  outline: none;
+  min-height: 68px;
+}
+
+.rte-select {
+  background: variables.$field-background-color;
+  color: variables.$field-color;
+  height: 26px;
+  padding: 0 4px;
+  border: 1px solid variables.$field-border-color;
+  border-radius: variables.$field-border-radius;
+  font: inherit;
+  outline: none;
+  cursor: pointer;
+
+  // The opened list is drawn by the browser: give the options the same colors so they stay readable.
+  option {
+    background: variables.$field-background-color;
+    color: variables.$field-color;
+  }
+}
+
+:host ::ng-deep .ProseMirror .selectedCell {
+  background: rgba(128, 128, 128, 0.3);
+}

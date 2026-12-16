@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from apps.users.models import Tenant, User
 
+from .html import clean_html
 from .models import Course, CourseParticipant, CourseSkill, CourseSkillUser, SkillCategory
 
 
@@ -82,6 +83,10 @@ class CourseSkillSerializer(serializers.ModelSerializer):
 
     def get_categoryName(self, skill):
         return skill.category.name if skill.category else ''
+
+    def validate_description(self, value):
+        # The rich text editor sends '<p></p>' for an empty field (stored as ''); only its own formatting is kept.
+        return clean_html(value)
 
 
 class CourseParticipantSerializer(serializers.ModelSerializer):

@@ -29,15 +29,12 @@
             }
           </div>
           <div class="field">
-            <label class="field-label" for="description">Description</label>
-            <textarea
-              class="field-text"
-              id="description"
+            <label class="field-label">Description</label>
+            <app-rich-text-editor
               [disabled]="!(state$ | async)!.canEdit"
               [value]="(state$ | async)!.data.description"
-              (input)="withDescription($event)"
-              appAutoResize
-            ></textarea>
+              (valueChange)="withDescription($event)"
+            ></app-rich-text-editor>
           </div>
           <div class="field">
             <label class="field-label">Category</label>

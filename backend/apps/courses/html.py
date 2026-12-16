@@ -2,6 +2,8 @@
 import re
 from html import escape
 
+import nh3
+
 _TAGS = re.compile(r'<(?!img\b)[^>]*>', re.IGNORECASE)
 
 
@@ -14,3 +16,12 @@ def plain_text_to_html(text):
 def is_empty_html(html):
     """True for '', whitespace and editor placeholders such as '<p></p>' or '<p><br></p>'."""
     return not _TAGS.sub('', (html or '').replace('&nbsp;', ' ')).strip() and '<img' not in (html or '').lower()
+
+
+ALLOWED_TAGS = {'p', 'br', 'strong', 'em', 'ul', 'ol', 'li'}
+
+
+def clean_html(html):
+    """Keep only the formatting the editor offers; scripts, event handlers, links and images are removed. '' when empty."""
+    cleaned = nh3.clean(html or '', tags=ALLOWED_TAGS, attributes={})
+    return '' if is_empty_html(cleaned) else cleaned

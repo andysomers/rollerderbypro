@@ -31,6 +31,10 @@ class SkillDescriptionTests(WriteTestCase):
         for empty in ('<p></p>', '<p><br></p>', ' <p>&nbsp;</p> ', ''):
             self.assertEqual(self.save(empty), '', empty)
 
+    def test_scripts_handlers_links_and_images_are_removed(self):
+        saved = self.save('<p onclick="x()">Hi <a href="javascript:x()">link</a><img src=x onerror=x()></p><script>x()</script>')
+        self.assertEqual(saved, '<p>Hi link</p>')
+
     def test_migration_turns_plain_text_into_escaped_paragraphs(self):
         self.skill.description = 'Line one\nLine <two> & more\n\nLine three'
         self.skill.save()

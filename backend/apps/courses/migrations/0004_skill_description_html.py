@@ -1,6 +1,12 @@
+from html import escape
+
 from django.db import migrations
 
-from apps.courses.html import plain_text_to_html
+
+def plain_text_to_html(text):
+    """Escape the text and make one paragraph of each line."""
+    lines = [line for line in text.replace('\r\n', '\n').replace('\r', '\n').split('\n') if line.strip()]
+    return ''.join(f'<p>{escape(line, quote=False)}</p>' for line in lines)
 
 
 def to_html(apps, schema_editor):

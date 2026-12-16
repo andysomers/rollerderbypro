@@ -26,6 +26,14 @@ describe('RichTextEditorComponent', () => {
     expect(content.querySelector('strong')?.textContent).toBe('forward');
   });
 
+  it('shows a description that arrives after the editor was created, without emitting a change', () => {
+    const {fixture, host, content} = setup();
+    host.value.set('<ul><li>Knees bent</li></ul>');
+    fixture.detectChanges();
+    expect(content.querySelector('li')?.textContent).toBe('Knees bent');
+    expect(host.changes).toEqual([]);
+  });
+
   it('emits HTML while typing, and an empty string instead of an empty paragraph', () => {
     const {fixture, host, el} = setup();
     const editor = fixture.debugElement.query(By.directive(RichTextEditorComponent)).componentInstance.editor;

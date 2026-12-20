@@ -19,6 +19,11 @@ export interface CharterSkater {
   skaterId?: number | null;
 }
 
+/** How a charter is shown in lists and dropdowns: "<league>: <charter>", or just the charter when it has no league. */
+export function charterLabel(charter: {teamName: string; leagueName?: string}): string {
+  return charter.leagueName ? `${charter.leagueName}: ${charter.teamName}` : charter.teamName;
+}
+
 export interface Charter {
   id: number;
   eventId: number;

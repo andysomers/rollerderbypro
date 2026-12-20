@@ -13,6 +13,7 @@ import {Scope} from '../../models/scope';
 import {SelectInfo} from '../../models/select-info';
 import {
   Charter,
+  charterLabel,
   CrewAssignment,
   CrewChange,
   Official,
@@ -86,7 +87,11 @@ export class PlanningGameComponent implements OnInit {
   positionCodes = (): string[] => this.positions.map(p => p.code);
   positionRenderer = (code: unknown) => SelectInfo.of([this.positions.find(p => p.code === code)?.name ?? 'Choose a position']);
   officialRenderer = (id: unknown) => SelectInfo.of([this.officials.find(o => o.id === id)?.derbyName ?? 'Choose an official']);
-  charterRenderer = (id: unknown) => SelectInfo.of([this.charters.find(c => c.id === id)?.teamName ?? 'None']);
+  charterRenderer = (id: unknown) => {
+    const charter = this.charters.find(c => c.id === id);
+    return SelectInfo.of([charter ? charterLabel(charter) : 'None']);
+  };
+  readonly charterLabel = charterLabel;
 
   constructor() {
     this.sessionService

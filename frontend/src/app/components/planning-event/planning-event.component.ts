@@ -8,7 +8,7 @@ import {PageService} from '../../services/page.service';
 import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
-import {Charter, PlannedGame, PlanningEvent} from '../../models/planning/planning';
+import {Charter, charterLabel, PlannedGame, PlanningEvent} from '../../models/planning/planning';
 import {toLocalInput} from '../planning-game/planning-game.component';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
@@ -170,6 +170,8 @@ export class PlanningEventComponent implements OnInit {
   public goToOfficials(): void {
     RouterTools.goToPlanningEventOfficials(this.router, this.eventId!);
   }
+
+  readonly charterLabel = charterLabel;
 
   public goToCharter(id: number): void {
     RouterTools.goToPlanningCharter(this.router, this.eventId!, id);

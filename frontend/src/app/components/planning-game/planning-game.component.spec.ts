@@ -11,7 +11,7 @@ import {PageState} from '../../models/page.state';
 
 const skaters = [1, 2, 3].map(id => ({id, charterId: 3, derbyName: `Skater ${id}`, derbyNumber: `0${id}`, pronouns: '', isCaptain: false}));
 const homeCharter = {id: 3, eventId: 5, teamName: 'POD', leagueName: '', skaters};
-const awayCharter = {id: 4, eventId: 5, teamName: 'Wet City', leagueName: '', skaters: []};
+const awayCharter = {id: 4, eventId: 5, teamName: 'Wet City', leagueName: 'Rainy Rollers', skaters: []};
 const game = {
   id: 9,
   eventId: 5,
@@ -115,6 +115,9 @@ describe('PlanningGameComponent', () => {
     comp.startTime = '2026-04-12T12:00';
     comp.setCharter('home', 3);
     comp.setCharter('away', 4);
+    expect(comp.charterRenderer(4).text).toEqual(['Rainy Rollers: Wet City']);
+    expect(comp.charterRenderer(3).text).toEqual(['POD']);
+    expect(comp.awayTeamName).toBe('Wet City');
     expect(comp.homeTeamName).toBe('POD');
     comp.save();
     const body = service.createGame.mock.calls[0][0];

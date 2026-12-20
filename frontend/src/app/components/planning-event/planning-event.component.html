@@ -91,7 +91,7 @@
             @for (charter of charters; track charter.id) {
               <div class="list-item-secondary" data-testid="planning-charter-row" (click)="goToCharter(charter.id)">
                 <div class="list-text-secondary">
-                  <div>{{ charter.teamName }}</div>
+                  <div>{{ charterLabel(charter) }}</div>
                   <div class="list-text-faded">{{ charter.skaters.length }} skaters</div>
                 </div>
               </div>

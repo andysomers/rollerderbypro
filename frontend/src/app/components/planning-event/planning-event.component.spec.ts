@@ -11,7 +11,7 @@ import {Action} from '../../models/action';
 
 const event = {id: 5, name: 'Spring', startDate: '2026-04-12', endDate: '2026-04-12', venue: 'Kiel', notes: '', contactRetentionWeeks: 2};
 const game = {id: 9, eventId: 5, sequence: 1, startTime: '2026-04-12T10:00:00Z', venue: '', homeTeamName: 'POD', awayTeamName: 'Wet City'};
-const charter = {id: 3, eventId: 5, teamName: 'POD', leagueName: '', skaters: [{id: 1}, {id: 2}]};
+const charter = {id: 3, eventId: 5, teamName: 'POD', leagueName: 'Rainy Rollers', skaters: [{id: 1}, {id: 2}]};
 const input = (value: string) => ({target: {value}}) as unknown as Event;
 
 describe('PlanningEventComponent', () => {
@@ -79,6 +79,7 @@ describe('PlanningEventComponent', () => {
     expect(comp.name).toBe('Spring');
     expect(comp.games.length).toBe(1);
     expect(comp.charters[0].skaters.length).toBe(2);
+    expect(comp.charterLabel(comp.charters[0])).toBe('Rainy Rollers: POD');
     expect(pageState.data.title).toBe('Spring');
     expect(action('New Game')).toBeUndefined();
   });

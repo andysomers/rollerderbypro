@@ -4,6 +4,11 @@
 
 ## 2026-12-20
 
+### Planning: charters shown as "league: charter"
+
+- Wherever a charter is listed or picked in planning (the game charter dropdowns, the charters on an event, the roster header and the charter page title) it now reads "league: charter", so charters with the same team name from different leagues are easy to tell apart. A charter without a league shows just its name.
+- Choosing a charter for a game still prefills the team name with the charter name.
+
 ### Planning: events, games, charters and rosters
 
 - A new "Planning" menu entry (for people who can manage a league) to plan events with several games on a day.

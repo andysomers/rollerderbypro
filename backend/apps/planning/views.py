@@ -477,3 +477,34 @@ def import_sheet(request, kind):
     else:
         summary = importer.import_rosters(event, parsed)
     return Response({'status': 'ok', 'tab': name, 'warnings': warnings, **summary})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def import_preview(request):
+    """What the event's public sheet holds that can be imported: one line per recognised tab, nothing is written.
+
+    Body: {'eventId', 'sheetUrl' (optional, remembered on the event)}. Each item: {tab, kind (officials|rosters|igrf), summary, details}.
+    """
+    user = request.user
+    if not can(user, Scope.PLANNING_WRITE):
+        return forbidden()
+    event_id = request.data.get('eventId') if isinstance(request.data, dict) else None
+    try:
+        event = scoped_events(user).get(id=event_id)
+    except (Event.DoesNotExist, ValueError, TypeError):
+        return not_found()
+    url = request.data.get('sheetUrl') or event.sheet_url or ''
+    if not isinstance(url, str):
+        return Response({'error': 'sheetUrl must be text'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        sheet_id = sheets.sheet_id_from_url(url.strip())
+        items = importer.preview_tabs(user.current_tenant, sheet_id)
+    except sheets.SheetProblem as problem:
+        return Response({'status': 'needs-review', 'message': str(problem)})
+    if url.strip() != event.sheet_url:
+        event.sheet_url = url.strip()
+        event.save(update_fields=['sheet_url'])
+    if not items:
+        return Response({'status': 'needs-review', 'message': 'No tab with officials, team rosters or an IGRF was recognised in this sheet.'})
+    return Response({'status': 'ok', 'items': items})

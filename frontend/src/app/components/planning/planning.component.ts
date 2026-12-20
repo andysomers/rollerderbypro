@@ -76,15 +76,6 @@ export class PlanningComponent implements OnInit {
         .withSearch((query?: string) => this.search(query))
         .withActions([
           {
-            text: 'Officials',
-            icon: 'person',
-            visible: true,
-            enabled: true,
-            active: false,
-            primary: false,
-            onClick: () => RouterTools.goToPlanningOfficials(this.router)
-          },
-          {
             text: 'New Event',
             icon: 'add',
             visible: this.canWrite,

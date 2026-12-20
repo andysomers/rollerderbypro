@@ -1,0 +1,91 @@
+<div class="page">
+  @if (loading) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="cards">
+      <div class="card" data-testid="import-card">
+        <div class="card-header">
+          <div class="subtitle"><app-icon name="download"></app-icon> Import from a Google Sheet</div>
+        </div>
+        <div class="form">
+          <div class="field">
+            <label class="field-label" for="sheetUrl">Link to the public Google Sheet (master sheet or game report)</label>
+            <input type="text" class="field-text" id="sheetUrl" [value]="sheetUrl" (input)="setSheetUrl($event)" />
+          </div>
+          <button
+            class="button-primary"
+            type="button"
+            data-testid="check-sheet"
+            [disabled]="checking || !sheetUrl.trim()"
+            (click)="check()"
+          >
+            Check the sheet
+          </button>
+          @if (message) {
+            <div class="field-error" data-testid="import-message">{{ message }}</div>
+          }
+        </div>
+      </div>
+      @if (items.length > 0) {
+        <div class="card" data-testid="import-items">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="groups"></app-icon> Found in the sheet</div>
+          </div>
+          <div class="form">
+            @for (item of items; track item.tab) {
+              <app-checkbox
+                [text]="kindText(item) + ': ' + item.tab"
+                [textFaded]="item.summary"
+                [checked]="chosen.has(item.tab)"
+                (checked)="toggle(item.tab, $event)"
+              ></app-checkbox>
+              @for (warning of item.warnings; track $index) {
+                <div class="field-info">{{ warning }}</div>
+              }
+            }
+            <button
+              class="button-primary"
+              type="button"
+              data-testid="import-chosen"
+              [disabled]="chosen.size === 0 || importing"
+              (click)="importChosen()"
+            >
+              Import the ticked items
+            </button>
+          </div>
+        </div>
+      }
+      @if (lines.length > 0) {
+        <div class="card">
+          <div class="form">
+            @for (line of lines; track $index) {
+              <div [class.field-error]="failed" [class.field-info]="!failed" data-testid="import-result">{{ line }}</div>
+            }
+            @if (conflicts.length > 0) {
+              <div class="field-info">
+                These officials are already planned in a crew, so their application was not changed. Tick the ones to update.
+              </div>
+              @for (conflict of conflicts; track conflict.applicationId) {
+                <app-checkbox
+                  [text]="conflict.official"
+                  [textFaded]="describeConflict(conflict)"
+                  [checked]="chosenConflicts.has(conflict.applicationId)"
+                  (checked)="toggleConflict(conflict.applicationId, $event)"
+                ></app-checkbox>
+              }
+              <button
+                class="button-primary"
+                type="button"
+                data-testid="apply-conflicts"
+                [disabled]="chosenConflicts.size === 0 || importing"
+                (click)="applyChosenConflicts()"
+              >
+                Update the ticked applications
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

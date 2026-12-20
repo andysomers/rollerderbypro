@@ -45,20 +45,6 @@ describe('PlanningEventComponent', () => {
           {code: 'JT', name: 'Jam Timer', kind: 'nso'}
         ])
       ),
-      importSheet: vi.fn().mockReturnValue(
-        of({
-          status: 'ok',
-          tab: 'Officials responses',
-          officialsCreated: 2,
-          officialsUpdated: 1,
-          applicationsCreated: 3,
-          applicationsUpdated: 0,
-          cvTextOnly: ['Bob'],
-          warnings: ['Row 3: unknown position']
-        })
-      ),
-      createApplication: vi.fn().mockReturnValue(of({})),
-      deleteApplication: vi.fn().mockReturnValue(of(undefined)),
       createEvent: vi.fn().mockReturnValue(of({...event, id: 77})),
       updateEvent: vi.fn().mockReturnValue(of(event)),
       deleteEvent: vi.fn().mockReturnValue(of(undefined))
@@ -143,23 +129,6 @@ describe('PlanningEventComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/planning']);
   });
 
-  it('shows "needs manual review" when the sheet cannot be read', () => {
-    const comp = configure(5);
-    service.importSheet.mockReturnValue(of({status: 'needs-review', message: 'The sheet is private or does not exist.'}));
-    comp.importCharters();
-    expect(comp.importFailed).toBe(true);
-    expect(comp.importLines).toEqual(['Needs manual review: The sheet is private or does not exist.']);
-  });
-
-  it('imports charters from the sheet', () => {
-    const comp = configure(5);
-    service.importSheet.mockReturnValue(of({status: 'ok', tab: 'Rosters', chartersCreated: 2, skatersAdded: 20}));
-    comp.sheetUrl = 'https://docs.google.com/spreadsheets/d/abc/edit';
-    comp.importCharters();
-    expect(service.importSheet).toHaveBeenCalledWith('rosters', expect.objectContaining({eventId: 5}));
-    expect(comp.importLines[0]).toContain('2 new charters, 20 skaters added');
-  });
-
   it('a one-day event lists its games flat; a multi-day event lists them per day with an add button that pre-fills the day', () => {
     const comp = configure(5);
     expect(comp.multiDay).toBe(false);
@@ -171,5 +140,19 @@ describe('PlanningEventComponent', () => {
     expect(comp.days[1].games.length).toBe(0);
     comp.addGame('2026-04-13');
     expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'games', 'new'], {queryParams: {date: '2026-04-13'}});
+  });
+
+  it('has Officials and Import buttons next to Save and Delete', () => {
+    configure(5);
+    action('Officials').onClick!();
+    expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'officials']);
+    action('Import').onClick!();
+    expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'import']);
+  });
+
+  it('people without edit rights see Officials but not Import', () => {
+    configure(5, [Action.READ]);
+    expect(action('Import').visible).toBe(false);
+    expect(action('Officials').visible).toBe(true);
   });
 });

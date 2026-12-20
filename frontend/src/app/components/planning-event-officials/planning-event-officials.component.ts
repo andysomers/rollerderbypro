@@ -9,8 +9,6 @@ import {Action} from '../../models/action';
 import {
   APPLICATION_STATUS_TEXT,
   ApplicationStatus,
-  ImportConflict,
-  SheetImportResult,
   Official,
   OfficialApplication,
   PlanningEvent,
@@ -48,14 +46,6 @@ export class PlanningEventOfficialsComponent implements OnInit {
   canEdit = false;
   loading = true;
 
-  sheetUrl = '';
-  sheetTab = '';
-  importing = false;
-  importLines: string[] = [];
-  importFailed = false;
-  importConflicts: ImportConflict[] = [];
-  chosenConflicts = new Set<number>();
-
   ngOnInit(): void {
     RouterTools.observeParamMap(this.route, params => {
       this.eventId = RouterTools.toNumber(params, 'eventId')!;
@@ -73,7 +63,6 @@ export class PlanningEventOfficialsComponent implements OnInit {
     ]).subscribe({
       next: ([event, actions, officials, applications, positions]) => {
         this.event = event;
-        this.sheetUrl = this.sheetUrl || (event.sheetUrl ?? '');
         this.canEdit = actions.includes(Action.EDIT);
         this.officials = officials;
         this.applications = applications;
@@ -174,78 +163,6 @@ export class PlanningEventOfficialsComponent implements OnInit {
       next: () => this.refresh(),
       error: () => this.notificationService.show(Message.error('Failed to remove official'))
     });
-  }
-
-  public importFromSheet(applyFor: number[] = []): void {
-    if (!this.event || this.importing) {
-      return;
-    }
-    this.importing = true;
-    this.importLines = [];
-    this.importConflicts = [];
-    this.chosenConflicts = new Set();
-    const body = {eventId: this.event.id, sheetUrl: this.sheetUrl.trim(), tab: this.sheetTab.trim(), applyFor};
-    this.planningService.importSheet('officials', body).subscribe({
-      next: result => {
-        this.importing = false;
-        this.importConflicts = result.conflicts ?? [];
-        this.importFailed = result.status !== 'ok';
-        this.importLines = this.describeImport(result);
-        if (!this.importFailed) {
-          this.refresh();
-        }
-      },
-      error: () => {
-        this.importing = false;
-        this.importFailed = true;
-        this.importLines = ['The import failed. Try again later.'];
-      }
-    });
-  }
-
-  private describeImport(result: SheetImportResult): string[] {
-    if (result.status !== 'ok') {
-      return [`Needs manual review: ${result.message ?? 'the sheet could not be read.'}`];
-    }
-    const lines = [
-      `Imported from "${result.tab}": ${result.officialsCreated} new officials, ${result.officialsUpdated} updated, ` +
-        `${(result.applicationsCreated ?? 0) + (result.applicationsUpdated ?? 0)} applications.`
-    ];
-    if (result.applicationsKept?.length) {
-      lines.push(`Left as they are (withdrawn or not considered): ${result.applicationsKept.join(', ')}.`);
-    }
-    if (result.cvTextOnly?.length) {
-      lines.push(`CV given as text, not a link: ${result.cvTextOnly.join(', ')}.`);
-    }
-    return lines.concat(result.warnings ?? []);
-  }
-
-  /** What the sheet would change for an official who is already planned in a crew, e.g. "positions: HR, IPR -> IPR". */
-  public describeConflict(conflict: ImportConflict): string {
-    const show = (value: unknown) =>
-      Array.isArray(value) ? value.join(', ') : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value || '-');
-    return Object.keys(conflict.incoming)
-      .map(
-        field =>
-          `${field}: ${show((conflict.current as Record<string, unknown>)[field])} → ${show((conflict.incoming as Record<string, unknown>)[field])}`
-      )
-      .join('; ');
-  }
-
-  public toggleConflict(id: number, on: boolean): void {
-    if (on) {
-      this.chosenConflicts.add(id);
-    } else {
-      this.chosenConflicts.delete(id);
-    }
-  }
-
-  public applyChosenConflicts(): void {
-    this.importFromSheet([...this.chosenConflicts]);
-  }
-
-  public setSheet(field: 'sheetUrl' | 'sheetTab', event: Event): void {
-    this[field] = (event.target as HTMLInputElement).value;
   }
 
   private updatePage(): void {

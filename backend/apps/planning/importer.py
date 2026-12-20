@@ -4,6 +4,7 @@ import datetime
 from django.db import transaction
 
 from .purge import contacts_expired
+from . import sheets
 from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Official, OfficialApplication, PlannedGame, RosterEntry
 
 IMPORTED_FIELDS = ('pronouns', 'league_name', 'cv_url')
@@ -133,3 +134,33 @@ def import_igrf(event, parsed, utc_offset_minutes=0):
         event.save(update_fields=['venue'])
     summary.update({'gameId': game.id, 'rosterSkaters': on_roster})
     return summary
+
+
+def preview_tabs(tenant, sheet_id):
+    """Recognise what each tab of the sheet is (an IGRF, the officials form answers or team rosters) and say what importing it would do."""
+    items = []
+    for name, gid in sheets.fetch_tabs(sheet_id):
+        try:
+            rows = sheets.fetch_rows(sheet_id, gid)
+        except sheets.SheetProblem:
+            continue
+        for kind, parse in (('igrf', sheets.parse_igrf), ('officials', sheets.parse_officials), ('rosters', sheets.parse_rosters)):
+            try:
+                parsed, warnings = parse(rows)
+            except sheets.SheetProblem:
+                continue
+            if kind == 'igrf':
+                home, away = parsed['charters']
+                when = parsed['start'].strftime('%Y-%m-%d %H:%M') if parsed['start'] else 'no date'
+                summary = f'{home["team_name"]} vs {away["team_name"]}, game {parsed["game_number"] or 1}, {when}, {len(home["skaters"]) + len(away["skaters"])} skaters'
+            elif kind == 'officials':
+                known = sum(1 for p in parsed if Official.objects.filter(tenant=tenant, derby_name__iexact=p['derby_name']).exists()
+                            or Official.objects.filter(tenant=tenant, sheet_name__iexact=p['derby_name']).exists())
+                summary = f'{len(parsed)} applicants, {len(parsed) - known} new officials'
+            else:
+                if not parsed:
+                    continue
+                summary = f'{len(parsed)} teams, {sum(len(c["skaters"]) for c in parsed)} skaters'
+            items.append({'tab': name, 'kind': kind, 'summary': summary, 'warnings': warnings})
+            break
+    return items

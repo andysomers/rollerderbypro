@@ -326,3 +326,28 @@ class IgrfImportTest(ImportTestCase):
             response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
         self.assertEqual(response.data['status'], 'needs-review')
         self.assertFalse(Charter.objects.exists())
+
+
+def fake_preview(tabs, rows_by_gid):
+    return mock.patch.multiple(
+        'apps.planning.importer.sheets', fetch_tabs=mock.Mock(return_value=tabs), fetch_rows=mock.Mock(side_effect=lambda _id, gid: rows_by_gid[gid]))
+
+
+class ImportPreviewTest(ImportTestCase):
+    def preview(self, event, tabs, rows_by_gid):
+        with fake_preview(tabs, rows_by_gid):
+            return self.client.post(f'{BASE}/import/preview/', {'eventId': event['id'], 'sheetUrl': SHEET_URL}, format='json')
+
+    def test_the_preview_recognises_each_kind_of_tab_and_writes_nothing(self):
+        event = self.make_event()
+        tabs = [('Read Me', '1'), ('Officials responses', '2'), ('Team Rosters', '3'), ('IGRF', '4')]
+        response = self.preview(event, tabs, {'1': [['Welcome']], '2': OFFICIAL_ROWS, '3': ROSTER_ROWS, '4': igrf_rows()})
+        self.assertEqual(response.data['status'], 'ok', response.data)
+        self.assertEqual([(i['tab'], i['kind']) for i in response.data['items']], [('Officials responses', 'officials'), ('Team Rosters', 'rosters'), ('IGRF', 'igrf')])
+        self.assertIn('One Love vs Crime City, game 1, 2026-03-08 10:00, 4 skaters', response.data['items'][2]['summary'])
+        self.assertIn('2 applicants, 2 new officials', response.data['items'][0]['summary'])
+        self.assertFalse(Charter.objects.exists() or Official.objects.exists())
+
+    def test_a_sheet_with_nothing_to_import_needs_manual_review(self):
+        response = self.preview(self.make_event(), [('Read Me', '1')], {'1': [['Welcome']]})
+        self.assertEqual(response.data['status'], 'needs-review')

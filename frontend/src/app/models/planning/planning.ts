@@ -117,6 +117,22 @@ export interface ImportConflict {
   incoming: Partial<OfficialApplication>;
 }
 
+export type ImportKind = 'officials' | 'rosters' | 'igrf';
+
+/** One tab of the sheet that was recognised as importable. */
+export interface ImportPreviewItem {
+  tab: string;
+  kind: ImportKind;
+  summary: string;
+  warnings: string[];
+}
+
+export interface ImportPreview {
+  status: 'ok' | 'needs-review';
+  message?: string;
+  items?: ImportPreviewItem[];
+}
+
 export interface SheetImportResult {
   status: 'ok' | 'needs-review';
   message?: string;
@@ -132,4 +148,6 @@ export interface SheetImportResult {
   chartersCreated?: number;
   skatersAdded?: number;
   skatersSkipped?: string[];
+  gameCreated?: boolean;
+  rosterSkaters?: number;
 }

@@ -8,7 +8,7 @@ import {PageService} from '../../services/page.service';
 import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
-import {Charter, SheetImportResult, PlannedGame, PlanningEvent} from '../../models/planning/planning';
+import {Charter, PlannedGame, PlanningEvent} from '../../models/planning/planning';
 import {toLocalInput} from '../planning-game/planning-game.component';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
@@ -43,10 +43,6 @@ export class PlanningEventComponent implements OnInit {
   notes = '';
   retentionWeeks = 2;
   sheetUrl = '';
-  sheetTab = '';
-  importing = false;
-  importLines: string[] = [];
-  importFailed = false;
   errors: Record<string, string> = {};
 
   ngOnInit(): void {
@@ -152,45 +148,6 @@ export class PlanningEventComponent implements OnInit {
     );
   }
 
-  public importCharters(): void {
-    if (!this.event || this.importing) {
-      return;
-    }
-    this.importing = true;
-    this.importLines = [];
-    const body = {eventId: this.event.id, sheetUrl: this.sheetUrl.trim(), tab: this.sheetTab.trim(), applyFor: []};
-    this.planningService.importSheet('rosters', body).subscribe({
-      next: result => {
-        this.importing = false;
-        this.importFailed = result.status !== 'ok';
-        this.importLines = this.describeImport(result);
-        if (!this.importFailed) {
-          this.refresh();
-        }
-      },
-      error: () => {
-        this.importing = false;
-        this.importFailed = true;
-        this.importLines = ['The import failed. Try again later.'];
-      }
-    });
-  }
-
-  private describeImport(result: SheetImportResult): string[] {
-    if (result.status !== 'ok') {
-      return [`Needs manual review: ${result.message ?? 'the sheet could not be read.'}`];
-    }
-    const lines = [`Imported from "${result.tab}": ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added.`];
-    for (const skipped of result.skatersSkipped ?? []) {
-      lines.push(`Not added (charter is full): ${skipped}`);
-    }
-    return lines.concat(result.warnings ?? []);
-  }
-
-  public setSheet(field: 'sheetUrl' | 'sheetTab', event: Event): void {
-    this[field] = (event.target as HTMLInputElement).value;
-  }
-
   /** The games of each day of the event (plus any day a game was moved to), in date order. */
   get days(): {date: string; games: PlannedGame[]}[] {
     const local = (iso: string) => toLocalInput(iso).substring(0, 10);
@@ -246,6 +203,24 @@ export class PlanningEventComponent implements OnInit {
             active: false,
             primary: false,
             onClick: () => this.delete()
+          },
+          {
+            text: 'Officials',
+            icon: 'person',
+            visible: hasEvent,
+            enabled: hasEvent,
+            active: false,
+            primary: false,
+            onClick: () => this.goToOfficials()
+          },
+          {
+            text: 'Import',
+            icon: 'download',
+            visible: this.canEdit && hasEvent,
+            enabled: hasEvent,
+            active: false,
+            primary: false,
+            onClick: () => RouterTools.goToPlanningEventImport(this.router, this.eventId!)
           },
           {
             text: 'New Game',

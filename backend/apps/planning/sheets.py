@@ -54,7 +54,11 @@ def _unescape(name):
 
 def fetch_tabs(sheet_id):
     """The tabs of a sheet as [(name, gid)]."""
-    html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview')
+    try:
+        html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview')
+    except SheetProblem:
+        # An uploaded .xlsx kept in Drive answers the plain address with an error, but not this one.
+        html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview?usp=sharing')
     tabs = [(_unescape(name), gid) for name, gid in TAB.findall(html)]
     if not tabs:
         raise SheetProblem('No tabs found: is the sheet public?')

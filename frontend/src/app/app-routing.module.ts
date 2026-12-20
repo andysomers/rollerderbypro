@@ -38,12 +38,11 @@ import {CourseSkillsComponent} from './components/course-skills/course-skills.co
 import {CourseParticipantComponent} from './components/course-participant/course-participant.component';
 import {CourseSkillComponent} from './components/course-skill/course-skill.component';
 import {PlanningComponent} from './components/planning/planning.component';
+import {PlanningEventImportComponent} from './components/planning-event-import/planning-event-import.component';
 import {PlanningEventOfficialsComponent} from './components/planning-event-officials/planning-event-officials.component';
 import {PlanningEventComponent} from './components/planning-event/planning-event.component';
 import {PlanningGameComponent} from './components/planning-game/planning-game.component';
 import {PlanningCharterComponent} from './components/planning-charter/planning-charter.component';
-import {PlanningOfficialsComponent} from './components/planning-officials/planning-officials.component';
-import {PlanningOfficialComponent} from './components/planning-official/planning-official.component';
 import {AdminRedirectComponent} from './components/admin-redirect/admin-redirect.component';
 
 const routes: Routes = [
@@ -129,24 +128,6 @@ const routes: Routes = [
     data: {scope: Scope.PLANNING_READ}
   },
   {
-    path: 'planning/officials',
-    component: PlanningOfficialsComponent,
-    canActivate: [AuthGuard],
-    data: {scope: Scope.PLANNING_READ}
-  },
-  {
-    path: 'planning/officials/new',
-    component: PlanningOfficialComponent,
-    canActivate: [AuthGuard],
-    data: {scope: Scope.PLANNING_WRITE}
-  },
-  {
-    path: 'planning/officials/:officialId',
-    component: PlanningOfficialComponent,
-    canActivate: [AuthGuard],
-    data: {scope: Scope.PLANNING_READ}
-  },
-  {
     path: 'planning/new',
     component: PlanningEventComponent,
     canActivate: [AuthGuard],
@@ -157,6 +138,12 @@ const routes: Routes = [
     component: PlanningEventComponent,
     canActivate: [AuthGuard],
     data: {scope: Scope.PLANNING_READ}
+  },
+  {
+    path: 'planning/:eventId/import',
+    component: PlanningEventImportComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_WRITE}
   },
   {
     path: 'planning/:eventId/officials',

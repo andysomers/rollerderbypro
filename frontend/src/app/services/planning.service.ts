@@ -5,6 +5,8 @@ import {environment} from '../../environment';
 import {Action} from '../models/action';
 import {
   Charter,
+  ImportKind,
+  ImportPreview,
   CharterSkater,
   CrewAssignment,
   CrewChange,
@@ -168,9 +170,13 @@ export class PlanningService {
     return this.http.get<CrewChange[]>(`${this.base}/crew/changes/?gameId=${gameId}${after === undefined ? '' : `&after=${after}`}`);
   }
 
+  public previewImport(body: {eventId: number; sheetUrl?: string}): Observable<ImportPreview> {
+    return this.http.post<ImportPreview>(`${this.base}/import/preview/`, body);
+  }
+
   public importSheet(
-    kind: 'officials' | 'rosters',
-    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]}
+    kind: ImportKind,
+    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]; utcOffsetMinutes?: number}
   ): Observable<SheetImportResult> {
     return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }

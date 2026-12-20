@@ -28,20 +28,16 @@ export class RouterTools {
     router.navigate(['/planning']);
   }
 
-  public static goToPlanningOfficials(router: Router): void {
-    router.navigate(['/planning/officials']);
-  }
-
-  public static goToPlanningOfficial(router: Router, officialId: number | 'new'): void {
-    router.navigate(['/planning/officials', officialId]);
-  }
-
   public static goToPlanningEvent(router: Router, eventId: number): void {
     router.navigate(['/planning', eventId]);
   }
 
   public static goToPlanningEventNew(router: Router): void {
     router.navigate(['/planning/new']);
+  }
+
+  public static goToPlanningEventImport(router: Router, eventId: number): void {
+    router.navigate(['/planning', eventId, 'import']);
   }
 
   public static goToPlanningEventOfficials(router: Router, eventId: number): void {

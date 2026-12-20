@@ -13,7 +13,7 @@
 
 ### Planning: officials and crews
 
-- A pool of officials (referees and non-skating officials together) with derby name, pronouns, league and CV link. No legal names or phone numbers are stored.
+- Officials (referees and non-skating officials together) are kept with derby name, pronouns, league and CV link, and come in through the import. No legal names or phone numbers are stored.
 - On an event you record which officials applied and for which positions.
 - On a game you plan the crew. One official can hold several positions, but never both skating and non-skating positions in the same game; the app says why when you try.
 - An application can be marked as withdrawn or not considered, with a reason. It stays in the list, clearly marked, and that official cannot be put in a crew. If they are already in a crew you get a warning and the place is kept until you remove it.
@@ -35,7 +35,8 @@
 ### Planning: games per day and a separate officials screen
 
 - On a multi-day event the games are listed per day, with an "Add game" button under each day that fills in that date.
-- The officials who applied, their status and the import of officials moved from the event page to their own screen (open it from the "Officials" card on the event).
+- The officials who applied and their status are on their own screen, opened with the "Officials" button next to Save and Delete on the event.
+- One "Import" button on the event reads a public Google Sheet, shows which tabs it recognises (officials responses, team rosters, a game report/IGRF) and imports what you tick. An IGRF creates both charters with their skaters, the game with date, time and number, and its roster, and fills in the venue if the event has none. Officials in the form are never read.
 - Going back to an event, game, charter or official no longer shows "New ..." as its title while it loads.
 
 ## 2026-12-16

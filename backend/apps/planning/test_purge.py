@@ -65,3 +65,11 @@ class PurgeTest(OfficialsTestCase):
             self.apply(self.make_event_model(datetime.date(2020, 1, 2), name='Second'), 'Bob')
             self.client.get(f'{BASE}/events/')  # within the hour: skipped
             self.assertEqual(OfficialApplication.objects.exclude(email='').count(), 1)
+
+    def test_no_email_is_stored_for_an_event_past_its_retention(self):
+        from .models import Event
+        old = Event.objects.create(tenant=self.tenant_home, name='Old', start_date=datetime.date(2020, 1, 1), end_date=datetime.date(2020, 1, 1))
+        official = Official.objects.create(tenant=self.tenant_home, derby_name='Ann')
+        response = self.client.post(f'{BASE}/applications/', {'eventId': old.id, 'officialId': official.id, 'email': 'a@b.c'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data['email'], '')

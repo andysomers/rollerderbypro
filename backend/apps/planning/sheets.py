@@ -7,6 +7,7 @@ review"). Columns are found by header text (trimmed, case-insensitive), never by
 """
 import csv
 import io
+import json
 import re
 import urllib.error
 import urllib.parse
@@ -16,7 +17,7 @@ from .positions import KIND
 
 TIMEOUT = 30
 SHEET_ID = re.compile(r'docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]{20,})')
-TAB = re.compile(r'items\.push\(\{name: "(.*?)",.*?gid: "(\d+)"', re.S)
+TAB = re.compile(r'items\.push\(\{name: "((?:[^"\\]|\\.)*)",.*?gid: "(\d+)"', re.S)
 
 
 class SheetProblem(Exception):
@@ -42,10 +43,18 @@ def _get(url):
         raise SheetProblem('The sheet could not be reached. Try again later.') from error
 
 
+def _unescape(name):
+    """A tab name as the page writes it inside a JavaScript string (\\u0026, \\/, \\\")."""
+    try:
+        return json.loads(f'"{name}"')
+    except ValueError:
+        return name.replace('\\/', '/')
+
+
 def fetch_tabs(sheet_id):
     """The tabs of a sheet as [(name, gid)]."""
     html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview')
-    tabs = [(name.replace('\\/', '/'), gid) for name, gid in TAB.findall(html)]
+    tabs = [(_unescape(name), gid) for name, gid in TAB.findall(html)]
     if not tabs:
         raise SheetProblem('No tabs found: is the sheet public?')
     return tabs

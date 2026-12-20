@@ -209,3 +209,15 @@ class ImportRobustnessTest(ImportTestCase):
         self.assertEqual(Charter.objects.get(team_name='Pack of Destruction').skaters.count(), 2)
         self.assertEqual(response.data['status'], 'ok')
         self.assertEqual(self.post_import('rosters', event['id'], sheetUrl=5).status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_no_emails_are_imported_for_an_event_past_its_retention(self):
+        old = self.client.post(f'{BASE}/events/', {'name': 'Old', 'startDate': '2020-01-01', 'endDate': '2020-01-01'}, format='json').data
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            self.post_import('officials', old['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(OfficialApplication.objects.count(), 2)
+        self.assertFalse(OfficialApplication.objects.exclude(email='').exists())
+
+    def test_tab_names_with_escaped_characters_are_read(self):
+        html = 'x items.push({name: "Team Rosters \\u0026 Staff", pageUrl: "u", gid: "42"}); items.push({name: "A\\/B", gid: "7"});'
+        with mock.patch('apps.planning.sheets._get', return_value=html):
+            self.assertEqual(sheets.fetch_tabs('x' * 25), [('Team Rosters & Staff', '42'), ('A/B', '7')])

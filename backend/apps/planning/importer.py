@@ -1,6 +1,7 @@
 """Writing parsed sheet rows into the planning tables. Repeatable: new rows are added, existing ones updated, hand edits kept."""
 from django.db import transaction
 
+from .purge import contacts_expired
 from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, Official, OfficialApplication
 
 IMPORTED_FIELDS = ('pronouns', 'league_name', 'cv_url')
@@ -9,6 +10,7 @@ IMPORTED_FIELDS = ('pronouns', 'league_name', 'cv_url')
 @transaction.atomic
 def import_officials(tenant, event, parsed):
     """Add new officials, update existing ones (matched by derby name) without touching hand-edited fields, and record applications."""
+    keep_email = not contacts_expired(event)
     summary = {'officialsCreated': 0, 'officialsUpdated': 0, 'applicationsCreated': 0, 'applicationsUpdated': 0, 'cvTextOnly': []}
     for item in parsed:
         pool = Official.objects.filter(tenant=tenant)
@@ -37,7 +39,7 @@ def import_officials(tenant, event, parsed):
             event=event, official=official,
             defaults={
                 'applies_so': item['applies_so'], 'applies_nso': item['applies_nso'], 'positions': item['positions'],
-                'remarks': item['remarks'], 'email': item['email'],
+                'remarks': item['remarks'], 'email': item['email'] if keep_email else '',
             })
         summary['applicationsCreated' if created else 'applicationsUpdated'] += 1
     return summary

@@ -145,3 +145,10 @@ class CrewTest(OfficialsTestCase):
         official = self.make_official('Quagga', pronouns='He/him')
         self.client.put(f'{BASE}/officials/?id={official["id"]}', {'derbyName': 'Quagga', 'pronouns': 'He/him', 'notes': 'x'}, format='json')
         self.assertEqual(Official.objects.get(id=official['id']).manual_fields, [])
+
+    def test_name_only_entries_also_cannot_mix_skating_and_non_skating(self):
+        _, game = self.make_game()
+        self.client.post(f'{BASE}/crew/', {'gameId': game['id'], 'position': 'HR', 'officialName': 'Jane'}, format='json')
+        response = self.client.post(f'{BASE}/crew/', {'gameId': game['id'], 'position': 'SK', 'officialName': 'jane'}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('non-skating', response.data['position'][0])

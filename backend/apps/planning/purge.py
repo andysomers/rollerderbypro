@@ -4,14 +4,22 @@ Email addresses are only needed to contact the officials while the event is orga
 same rule: when it exists, it is removed here too and only `Official.cv_url` stays.
 """
 import datetime
+import logging
 import time
 
 from django.utils import timezone
 
 from .models import Event, OfficialApplication
 
+logger = logging.getLogger(__name__)
 _last_run = None
 THROTTLE_SECONDS = 3600
+
+
+def contacts_expired(event, today=None):
+    """True when the event is past its retention period, so no email address may be kept for it any more."""
+    today = today or timezone.localdate()
+    return event.end_date + datetime.timedelta(weeks=event.contact_retention_weeks) < today
 
 
 def purge_expired_contacts(today=None, dry_run=False):
@@ -19,7 +27,7 @@ def purge_expired_contacts(today=None, dry_run=False):
     today = today or timezone.localdate()
     cleared = 0
     for event in Event.objects.filter(applications__email__gt='').distinct():
-        if event.end_date + datetime.timedelta(weeks=event.contact_retention_weeks) >= today:
+        if not contacts_expired(event, today):
             continue
         applications = OfficialApplication.objects.filter(event=event, email__gt='')
         cleared += applications.count()
@@ -33,5 +41,9 @@ def purge_if_due():
     global _last_run
     if _last_run is not None and time.monotonic() - _last_run < THROTTLE_SECONDS:
         return
+    try:
+        purge_expired_contacts()
+    except Exception:  # never fail a request because of the clean-up; it is tried again on the next listing
+        logger.exception('Purging officials contacts failed')
+        return
     _last_run = time.monotonic()
-    purge_expired_contacts()

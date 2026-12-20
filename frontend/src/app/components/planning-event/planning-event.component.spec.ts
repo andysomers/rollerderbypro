@@ -80,7 +80,7 @@ describe('PlanningEventComponent', () => {
     expect(comp.games.length).toBe(1);
     expect(comp.charters[0].skaters.length).toBe(2);
     expect(pageState.data.title).toBe('Spring');
-    expect(action('New Game').visible).toBe(true);
+    expect(action('New Game')).toBeUndefined();
   });
 
   it('a new event is saved when the name and dates are filled in, and opens afterwards', () => {
@@ -129,12 +129,11 @@ describe('PlanningEventComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/planning']);
   });
 
-  it('a one-day event lists its games flat; a multi-day event lists them per day with an add button that pre-fills the day', () => {
+  it('games are listed per day, for a one-day event too, with an add button per day that pre-fills the day', () => {
     const comp = configure(5);
-    expect(comp.multiDay).toBe(false);
+    expect(comp.days.map(d => d.date)).toEqual(['2026-04-12']);
     service.getEvent.mockReturnValue(of({...event, startDate: '2026-04-12', endDate: '2026-04-14'}));
     comp.refresh();
-    expect(comp.multiDay).toBe(true);
     expect(comp.days.map(d => d.date)).toEqual(['2026-04-12', '2026-04-13', '2026-04-14']);
     expect(comp.days[0].games.length).toBe(1);
     expect(comp.days[1].games.length).toBe(0);

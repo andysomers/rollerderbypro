@@ -63,9 +63,7 @@
           </div>
           <div class="list">
             @for (day of days; track day.date) {
-              @if (multiDay) {
-                <div class="list-text-faded" data-testid="planning-day">{{ day.date }}</div>
-              }
+              <div class="list-text-faded" data-testid="planning-day">{{ day.date }}</div>
               @for (game of day.games; track game.id) {
                 <div class="list-item-secondary" data-testid="planning-game-row" (click)="goToGame(game.id)">
                   <div class="list-text-secondary">
@@ -74,17 +72,14 @@
                   </div>
                 </div>
               }
-              @if (multiDay && day.games.length === 0) {
+              @if (day.games.length === 0) {
                 <div class="list-item-secondary"><div class="list-text-message">No games planned</div></div>
               }
-              @if (multiDay && canEdit) {
+              @if (canEdit) {
                 <button class="button-secondary" type="button" data-testid="add-game-on-day" (click)="addGame(day.date)">
                   Add game on {{ day.date }}
                 </button>
               }
-            }
-            @if (!multiDay && games.length === 0) {
-              <div class="list-item-secondary"><div class="list-text-message">No games planned</div></div>
             }
           </div>
         </div>

@@ -159,11 +159,7 @@ export class PlanningEventComponent implements OnInit {
     return [...dates].sort().map(date => ({date, games: this.games.filter(g => local(g.startTime) === date)}));
   }
 
-  get multiDay(): boolean {
-    return this.days.length > 1;
-  }
-
-  public addGame(date?: string): void {
+  public addGame(date: string): void {
     RouterTools.goToPlanningGame(this.router, this.eventId!, 'new', date);
   }
 
@@ -230,15 +226,6 @@ export class PlanningEventComponent implements OnInit {
             active: false,
             primary: false,
             onClick: () => RouterTools.goToPlanningEventImport(this.router, this.eventId!)
-          },
-          {
-            text: 'New Game',
-            icon: 'add',
-            visible: this.canEdit && hasEvent,
-            enabled: true,
-            active: false,
-            primary: false,
-            onClick: () => this.addGame()
           },
           {
             text: 'New Charter',

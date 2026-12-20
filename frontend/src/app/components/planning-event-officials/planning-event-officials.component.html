@@ -69,44 +69,6 @@
             <div class="list-item-secondary"><div class="list-text-message">No officials yet</div></div>
           }
         </div>
-        @if (canEdit && !showAddForm) {
-          <div class="form">
-            <button class="button-primary" type="button" data-testid="show-add-application" (click)="showAddForm = true">Add an official</button>
-          </div>
-        }
-        @if (canEdit && showAddForm) {
-          <div class="form">
-            <div class="field">
-              <label class="field-label">Add an official</label>
-              <app-select
-                title="Official"
-                [selection]="applyOfficialId"
-                [values]="availableOfficialIds"
-                [renderer]="officialRenderer"
-                (selectEvent)="applyOfficialId = $event"
-              ></app-select>
-            </div>
-            <div class="field">
-              @for (position of positions; track position.code) {
-                <app-checkbox
-                  [text]="position.name"
-                  [checked]="applyPositions.has(position.code)"
-                  (checked)="togglePosition(position.code, $event)"
-                ></app-checkbox>
-              }
-            </div>
-            <button class="button-secondary" type="button" data-testid="cancel-add-application" (click)="showAddForm = false">Cancel</button>
-            <button
-              class="button-primary"
-              type="button"
-              data-testid="add-application"
-              [disabled]="!applyOfficialId"
-              (click)="addApplication()"
-            >
-              Add official
-            </button>
-          </div>
-        }
       </div>
     </div>
   }

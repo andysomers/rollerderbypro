@@ -33,13 +33,6 @@ describe('PlanningEventOfficialsComponent', () => {
         .mockImplementation((id: number, body: any) =>
           of({id, eventId: 5, officialId: 1, positions: ['HNSO'], status: 'active', statusNote: '', crewCount: 2, ...body})
         ),
-      getPositions: vi.fn().mockReturnValue(
-        of([
-          {code: 'HR', name: 'Head Referee', kind: 'so'},
-          {code: 'JT', name: 'Jam Timer', kind: 'nso'}
-        ])
-      ),
-      createApplication: vi.fn().mockReturnValue(of({})),
       deleteApplication: vi.fn().mockReturnValue(of(undefined))
     };
     notificationService = {show: vi.fn()};
@@ -67,10 +60,9 @@ describe('PlanningEventOfficialsComponent', () => {
     expect(pageState.data.title).toBe('Spring: officials');
   });
 
-  it('lists the officials who applied and offers only those who did not apply yet', () => {
+  it('lists the officials who applied', () => {
     const comp = configure();
     expect(comp.officialName(1)).toBe('Quagga');
-    expect(comp.availableOfficialIds).toEqual([2]);
   });
 
   it('marks an application as withdrawn and warns when that official is still in a crew', () => {
@@ -81,20 +73,8 @@ describe('PlanningEventOfficialsComponent', () => {
     expect(notificationService.show).toHaveBeenCalled();
   });
 
-  it('adds an official with chosen positions, marking skating or non-skating from them, and removes one', () => {
+  it('removes an application', () => {
     const comp = configure();
-    comp.applyOfficialId = 2;
-    comp.togglePosition('HR', true);
-    comp.showAddForm = true;
-    comp.addApplication();
-    expect(service.createApplication).toHaveBeenCalledWith({
-      eventId: 5,
-      officialId: 2,
-      appliesSo: true,
-      appliesNso: false,
-      positions: ['HR']
-    });
-    expect(comp.showAddForm).toBe(false);
     comp.removeApplication(8);
     expect(service.deleteApplication).toHaveBeenCalledWith(8);
   });

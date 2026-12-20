@@ -122,10 +122,6 @@ export class PlanningService {
     return this.http.get<Official>(`${this.base}/officials/?id=${id}`);
   }
 
-  public createOfficial(official: Partial<Official>): Observable<Official> {
-    return this.http.post<Official>(`${this.base}/officials/`, official);
-  }
-
   public updateOfficial(id: number, official: Partial<Official>): Observable<Official> {
     return this.http.put<Official>(`${this.base}/officials/?id=${id}`, official);
   }
@@ -136,10 +132,6 @@ export class PlanningService {
 
   public getApplications(eventId: number): Observable<OfficialApplication[]> {
     return this.http.get<OfficialApplication[]>(`${this.base}/applications/?eventId=${eventId}`);
-  }
-
-  public createApplication(application: Partial<OfficialApplication>): Observable<OfficialApplication> {
-    return this.http.post<OfficialApplication>(`${this.base}/applications/`, application);
   }
 
   public updateApplication(id: number, application: Partial<OfficialApplication>): Observable<OfficialApplication> {

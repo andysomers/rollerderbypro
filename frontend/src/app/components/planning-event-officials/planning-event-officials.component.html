@@ -30,14 +30,16 @@
               </div>
               @if (canEdit) {
                 <div class="list-icons">
-                  <app-select
-                    title="Status"
-                    [selection]="application.status"
-                    [values]="statuses"
-                    [renderer]="statusRenderer"
-                    [includeEmpty]="false"
-                    (selectEvent)="setStatus(application, $event)"
-                  ></app-select>
+                  <div class="status-select">
+                    <app-select
+                      title="Status"
+                      [selection]="application.status"
+                      [values]="statuses"
+                      [renderer]="statusRenderer"
+                      [includeEmpty]="false"
+                      (selectEvent)="setStatus(application, $event)"
+                    ></app-select>
+                  </div>
                   <button
                     class="list-action-icon"
                     type="button"

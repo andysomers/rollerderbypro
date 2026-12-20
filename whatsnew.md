@@ -25,6 +25,7 @@
 - Sheets that are private or that look different than expected are not imported; the app says what to check.
 - Legal names, phone numbers and the community question from the form are not imported.
 - If an official who applied has already been put in a crew, importing again does not change their application. The import shows what the sheet would change, and you choose whether to apply it.
+- Applications marked as withdrawn or not considered are never brought back by an import; the import lists them as left as they are.
 
 ## 2026-12-16
 

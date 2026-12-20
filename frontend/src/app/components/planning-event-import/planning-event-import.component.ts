@@ -131,7 +131,7 @@ export class PlanningEventImportComponent implements OnInit {
       sheetUrl: this.sheetUrl.trim(),
       tab: item.tab,
       applyFor,
-      utcOffsetMinutes: new Date().getTimezoneOffset()
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone
     };
     this.planningService.importSheet(item.kind, body).subscribe({
       next: result => {
@@ -165,6 +165,9 @@ export class PlanningEventImportComponent implements OnInit {
       ];
     } else {
       lines = [`${item.tab}: ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added.`];
+    }
+    if (result.rosterKept) {
+      lines.push('The game already had a roster, so it was left as it is.');
     }
     if (result.applicationsKept?.length) {
       lines.push(`Left as they are (withdrawn or not considered): ${result.applicationsKept.join(', ')}.`);

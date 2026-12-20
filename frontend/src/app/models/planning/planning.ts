@@ -150,4 +150,5 @@ export interface SheetImportResult {
   skatersSkipped?: string[];
   gameCreated?: boolean;
   rosterSkaters?: number;
+  rosterKept?: boolean;
 }

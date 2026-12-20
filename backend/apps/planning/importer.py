@@ -1,5 +1,6 @@
 """Writing parsed sheet rows into the planning tables. Repeatable: new rows are added, existing ones updated, hand edits kept."""
 import datetime
+import zoneinfo
 
 from django.db import transaction
 
@@ -98,16 +99,22 @@ def import_rosters(event, parsed):
 
 
 @transaction.atomic
-def import_igrf(event, parsed, utc_offset_minutes=0):
+def import_igrf(event, parsed, timezone_name='UTC'):
     """Fill charters and the game roster from an IGRF: both teams as charters, the game they play, and who is on its roster.
 
-    Charters and skaters follow `import_rosters`; the game is the one between these two charters (or a new one) and its roster
-    becomes exactly the skaters listed in the IGRF. An empty venue of the event is filled in; nothing else of the event changes.
+    Charters and skaters follow `import_rosters`; the game is the one between these two charters (or a new one) and a side that already has a roster is left alone, so hand edits survive importing again.
     """
     summary = import_rosters(event, parsed['charters'])
     charters = [Charter.objects.get(event=event, team_name__iexact=c['team_name']) for c in parsed['charters']]
-    game = PlannedGame.objects.filter(event=event, home_charter=charters[0], away_charter=charters[1]).first()
-    start = parsed['start'] and (parsed['start'] + datetime.timedelta(minutes=utc_offset_minutes)).replace(tzinfo=datetime.timezone.utc)
+    games = PlannedGame.objects.filter(event=event, home_charter=charters[0], away_charter=charters[1])
+    if parsed['game_number']:
+        games = games.filter(sequence=parsed['game_number'])  # the same two teams can meet twice in one event
+    game = games.first()
+    try:
+        zone = zoneinfo.ZoneInfo(timezone_name)
+    except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+        zone = zoneinfo.ZoneInfo('UTC')
+    start = parsed['start'] and parsed['start'].replace(tzinfo=zone).astimezone(datetime.timezone.utc)
     if game is None:
         game = PlannedGame(event=event, home_charter=charters[0], away_charter=charters[1])
         summary['gameCreated'] = True
@@ -121,18 +128,18 @@ def import_igrf(event, parsed, utc_offset_minutes=0):
     elif not game.start_time:
         game.start_time = datetime.datetime.combine(event.start_date, datetime.time(0, 0), tzinfo=datetime.timezone.utc)
     game.save()
-    RosterEntry.objects.filter(game=game).delete()
-    on_roster = 0
     for side, charter, item in zip((RosterEntry.HOME, RosterEntry.AWAY), charters, parsed['charters'], strict=True):
+        if RosterEntry.objects.filter(game=game, side=side).exists():
+            summary['rosterKept'] = True  # planned by hand already: an import never changes it
+            continue
         names = {s['derby_name'].lower() for s in item['skaters']}
         for skater in charter.skaters.all():
             if skater.derby_name.lower() in names:
-                RosterEntry.objects.create(game=game, side=side, charter_skater=skater)
-                on_roster += 1
+                RosterEntry.objects.get_or_create(game=game, side=side, charter_skater=skater)
     if parsed['venue'] and not event.venue:
         event.venue = parsed['venue']
         event.save(update_fields=['venue'])
-    summary.update({'gameId': game.id, 'rosterSkaters': on_roster})
+    summary.update({'gameId': game.id, 'rosterSkaters': RosterEntry.objects.filter(game=game).count()})
     return summary
 
 

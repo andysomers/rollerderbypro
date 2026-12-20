@@ -472,8 +472,8 @@ def import_sheet(request, kind):
     if kind == 'officials':
         summary = importer.import_officials(user.current_tenant, event, parsed, apply_for)
     elif kind == 'igrf':
-        offset = request.data.get('utcOffsetMinutes', 0)
-        summary = importer.import_igrf(event, parsed, offset if isinstance(offset, int) and not isinstance(offset, bool) else 0)
+        zone = request.data.get('timeZone')
+        summary = importer.import_igrf(event, parsed, zone if isinstance(zone, str) else 'UTC')
     else:
         summary = importer.import_rosters(event, parsed)
     return Response({'status': 'ok', 'tab': name, 'warnings': warnings, **summary})

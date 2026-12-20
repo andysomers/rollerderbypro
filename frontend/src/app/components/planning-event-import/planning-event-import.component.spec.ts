@@ -30,26 +30,24 @@ describe('PlanningEventImportComponent', () => {
     service = {
       getEvent: vi.fn().mockReturnValue(of({...event, sheetUrl})),
       previewImport: vi.fn().mockReturnValue(of({status: 'ok', items})),
-      importSheet: vi
-        .fn()
-        .mockImplementation((kind: string) =>
-          of({
-            status: 'ok',
-            tab: 'T',
-            officialsCreated: 2,
-            officialsUpdated: 0,
-            applicationsCreated: 2,
-            applicationsUpdated: 0,
-            chartersCreated: 1,
-            skatersAdded: 4,
-            gameCreated: true,
-            rosterSkaters: 4,
-            conflicts:
-              kind === 'officials'
-                ? [{applicationId: 8, official: 'Quagga', current: {positions: ['HR']}, incoming: {positions: ['JT']}}]
-                : []
-          })
-        )
+      importSheet: vi.fn().mockImplementation((kind: string) =>
+        of({
+          status: 'ok',
+          tab: 'T',
+          officialsCreated: 2,
+          officialsUpdated: 0,
+          applicationsCreated: 2,
+          applicationsUpdated: 0,
+          chartersCreated: 1,
+          skatersAdded: 4,
+          gameCreated: true,
+          rosterSkaters: 4,
+          conflicts:
+            kind === 'officials'
+              ? [{applicationId: 8, official: 'Quagga', current: {positions: ['HR']}, incoming: {positions: ['JT']}}]
+              : []
+        })
+      )
     };
     router = {navigate: vi.fn()};
     pageState = PageState.create({} as Router);

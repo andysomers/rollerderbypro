@@ -176,7 +176,7 @@ export class PlanningService {
 
   public importSheet(
     kind: ImportKind,
-    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]; utcOffsetMinutes?: number}
+    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]; timeZone?: string}
   ): Observable<SheetImportResult> {
     return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }

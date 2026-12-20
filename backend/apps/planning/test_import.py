@@ -296,7 +296,7 @@ class IgrfImportTest(ImportTestCase):
     def test_an_igrf_fills_the_charters_the_game_and_its_roster_and_the_venue_only(self):
         event = self.make_event()
         with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
-            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL, utcOffsetMinutes=-60)
+            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL, timeZone='Europe/Brussels')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual((response.data['status'], response.data['chartersCreated'], response.data['skatersAdded']), ('ok', 2, 4))
         self.assertEqual(sorted(Charter.objects.values_list('team_name', 'league_name')), [('Crime City', 'Crime City Rollers'), ('One Love', 'Antwerp Roller Derby')])
@@ -317,8 +317,19 @@ class IgrfImportTest(ImportTestCase):
             response = self.post_import('igrf', event['id'])
         self.assertEqual(PlannedGame.objects.count(), 1)
         self.assertFalse(response.data['gameCreated'])
-        self.assertEqual(RosterEntry.objects.filter(side='home').count(), 1)
-        self.assertEqual(RosterEntry.objects.filter(side='away').count(), 3)
+        self.assertTrue(response.data['rosterKept'])
+        self.assertEqual(RosterEntry.objects.filter(side='home').count(), 2)  # an existing roster is not touched by importing again
+        self.assertEqual(RosterEntry.objects.filter(side='away').count(), 2)
+
+    def test_the_same_two_teams_meeting_twice_are_two_games(self):
+        event = self.make_event()
+        second = igrf_rows()
+        second[0][11] = '4 GAME # '
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        with fake_sheets({'2': second}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        self.assertEqual(sorted(PlannedGame.objects.values_list('sequence', flat=True)), [1, 4])
 
     def test_a_tab_that_is_not_an_igrf_needs_manual_review(self):
         event = self.make_event()

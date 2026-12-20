@@ -171,7 +171,8 @@
   @extend .list-action-base;
 
   &:hover {
-    background-color: variables.$button-secondary-hover-background-color;
+    background-color: var(--secondary-700, #{colors.$secondary-700});
+    border-color: var(--secondary-600, #{colors.$secondary-600});
   }
 }
 
@@ -189,7 +190,8 @@
   width: variables.$list-item-min-height;
 
   &:hover {
-    background-color: variables.$button-secondary-hover-background-color;
+    background-color: var(--secondary-700, #{colors.$secondary-700});
+    border-color: var(--secondary-600, #{colors.$secondary-600});
   }
 }
 

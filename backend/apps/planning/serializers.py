@@ -185,6 +185,11 @@ class OfficialApplicationSerializer(serializers.ModelSerializer):
         if self.instance is not None and (
                 ('event' in attrs and attrs['event'] != self.instance.event) or ('official' in attrs and attrs['official'] != self.instance.official)):
             raise serializers.ValidationError('An application cannot be moved to another event or official')
+        so = attrs.get('applies_so', getattr(self.instance, 'applies_so', False))
+        nso = attrs.get('applies_nso', getattr(self.instance, 'applies_nso', False))
+        for code in attrs.get('positions', getattr(self.instance, 'positions', [])):
+            if (KIND[code] == 'so' and not so) or (KIND[code] == 'nso' and not nso):
+                raise serializers.ValidationError({'positions': f'{code} does not match what the official applied as'})
         event = attrs.get('event')
         official = attrs.get('official')
         if self.instance is None and OfficialApplication.objects.filter(event=event, official=official).exists():
@@ -219,9 +224,11 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
         official = attrs.get('official', getattr(self.instance, 'official', None))
         position = attrs.get('position', getattr(self.instance, 'position', None))
         if official is not None:
-            attrs['official_name'] = official.derby_name if not attrs.get('official_name') else attrs['official_name']
-            if not attrs.get('pronouns') and 'pronouns' not in attrs:
-                attrs['pronouns'] = official.pronouns
+            # Name and pronouns are copied when the official is chosen; later edits to them stay.
+            if self.instance is None or 'official' in attrs:
+                fill_blank(attrs, 'official_name', official.derby_name)
+                if 'pronouns' not in attrs:
+                    attrs['pronouns'] = official.pronouns
             others = CrewAssignment.objects.filter(game=game, official=official)
             if self.instance is not None:
                 others = others.exclude(pk=self.instance.pk)
@@ -232,6 +239,13 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'position': f'{official.derby_name} is already planned as {"skating" if KIND[mixed[0]] == "so" else "non-skating"} '
                                 f'official ({mixed[0]}) in this game and cannot also be a {"skating" if KIND[position] == "so" else "non-skating"} official'})
-        elif not (attrs.get('official_name') or getattr(self.instance, 'official_name', '')):
-            raise serializers.ValidationError({'officialName': 'Choose an official or enter a name'})
+        else:
+            name = (attrs.get('official_name') or getattr(self.instance, 'official_name', '')).strip()
+            if not name:
+                raise serializers.ValidationError({'officialName': 'Choose an official or enter a name'})
+            same = CrewAssignment.objects.filter(game=game, official__isnull=True, official_name__iexact=name, position=position)
+            if self.instance is not None:
+                same = same.exclude(pk=self.instance.pk)
+            if same.exists():
+                raise serializers.ValidationError({'position': f'{name} already has this position in the game'})
         return attrs

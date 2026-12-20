@@ -83,6 +83,25 @@ def check_in_scope(serializer, user):
     return None
 
 
+SCOPED_IDS = [
+    ('eventId', scoped_events), ('charterId', scoped_charters), ('homeCharterId', scoped_charters), ('awayCharterId', scoped_charters),
+    ('officialId', scoped_officials), ('gameId', scoped_games),
+]
+
+
+def foreign_id_error(data, user):
+    """Ids from another league are refused before any validation can reveal something about them."""
+    if not isinstance(data, dict):
+        return None
+    for api_name, scope in SCOPED_IDS:
+        value = data.get(api_name)
+        if value is None or isinstance(value, bool) or not isinstance(value, int):
+            continue
+        if not scope(user).filter(pk=value).exists():
+            return Response({api_name: 'Not found in the active tenant'}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
 def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, on_update=None):
     """Shared GET / POST / PUT / DELETE for one resource."""
     user = request.user
@@ -99,6 +118,11 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
                 return not_found()
         qs = list_filter(model_qs, request.query_params) if list_filter else model_qs
         return Response(serializer_class(qs, many=True).data)
+
+    if request.method in ('POST', 'PUT'):
+        error = foreign_id_error(request.data, user)
+        if error:
+            return error
 
     if request.method == 'POST':
         serializer = serializer_class(data=request.data, context={'tenant_id': user.current_tenant_id})
@@ -173,7 +197,8 @@ def positions(request):
 def officials(request):
     def on_update(instance, serializer):
         # Fields changed by hand are protected from later sheet imports.
-        fields = {'derby_name', 'pronouns', 'league_name', 'cv_url'} & set(serializer.validated_data)
+        data = serializer.validated_data
+        fields = {f for f in ('derby_name', 'pronouns', 'league_name', 'cv_url') if f in data and data[f] != getattr(instance, f)}
         return {'manual_fields': sorted(set(instance.manual_fields) | fields)}
 
     return crud(

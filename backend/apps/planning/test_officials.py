@@ -109,3 +109,39 @@ class CrewTest(OfficialsTestCase):
         self.user.current_tenant = self.tenant_away
         self.user.save()
         self.assertEqual(self.assign(game['id'], official['id'], 'HR').status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_other_leagues_get_no_hints_through_validation_errors(self):
+        _, game = self.make_game()
+        official = self.make_official('Denial')
+        self.assign(game['id'], official['id'], 'HR')
+        self.user.current_tenant = self.tenant_away
+        self.user.save()
+        response = self.assign(game['id'], official['id'], 'JT')
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertNotIn('Denial', str(response.data))
+
+    def test_editing_a_crew_entry_keeps_hand_edited_name_and_pronouns(self):
+        _, game = self.make_game()
+        official = self.make_official('Denial', pronouns='He/him')
+        entry = self.assign(game['id'], official['id'], 'HR', officialName='Mr Denial', pronouns='They/them').data
+        moved = self.client.put(f'{BASE}/crew/?id={entry["id"]}', {'position': 'IPR'}, format='json')
+        self.assertEqual((moved.data['officialName'], moved.data['pronouns']), ('Mr Denial', 'They/them'))
+
+    def test_name_only_entries_cannot_repeat_a_position(self):
+        _, game = self.make_game()
+        body = {'gameId': game['id'], 'position': 'SK', 'officialName': 'Guest'}
+        self.assertEqual(self.client.post(f'{BASE}/crew/', body, format='json').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self.client.post(f'{BASE}/crew/', body, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_application_positions_must_match_what_was_ticked(self):
+        event = self.make_event()
+        official = self.make_official('Quagga')
+        body = {'eventId': event['id'], 'officialId': official['id'], 'appliesNso': True, 'positions': ['HR', 'JT']}
+        self.assertEqual(self.client.post(f'{BASE}/applications/', body, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+        body['appliesSo'] = True
+        self.assertEqual(self.client.post(f'{BASE}/applications/', body, format='json').status_code, status.HTTP_201_CREATED)
+
+    def test_saving_an_official_unchanged_does_not_count_as_a_hand_edit(self):
+        official = self.make_official('Quagga', pronouns='He/him')
+        self.client.put(f'{BASE}/officials/?id={official["id"]}', {'derbyName': 'Quagga', 'pronouns': 'He/him', 'notes': 'x'}, format='json')
+        self.assertEqual(Official.objects.get(id=official['id']).manual_fields, [])

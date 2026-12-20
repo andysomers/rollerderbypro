@@ -1,0 +1,75 @@
+<div class="page">
+  @if (loading) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="subtitle"><app-icon name="groups"></app-icon> Charter</div>
+        </div>
+        <div class="form">
+          <div class="field">
+            <label class="field-label" for="teamName">Team name</label>
+            <input type="text" class="field-text" id="teamName" [disabled]="!canEdit" [value]="teamName" (input)="setText('teamName', $event)" />
+            @if (errors['teamName']) {
+              <div class="field-error">{{ errors['teamName'] }}</div>
+            }
+          </div>
+          <div class="field">
+            <label class="field-label" for="leagueName">League</label>
+            <input type="text" class="field-text" id="leagueName" [disabled]="!canEdit" [value]="leagueName" (input)="setText('leagueName', $event)" />
+          </div>
+        </div>
+      </div>
+      @if (charter) {
+        <div class="card">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="person"></app-icon> Skaters ({{ charter.skaters.length }}/{{ maxSkaters }})</div>
+          </div>
+          <div class="list">
+            @for (skater of charter.skaters; track skater.id) {
+              <div class="list-item-secondary" data-testid="charter-skater-row">
+                <div class="list-text-secondary">
+                  <div>{{ skater.derbyNumber }} {{ skater.derbyName }}</div>
+                  @if (skater.pronouns) {
+                    <div class="list-text-faded">{{ skater.pronouns }}</div>
+                  }
+                </div>
+                @if (canEdit) {
+                  <div class="list-icons">
+                    <button class="list-action-icon" type="button" title="Captain" (click)="toggleCaptain(skater.id, !skater.isCaptain)">
+                      <app-icon [name]="skater.isCaptain ? 'star_full' : 'star'"></app-icon>
+                    </button>
+                    <button class="list-action-icon" type="button" title="Remove" data-testid="remove-skater" (click)="removeSkater(skater.id)">
+                      <app-icon name="delete"></app-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            @if (charter.skaters.length === 0) {
+              <div class="list-item-secondary"><div class="list-text-message">No skaters yet</div></div>
+            }
+          </div>
+          @if (canEdit && charter.skaters.length < maxSkaters) {
+            <div class="form">
+              <div class="field">
+                <label class="field-label" for="newName">Derby name</label>
+                <input type="text" class="field-text" id="newName" [value]="newName" (input)="setText('newName', $event)" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="newNumber">Number</label>
+                <input type="text" class="field-text" id="newNumber" [value]="newNumber" (input)="setText('newNumber', $event)" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="newPronouns">Pronouns</label>
+                <input type="text" class="field-text" id="newPronouns" [value]="newPronouns" (input)="setText('newPronouns', $event)" />
+              </div>
+              <button class="button-primary" type="button" data-testid="add-skater" [disabled]="!canAddSkater" (click)="addSkater()">Add skater</button>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

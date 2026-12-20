@@ -121,6 +121,16 @@ export class PageState {
           onClick: () => RouterTools.goToGames(router),
         },
         {
+          text: 'Planning',
+          icon: 'calendar',
+          visible: true,
+          enabled: false,
+          scope: Scope.PLANNING_READ,
+          path: '/planning',
+          isAdmin: false,
+          onClick: () => RouterTools.goToPlanning(router),
+        },
+        {
           text: 'Administration',
           icon: 'accounts',
           visible: true,

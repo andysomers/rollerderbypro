@@ -1,0 +1,27 @@
+<div class="page">
+  @if (loading) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="cards">
+      <div class="card">
+        <div class="list">
+          @for (event of filteredEvents; track event.id) {
+            <div class="list-item-secondary" data-testid="planning-event-row" (click)="goToEvent(event.id)">
+              <div class="list-text-secondary">
+                <div>{{ event.name }}</div>
+                <div class="list-text-faded">
+                  {{ event.startDate }}{{ event.endDate !== event.startDate ? ' - ' + event.endDate : '' }}{{ event.venue ? ' · ' + event.venue : '' }}
+                </div>
+              </div>
+            </div>
+          }
+          @if (filteredEvents.length === 0) {
+            <div class="list-item-secondary">
+              <div class="list-text-message">No events found</div>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

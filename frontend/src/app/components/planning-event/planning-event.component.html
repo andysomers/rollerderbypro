@@ -1,0 +1,92 @@
+<div class="page">
+  @if (loading) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="subtitle"><app-icon name="calendar"></app-icon> Event</div>
+        </div>
+        <div class="form">
+          <div class="field">
+            <label class="field-label" for="eventName">Name</label>
+            <input type="text" class="field-text" id="eventName" [disabled]="!canEdit" [value]="name" (input)="set('name', $event)" />
+            @if (errors['name']) {
+              <div class="field-error">{{ errors['name'] }}</div>
+            }
+          </div>
+          <div class="field">
+            <label class="field-label" for="eventStart">First day</label>
+            <input type="date" class="field-text" id="eventStart" [disabled]="!canEdit" [value]="startDate" (input)="set('startDate', $event)" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="eventEnd">Last day</label>
+            <input type="date" class="field-text" id="eventEnd" [disabled]="!canEdit" [value]="endDate" (input)="set('endDate', $event)" />
+            @if (errors['endDate']) {
+              <div class="field-error">{{ errors['endDate'] }}</div>
+            }
+          </div>
+          <div class="field">
+            <label class="field-label" for="eventVenue">Venue</label>
+            <input type="text" class="field-text" id="eventVenue" [disabled]="!canEdit" [value]="venue" (input)="set('venue', $event)" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="eventNotes">Notes</label>
+            <input type="text" class="field-text" id="eventNotes" [disabled]="!canEdit" [value]="notes" (input)="set('notes', $event)" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="eventRetention">Remove officials' email addresses after (weeks)</label>
+            <input
+              type="number"
+              min="0"
+              max="52"
+              class="field-text"
+              id="eventRetention"
+              [disabled]="!canEdit"
+              [value]="retentionWeeks"
+              (input)="setRetention($event)"
+            />
+          </div>
+        </div>
+      </div>
+      @if (event) {
+        <div class="card">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="whistle"></app-icon> Games</div>
+          </div>
+          <div class="list">
+            @for (game of games; track game.id) {
+              <div class="list-item-secondary" data-testid="planning-game-row" (click)="goToGame(game.id)">
+                <div class="list-text-secondary">
+                  <div>{{ game.homeTeamName || 'TBD' }} vs {{ game.awayTeamName || 'TBD' }}</div>
+                  <div class="list-text-faded">{{ game.startTime.substring(0, 16).replace('T', ' ') }}</div>
+                </div>
+              </div>
+            }
+            @if (games.length === 0) {
+              <div class="list-item-secondary"><div class="list-text-message">No games planned</div></div>
+            }
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="groups"></app-icon> Charters</div>
+          </div>
+          <div class="list">
+            @for (charter of charters; track charter.id) {
+              <div class="list-item-secondary" data-testid="planning-charter-row" (click)="goToCharter(charter.id)">
+                <div class="list-text-secondary">
+                  <div>{{ charter.teamName }}</div>
+                  <div class="list-text-faded">{{ charter.skaters.length }} skaters</div>
+                </div>
+              </div>
+            }
+            @if (charters.length === 0) {
+              <div class="list-item-secondary"><div class="list-text-message">No charters yet</div></div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>

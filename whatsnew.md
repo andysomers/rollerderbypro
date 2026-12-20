@@ -2,6 +2,15 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-20
+
+### Planning: events, games, charters and rosters
+
+- A new "Planning" menu entry (for people who can manage a league) to plan events with several games on a day.
+- Each game has a start time, venue and home and away team (a team name, or a charter).
+- A charter lists up to 20 skaters a team brings to the event. For each game you tick which of them play, so a skater can be on the charter but out for one game.
+- Planning is separate from live tracking: renaming or deleting a team or skater never changes a plan, and plans never change tracked games.
+
 ## 2026-12-16
 
 ### Formatted skill descriptions

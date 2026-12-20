@@ -23,6 +23,10 @@
 - Sheets that are private or that look different than expected are not imported; the app says what to check.
 - Legal names, phone numbers and the community question from the form are not imported.
 
+### Planning: officials' email addresses are removed after the event
+
+- Email addresses that officials give in the form are only kept to contact them. They are removed automatically a number of weeks after the event ends (2 by default, set per event). Their name, positions and CV link stay.
+
 ## 2026-12-16
 
 ### Formatted skill descriptions

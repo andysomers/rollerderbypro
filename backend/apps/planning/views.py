@@ -14,6 +14,7 @@ from apps.stats.views import scoped_skaters, scoped_teams
 from apps.users.scopes import Scope, get_scopes_for_user
 
 from . import importer, sheets
+from .purge import purge_if_due
 from .models import Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame, RosterEntry
 from .positions import POSITIONS
 from .serializers import (
@@ -172,6 +173,8 @@ def by_event(qs, params):
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def events(request):
+    if request.method == 'GET':
+        purge_if_due()  # personal data of past events is removed even where the command is not scheduled
     if request.method == 'POST' and not request.user.current_tenant_id:
         return Response({'error': 'No active league'}, status=status.HTTP_400_BAD_REQUEST)
     return crud(request, scoped_events(request.user), EventSerializer, on_create=lambda user, serializer: {'tenant_id': user.current_tenant_id})

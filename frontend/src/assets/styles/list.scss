@@ -44,9 +44,9 @@
     background-color: variables.$list-item-secondary-hover-background-color;
   }
 
-  // A dropdown in a hovered row has the same colour as the row on hover: make it stand out like the action buttons.
+  // A dropdown in a hovered row has the same colour as the row on hover: make it stand out like the action buttons (darker than the row, so the text keeps its contrast).
   &:hover .select:hover:not(.select-disabled) {
-    background-color: var(--secondary-700, #{colors.$secondary-700});
+    background-color: var(--secondary-1400, #{colors.$secondary-1400});
   }
 }
 
@@ -176,8 +176,8 @@
   @extend .list-action-base;
 
   &:hover {
-    background-color: var(--secondary-700, #{colors.$secondary-700});
-    border-color: var(--secondary-600, #{colors.$secondary-600});
+    background-color: var(--secondary-1400, #{colors.$secondary-1400});
+    border-color: var(--secondary-800, #{colors.$secondary-800});
   }
 }
 
@@ -195,8 +195,8 @@
   width: variables.$list-item-min-height;
 
   &:hover {
-    background-color: var(--secondary-700, #{colors.$secondary-700});
-    border-color: var(--secondary-600, #{colors.$secondary-600});
+    background-color: var(--secondary-1400, #{colors.$secondary-1400});
+    border-color: var(--secondary-800, #{colors.$secondary-800});
   }
 }
 

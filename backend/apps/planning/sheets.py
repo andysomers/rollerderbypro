@@ -84,8 +84,8 @@ OFFICIAL_COLUMNS = {
     'email': lambda h: h.startswith('email') or h.startswith('e-mail'),
     'cv': lambda h: 'cv' in h.split() or h.startswith('officials cv') or 'cv (' in h,
     'apply_as': lambda h: h.startswith('i would like to apply as'),
-    'so_positions': lambda h: 'skating official' in h and 'non-skating' not in h and 'position' in h,
-    'nso_positions': lambda h: 'non-skating official' in h and 'position' in h,
+    'so_positions': lambda h: 'skating official' in h and 'non skating' not in h and 'position' in h,
+    'nso_positions': lambda h: 'non skating official' in h and 'position' in h,
     'pronouns': lambda h: h.startswith('pronoun'),
     'remarks': lambda h: h.startswith('anything you would like to add') or h in ('remarks', 'comments'),
 }
@@ -101,14 +101,15 @@ POSITION_WORDS = {
     'penalty box manager': 'PBM', 'pbm': 'PBM', 'penalty box timer': 'PBT', 'pbt': 'PBT', 'stats': 'STATS',
     'alternate nso': 'ALTN', 'altn': 'ALTN', 'alternate non skating official': 'ALTN',
 }
-NOT_APPLYING = ('i am not applying', 'not applying', 'n/a', 'none')
+NOT_APPLYING = ('i am not applying',)
+NOT_APPLYING_EXACT = ('not applying', 'n/a', 'none', 'no', '-')
 
 
 def find_columns(header, rules):
     """{field: column index} for the fields whose header is present."""
     columns = {}
     for index, cell in enumerate(header):
-        text = normalise(cell)
+        text = normalise(cell).replace('-', ' ')
         if not text:
             continue
         for field, rule in rules.items():
@@ -117,10 +118,18 @@ def find_columns(header, rules):
     return columns
 
 
+def clip(value, length, what, warnings):
+    """A value cut to the length the table allows, with a warning."""
+    if len(value) > length:
+        warnings.append(f'{what} is longer than {length} characters and was shortened.')
+        return value[:length]
+    return value
+
+
 def parse_positions(text, kind):
     """(codes, unknown names) from a comma-separated list of position names or codes of one kind."""
     codes, unknown = [], []
-    if normalise(text).startswith(NOT_APPLYING):
+    if normalise(text).startswith(NOT_APPLYING) or normalise(text) in NOT_APPLYING_EXACT:
         return codes, unknown
     for part in (text or '').split(','):
         word = normalise(part)
@@ -160,13 +169,14 @@ def parse_officials(rows):
         for unknown in unknown_so + unknown_nso:
             warnings.append(f'Row {number} ({name}): unknown position "{unknown}" was skipped.')
         apply_as = normalise(cell(row, 'apply_as'))
+        where = f'Row {number} ({name[:30]})'
         officials.append({
-            'derby_name': name,
-            'pronouns': cell(row, 'pronouns'),
-            'league_name': ' '.join(cell(row, 'league').split()),
-            'cv_url': cell(row, 'cv') if re.match(r'https?://\S+$', cell(row, 'cv')) else '',
+            'derby_name': clip(name, 100, f'{where}: derby name', warnings),
+            'pronouns': clip(cell(row, 'pronouns'), 50, f'{where}: pronouns', warnings),
+            'league_name': clip(' '.join(cell(row, 'league').split()), 100, f'{where}: league', warnings),
+            'cv_url': clip(cell(row, 'cv'), 500, f'{where}: CV link', warnings) if re.match(r'https?://\S+$', cell(row, 'cv')) else '',
             'cv_text': cell(row, 'cv') if not re.match(r'https?://\S+$', cell(row, 'cv')) else '',
-            'email': cell(row, 'email'),
+            'email': clip(cell(row, 'email'), 254, f'{where}: email', warnings),
             'remarks': cell(row, 'remarks'),
             'applies_so': bool(so) or '(so)' in apply_as,
             'applies_nso': bool(nso) or '(nso)' in apply_as,
@@ -178,7 +188,7 @@ def parse_officials(rows):
 # --- team rosters ---------------------------------------------------------------------------------------------------------------
 
 def parse_rosters(rows):
-    """Charters from a "Team Rosters" tab: [{'team_name', 'league_name', 'skaters': [...]}] (teams without skaters are left out)."""
+    """Charters from a "Team Rosters" tab ([{'team_name', 'league_name', 'skaters': [...]}], teams without skaters left out) and warnings."""
     header_row = next((r for r in rows[:5] if sum(1 for c in r if normalise(c) == 'skater name') >= 1), None)
     if header_row is None:
         raise SheetProblem('This does not look like a team rosters tab: no "Skater Name" column was found.')
@@ -198,23 +208,30 @@ def parse_rosters(rows):
             blocks.append({'index': index, 'team_name': team, 'league_name': league})
     if not blocks:
         raise SheetProblem('No team blocks were found in the rosters tab.')
-    charters = []
+    charters, warnings = [], []
     for block in blocks:
         i = block['index']
         skaters = []
+        empty_rows = 0
         for row in rows[header_index + 1:]:
-            if len(row) <= i or i == 0 or not row[i - 1].strip().isdigit():
-                break
-            name = row[i + 1].strip() if len(row) > i + 1 else ''
-            if not name:
+            cells = row[i - 1:i + 4] if len(row) > i else []
+            skater_name = row[i + 1].strip() if len(row) > i + 1 else ''
+            if i == 0 or skater_name.lower() == 'name' or (len(row) > i and row[i].strip().lower() == 'name'):
+                break  # the next table (staff, bench) starts here
+            if not skater_name:
+                if row and not any(c.strip() for c in cells) and len(skaters) + empty_rows < 40:
+                    empty_rows += 1  # a gap inside the list
+                    continue
+                if not cells:
+                    break
                 continue
             skaters.append({
-                'derby_name': name,
-                'derby_number': row[i].strip() if len(row) > i else '',
+                'derby_name': clip(skater_name, 100, f'Roster {block["team_name"]}: {skater_name[:30]}', warnings),
+                'derby_number': clip(row[i].strip() if len(row) > i else '', 20, f'Roster {block["team_name"]}: number of {skater_name[:30]}', warnings),
                 'is_captain': (row[i + 2].strip().upper() == 'TRUE') if len(row) > i + 2 else False,
-                'pronouns': row[i + 3].strip() if len(row) > i + 3 else '',
+                'pronouns': clip(row[i + 3].strip() if len(row) > i + 3 else '', 50, f'Roster {block["team_name"]}: pronouns of {skater_name[:30]}', warnings),
             })
         name = block['team_name']
         if skaters and name and normalise(name) != 'team name':
             charters.append({'team_name': name, 'league_name': block['league_name'], 'skaters': skaters})
-    return charters
+    return charters, warnings

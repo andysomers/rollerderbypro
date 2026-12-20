@@ -164,3 +164,48 @@ class RostersImportTest(ImportTestCase):
             named = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL, tab='Team Rosters 2')
         self.assertEqual(guess.data['status'], 'needs-review')
         self.assertEqual((named.data['status'], named.data['tab']), ('ok', 'Team Rosters 2'))
+
+
+class ImportRobustnessTest(ImportTestCase):
+    def test_a_renamed_official_is_still_recognised_by_the_sheet_name(self):
+        event = self.make_event()
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        bob = Official.objects.get(derby_name='Bob')
+        self.client.put(f'{BASE}/officials/?id={bob.id}', {'derbyName': 'Bob the Builder'}, format='json')
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            self.post_import('officials', event['id'])
+        self.assertEqual(Official.objects.filter(derby_name__startswith='Bob').count(), 1)
+        self.assertEqual(OfficialApplication.objects.filter(official=bob).count(), 1)
+
+    def test_long_answers_are_shortened_with_a_warning_instead_of_failing(self):
+        rows = [list(r) for r in OFFICIAL_ROWS]
+        rows[1][5] = 'L' * 300
+        event = self.make_event()
+        with fake_sheets({'2': rows}):
+            response = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(response.data['status'], 'ok')
+        self.assertEqual(len(Official.objects.get(derby_name='Ann Onymous').league_name), 100)
+        self.assertTrue(any('shortened' in w for w in response.data['warnings']))
+
+    def test_header_spelling_and_odd_answers_are_tolerated(self):
+        header = [h.replace('non-skating', 'Non Skating').replace('Non-skating', 'Non Skating') for h in OFFICIAL_HEADER]
+        row = list(OFFICIAL_ROWS[1])
+        row[10] = 'None of the above, Jam Timer'
+        event = self.make_event()
+        with fake_sheets({'2': [header, row]}):
+            response = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        application = OfficialApplication.objects.get()
+        self.assertEqual(application.positions, ['HR', 'IPR', 'OPR', 'ALT', 'JT'])
+        self.assertTrue(any('None of the above' in w for w in response.data['warnings']))
+
+    def test_a_gap_in_a_roster_does_not_hide_later_skaters_and_bad_input_is_a_400(self):
+        rows = [list(r) for r in ROSTER_ROWS]
+        rows.insert(2, ['2', '', '', '', '', '', '', '', '', '', '', '', '', '', ''])
+        rows[3][0] = '3'
+        event = self.make_event()
+        with fake_sheets({'3': rows}):
+            response = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(Charter.objects.get(team_name='Pack of Destruction').skaters.count(), 2)
+        self.assertEqual(response.data['status'], 'ok')
+        self.assertEqual(self.post_import('rosters', event['id'], sheetUrl=5).status_code, status.HTTP_400_BAD_REQUEST)

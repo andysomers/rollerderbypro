@@ -116,6 +116,8 @@ class Official(models.Model):
     # Only the link is kept for good; the parsed CV is removed after the event (see the purge command).
     cv_url = models.CharField(max_length=500, blank=True, default='', db_column='cvUrl')
     notes = models.TextField(blank=True, default='')
+    # The derby name as the sheet writes it, so a renamed official is still recognised by the next import.
+    sheet_name = models.CharField(max_length=100, blank=True, default='', db_column='sheetName')
     # Fields edited by hand: a sheet import never overwrites these.
     manual_fields = models.JSONField(default=list, blank=True, db_column='manualFields')
 

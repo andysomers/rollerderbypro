@@ -300,8 +300,10 @@ def import_sheet(request, kind):
         event = scoped_events(user).get(id=event_id)
     except (Event.DoesNotExist, ValueError, TypeError):
         return not_found()
-    url = (request.data.get('sheetUrl') or event.sheet_url or '').strip()
-    tab = (request.data.get('tab') or '').strip() or None
+    url, tab = request.data.get('sheetUrl') or event.sheet_url or '', request.data.get('tab') or ''
+    if not isinstance(url, str) or not isinstance(tab, str):
+        return Response({'error': 'sheetUrl and tab must be text'}, status=status.HTTP_400_BAD_REQUEST)
+    url, tab = url.strip(), tab.strip() or None
     try:
         sheet_id = sheets.sheet_id_from_url(url)
         tabs = sheets.fetch_tabs(sheet_id)
@@ -310,7 +312,7 @@ def import_sheet(request, kind):
             parsed, warnings = sheets.parse_officials(sheets.fetch_rows(sheet_id, gid))
         else:
             name, gid = sheets.pick_tab(tabs, tab, words=['roster'])
-            parsed, warnings = sheets.parse_rosters(sheets.fetch_rows(sheet_id, gid)), []
+            parsed, warnings = sheets.parse_rosters(sheets.fetch_rows(sheet_id, gid))
     except sheets.SheetProblem as problem:
         return Response({'status': 'needs-review', 'message': str(problem)})
 

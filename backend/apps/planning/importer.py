@@ -11,10 +11,14 @@ def import_officials(tenant, event, parsed):
     """Add new officials, update existing ones (matched by derby name) without touching hand-edited fields, and record applications."""
     summary = {'officialsCreated': 0, 'officialsUpdated': 0, 'applicationsCreated': 0, 'applicationsUpdated': 0, 'cvTextOnly': []}
     for item in parsed:
-        official = Official.objects.filter(tenant=tenant, derby_name__iexact=item['derby_name']).first()
+        pool = Official.objects.filter(tenant=tenant)
+        official = pool.filter(sheet_name__iexact=item['derby_name']).first() or pool.filter(derby_name__iexact=item['derby_name']).first()
+        if official is not None and not official.sheet_name:
+            official.sheet_name = item['derby_name']
+            official.save(update_fields=['sheet_name'])
         if official is None:
             official = Official.objects.create(
-                tenant=tenant, derby_name=item['derby_name'], pronouns=item['pronouns'], league_name=item['league_name'], cv_url=item['cv_url'])
+                tenant=tenant, derby_name=item['derby_name'], sheet_name=item['derby_name'], pronouns=item['pronouns'], league_name=item['league_name'], cv_url=item['cv_url'])
             summary['officialsCreated'] += 1
         else:
             changed = []

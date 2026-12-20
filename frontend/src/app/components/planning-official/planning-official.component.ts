@@ -129,7 +129,7 @@ export class PlanningOfficialComponent implements OnInit {
     const hasOfficial = !!this.official;
     this.pageService.invoke(page =>
       page
-        .reset(this.official?.derbyName || 'New Official')
+        .reset(this.official?.derbyName || (this.officialId ? 'Official' : 'New Official'))
         .withBackButton(() => RouterTools.goToPlanningOfficials(this.router))
         .withActions([
           {

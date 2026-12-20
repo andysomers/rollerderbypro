@@ -32,6 +32,12 @@
 - Email addresses that officials give in the form are only kept to contact them. They are removed automatically a number of weeks after the event ends (2 by default, set per event). Their name, positions and CV link stay.
 - The clean-up runs by itself once a day inside the app, no separate scheduled job is needed.
 
+### Planning: games per day and a separate officials screen
+
+- On a multi-day event the games are listed per day, with an "Add game" button under each day that fills in that date.
+- The officials who applied, their status and the import of officials moved from the event page to their own screen (open it from the "Officials" card on the event).
+- Going back to an event, game, charter or official no longer shows "New ..." as its title while it loads.
+
 ## 2026-12-16
 
 ### Formatted skill descriptions

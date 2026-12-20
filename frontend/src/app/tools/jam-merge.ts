@@ -1,4 +1,4 @@
-import {Jam} from "../models/jam";
+import {Jam} from '../models/jam';
 
 /**
  * Shape returned by the jams endpoint when polled incrementally
@@ -10,7 +10,6 @@ export interface JamDelta {
 }
 
 export class JamMerge {
-
   /**
    * Merge an incremental delta into the currently held jam list:
    *  - upsert each changed jam by id,
@@ -32,8 +31,7 @@ export class JamMerge {
       }
     }
 
-    return Array.from(byId.values())
-      .sort((a, b) => (a.period - b.period) || (a.jamNumber - b.jamNumber));
+    return Array.from(byId.values()).sort((a, b) => a.period - b.period || a.jamNumber - b.jamNumber);
   }
 
   /**

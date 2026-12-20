@@ -62,15 +62,28 @@
             <div class="subtitle"><app-icon name="whistle"></app-icon> Games</div>
           </div>
           <div class="list">
-            @for (game of games; track game.id) {
-              <div class="list-item-secondary" data-testid="planning-game-row" (click)="goToGame(game.id)">
-                <div class="list-text-secondary">
-                  <div>{{ game.homeTeamName || 'TBD' }} vs {{ game.awayTeamName || 'TBD' }}</div>
-                  <div class="list-text-faded">{{ game.startTime.substring(0, 16).replace('T', ' ') }}</div>
+            @for (day of days; track day.date) {
+              @if (multiDay) {
+                <div class="list-text-faded" data-testid="planning-day">{{ day.date }}</div>
+              }
+              @for (game of day.games; track game.id) {
+                <div class="list-item-secondary" data-testid="planning-game-row" (click)="goToGame(game.id)">
+                  <div class="list-text-secondary">
+                    <div>{{ game.homeTeamName || 'TBD' }} vs {{ game.awayTeamName || 'TBD' }}</div>
+                    <div class="list-text-faded">{{ game.startTime.substring(0, 16).replace('T', ' ') }}</div>
+                  </div>
                 </div>
-              </div>
+              }
+              @if (multiDay && day.games.length === 0) {
+                <div class="list-item-secondary"><div class="list-text-message">No games planned</div></div>
+              }
+              @if (multiDay && canEdit) {
+                <button class="button-secondary" type="button" data-testid="add-game-on-day" (click)="addGame(day.date)">
+                  Add game on {{ day.date }}
+                </button>
+              }
             }
-            @if (games.length === 0) {
+            @if (!multiDay && games.length === 0) {
               <div class="list-item-secondary"><div class="list-text-message">No games planned</div></div>
             }
           </div>
@@ -95,107 +108,20 @@
         </div>
         <div class="card">
           <div class="card-header">
-            <div class="subtitle"><app-icon name="person"></app-icon> Officials who applied ({{ applications.length }})</div>
+            <div class="subtitle"><app-icon name="person"></app-icon> Officials</div>
           </div>
           <div class="list">
-            @for (application of applications; track application.id) {
-              <div
-                class="list-item-secondary"
-                data-testid="planning-application-row"
-                [class.list-item-disabled]="application.status !== 'active'"
-              >
-                <div class="list-text-secondary">
-                  <div>
-                    {{ officialName(application.officialId) }}
-                    @if (application.status !== 'active') {
-                      <span data-testid="application-status">({{ statusText(application) }})</span>
-                    }
-                  </div>
-                  <div class="list-text-faded">{{ positionNames(application.positions) }}</div>
-                  @if (application.status !== 'active' && application.crewCount > 0) {
-                    <div class="field-error" data-testid="application-crew-warning">
-                      Still planned in {{ application.crewCount }} crew place(s) - remove them there.
-                    </div>
-                  }
-                </div>
-                @if (canEdit) {
-                  <div class="list-icons">
-                    <app-select
-                      title="Status"
-                      [selection]="application.status"
-                      [values]="statuses"
-                      [renderer]="statusRenderer"
-                      [includeEmpty]="false"
-                      (selectEvent)="setStatus(application, $event)"
-                    ></app-select>
-                    <button
-                      class="list-action-icon"
-                      type="button"
-                      title="Remove"
-                      data-testid="remove-application"
-                      (click)="removeApplication(application.id)"
-                    >
-                      <app-icon name="delete"></app-icon>
-                    </button>
-                  </div>
-                }
+            <div class="list-item-secondary" data-testid="planning-officials-link" (click)="goToOfficials()">
+              <div class="list-text-secondary">
+                <div>Officials who applied, positions and import</div>
               </div>
-              @if (canEdit && application.status !== 'active') {
-                <div class="form">
-                  <div class="field">
-                    <label class="field-label">Reason (optional)</label>
-                    <input
-                      type="text"
-                      class="field-text"
-                      data-testid="status-note"
-                      [value]="application.statusNote"
-                      (change)="setStatusNote(application, $event)"
-                    />
-                  </div>
-                </div>
-              }
-            }
-            @if (applications.length === 0) {
-              <div class="list-item-secondary"><div class="list-text-message">No officials yet</div></div>
-            }
-          </div>
-          @if (canEdit) {
-            <div class="form">
-              <div class="field">
-                <label class="field-label">Add an official</label>
-                <app-select
-                  title="Official"
-                  [selection]="applyOfficialId"
-                  [values]="availableOfficialIds"
-                  [renderer]="officialRenderer"
-                  (selectEvent)="applyOfficialId = $event"
-                ></app-select>
-              </div>
-              <div class="field">
-                @for (position of positions; track position.code) {
-                  <app-checkbox
-                    [text]="position.name"
-                    [checked]="applyPositions.has(position.code)"
-                    (checked)="togglePosition(position.code, $event)"
-                  ></app-checkbox>
-                }
-              </div>
-              <button
-                class="button-primary"
-                type="button"
-                data-testid="add-application"
-                [disabled]="!applyOfficialId"
-                (click)="addApplication()"
-              >
-                Add official
-              </button>
             </div>
-          }
+          </div>
         </div>
         @if (canEdit) {
           <div class="card" data-testid="import-card">
             <div class="card-header">
-              <div class="subtitle"><app-icon name="download"></app-icon> Import from the master sheet</div>
+              <div class="subtitle"><app-icon name="download"></app-icon> Import charters from the master sheet</div>
             </div>
             <div class="form">
               <div class="field">
@@ -206,28 +132,11 @@
                 <label class="field-label" for="sheetTab">Tab name (only if it cannot be found by itself)</label>
                 <input type="text" class="field-text" id="sheetTab" [value]="sheetTab" (input)="setSheet('sheetTab', $event)" />
               </div>
-              <button class="button-primary" type="button" data-testid="import-officials" [disabled]="importing" (click)="importFromSheet('officials')">
-                Import officials
-              </button>
-              <button class="button-secondary" type="button" data-testid="import-rosters" [disabled]="importing" (click)="importFromSheet('rosters')">
+              <button class="button-primary" type="button" data-testid="import-rosters" [disabled]="importing" (click)="importCharters()">
                 Import charters
               </button>
               @for (line of importLines; track $index) {
                 <div [class.field-error]="importFailed" [class.field-info]="!importFailed" data-testid="import-result">{{ line }}</div>
-              }
-              @if (importConflicts.length > 0) {
-                <div class="field-info">These officials are already planned in a crew, so their application was not changed. Tick the ones to update.</div>
-                @for (conflict of importConflicts; track conflict.applicationId) {
-                  <app-checkbox
-                    [text]="conflict.official"
-                    [textFaded]="describeConflict(conflict)"
-                    [checked]="chosenConflicts.has(conflict.applicationId)"
-                    (checked)="toggleConflict(conflict.applicationId, $event)"
-                  ></app-checkbox>
-                }
-                <button class="button-primary" type="button" data-testid="apply-conflicts" [disabled]="chosenConflicts.size === 0 || importing" (click)="applyChosenConflicts()">
-                  Update the ticked applications
-                </button>
               }
             </div>
           </div>

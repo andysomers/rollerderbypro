@@ -1,49 +1,50 @@
 import {NgModule} from '@angular/core';
 import {RouterModule, Routes} from '@angular/router';
-import {ProfileComponent} from "./components/profile/profile.component";
-import {CoursesComponent} from "./components/courses/courses.component";
-import {TestsComponent} from "./components/tests/tests.component";
-import {UsersComponent} from "./components/users/users.component";
-import {LeaguesComponent} from "./components/leagues/leagues.component";
-import {LeagueComponent} from "./components/league/league.component";
-import {TeamComponent} from "./components/team/team.component";
-import {TeamsComponent} from "./components/teams/teams.component";
-import {GamesComponent} from "./components/games/games.component";
-import {GameComponent} from "./components/game/game.component";
-import {SkaterComponent} from "./components/skater/skater.component";
-import {LiveComponent} from "./components/live/live.component";
-import {JamsComponent} from "./components/jams/jams.component";
-import {Jams2Component} from "./components/jams2/jams2.component";
-import {AuthGuard} from "./services/auth.guard";
-import {Scope} from "./models/scope";
-import {AccessDeniedComponent} from "./components/access-denied/access-denied.component";
-import {TeamLineComponent} from "./components/team-line/team-line.component";
-import {UserComponent} from "./components/user/user.component";
-import {ColorsComponent} from "./components/colors/colors.component";
-import {CategoriesComponent} from "./components/categories/categories.component";
-import {TenantsComponent} from "./components/tenants/tenants.component";
-import {TenantComponent} from "./components/tenant/tenant.component";
-import {TestComponent} from "./components/test/test.component";
-import {TestQuestionComponent} from "./components/test-question/test-question.component";
-import {TestSubmissionComponent} from "./components/test-submission/test-submission.component";
-import {TestStudyComponent} from "./components/test-study/test-study.component";
-import {TestQuestionUploadComponent} from "./components/test-question-upload/test-question-upload.component";
-import {HomeComponent} from "./components/home/home.component";
-import {TeamLinesComponent} from "./components/team-lines/team-lines.component";
-import {SkatersComponent} from "./components/skaters/skaters.component";
-import {TestQuestionsComponent} from "./components/test-questions/test-questions.component";
-import {CourseComponent} from "./components/course/course.component";
-import {CourseParticipantsComponent} from "./components/course-participants/course-participants.component";
-import {CourseSkillsComponent} from "./components/course-skills/course-skills.component";
-import {CourseParticipantComponent} from "./components/course-participant/course-participant.component";
-import {CourseSkillComponent} from "./components/course-skill/course-skill.component";
-import {PlanningComponent} from "./components/planning/planning.component";
-import {PlanningEventComponent} from "./components/planning-event/planning-event.component";
-import {PlanningGameComponent} from "./components/planning-game/planning-game.component";
-import {PlanningCharterComponent} from "./components/planning-charter/planning-charter.component";
-import {PlanningOfficialsComponent} from "./components/planning-officials/planning-officials.component";
-import {PlanningOfficialComponent} from "./components/planning-official/planning-official.component";
-import {AdminRedirectComponent} from "./components/admin-redirect/admin-redirect.component";
+import {ProfileComponent} from './components/profile/profile.component';
+import {CoursesComponent} from './components/courses/courses.component';
+import {TestsComponent} from './components/tests/tests.component';
+import {UsersComponent} from './components/users/users.component';
+import {LeaguesComponent} from './components/leagues/leagues.component';
+import {LeagueComponent} from './components/league/league.component';
+import {TeamComponent} from './components/team/team.component';
+import {TeamsComponent} from './components/teams/teams.component';
+import {GamesComponent} from './components/games/games.component';
+import {GameComponent} from './components/game/game.component';
+import {SkaterComponent} from './components/skater/skater.component';
+import {LiveComponent} from './components/live/live.component';
+import {JamsComponent} from './components/jams/jams.component';
+import {Jams2Component} from './components/jams2/jams2.component';
+import {AuthGuard} from './services/auth.guard';
+import {Scope} from './models/scope';
+import {AccessDeniedComponent} from './components/access-denied/access-denied.component';
+import {TeamLineComponent} from './components/team-line/team-line.component';
+import {UserComponent} from './components/user/user.component';
+import {ColorsComponent} from './components/colors/colors.component';
+import {CategoriesComponent} from './components/categories/categories.component';
+import {TenantsComponent} from './components/tenants/tenants.component';
+import {TenantComponent} from './components/tenant/tenant.component';
+import {TestComponent} from './components/test/test.component';
+import {TestQuestionComponent} from './components/test-question/test-question.component';
+import {TestSubmissionComponent} from './components/test-submission/test-submission.component';
+import {TestStudyComponent} from './components/test-study/test-study.component';
+import {TestQuestionUploadComponent} from './components/test-question-upload/test-question-upload.component';
+import {HomeComponent} from './components/home/home.component';
+import {TeamLinesComponent} from './components/team-lines/team-lines.component';
+import {SkatersComponent} from './components/skaters/skaters.component';
+import {TestQuestionsComponent} from './components/test-questions/test-questions.component';
+import {CourseComponent} from './components/course/course.component';
+import {CourseParticipantsComponent} from './components/course-participants/course-participants.component';
+import {CourseSkillsComponent} from './components/course-skills/course-skills.component';
+import {CourseParticipantComponent} from './components/course-participant/course-participant.component';
+import {CourseSkillComponent} from './components/course-skill/course-skill.component';
+import {PlanningComponent} from './components/planning/planning.component';
+import {PlanningEventOfficialsComponent} from './components/planning-event-officials/planning-event-officials.component';
+import {PlanningEventComponent} from './components/planning-event/planning-event.component';
+import {PlanningGameComponent} from './components/planning-game/planning-game.component';
+import {PlanningCharterComponent} from './components/planning-charter/planning-charter.component';
+import {PlanningOfficialsComponent} from './components/planning-officials/planning-officials.component';
+import {PlanningOfficialComponent} from './components/planning-official/planning-official.component';
+import {AdminRedirectComponent} from './components/admin-redirect/admin-redirect.component';
 
 const routes: Routes = [
   {
@@ -154,6 +155,12 @@ const routes: Routes = [
   {
     path: 'planning/:eventId',
     component: PlanningEventComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_READ}
+  },
+  {
+    path: 'planning/:eventId/officials',
+    component: PlanningEventOfficialsComponent,
     canActivate: [AuthGuard],
     data: {scope: Scope.PLANNING_READ}
   },
@@ -341,19 +348,19 @@ const routes: Routes = [
     path: 'tests/:testId/submissions/new',
     component: TestSubmissionComponent,
     canActivate: [AuthGuard],
-    data: {scope: Scope.TESTS_WRITE},
+    data: {scope: Scope.TESTS_WRITE}
   },
   {
     path: 'tests/:testId/submissions/:submissionId',
     component: TestSubmissionComponent,
     canActivate: [AuthGuard],
-    data: {scope: Scope.TESTS_READ},
+    data: {scope: Scope.TESTS_READ}
   },
   {
     path: 'tests/:testId/study',
     component: TestStudyComponent,
     canActivate: [AuthGuard],
-    data: {scope: Scope.TESTS_READ},
+    data: {scope: Scope.TESTS_READ}
   },
   {
     path: 'admin',
@@ -408,5 +415,4 @@ const routes: Routes = [
   imports: [RouterModule.forRoot(routes, {useHash: true})],
   exports: [RouterModule]
 })
-export class AppRoutingModule {
-}
+export class AppRoutingModule {}

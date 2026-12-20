@@ -167,7 +167,7 @@ export class PlanningCharterComponent implements OnInit {
     const hasCharter = !!this.charter;
     this.pageService.invoke(page =>
       page
-        .reset(this.charter?.teamName || 'New Charter')
+        .reset(this.charter?.teamName || (this.charterId ? 'Charter' : 'New Charter'))
         .withBackButton(() => RouterTools.goToPlanningEvent(this.router, this.eventId))
         .withActions([
           {

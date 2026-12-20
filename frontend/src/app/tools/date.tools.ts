@@ -1,8 +1,6 @@
-import {Objects} from "./objects";
+import {Objects} from './objects';
 
 export class DateTools {
-
-
   public static toUtcString(date: Date | undefined): string | undefined {
     return Objects.isNull(date) ? undefined : date!.toISOString();
   }

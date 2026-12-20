@@ -27,7 +27,7 @@ const game = {
 describe('PlanningGameComponent', () => {
   let service: any, notificationService: any, router: any, pageState: PageState;
 
-  function configure(gameId?: number) {
+  function configure(gameId?: number, date?: string) {
     service = {
       getGame: vi.fn().mockReturnValue(of(game)),
       getCharters: vi.fn().mockReturnValue(of([homeCharter, awayCharter])),
@@ -73,7 +73,10 @@ describe('PlanningGameComponent', () => {
         {provide: DialogService, useValue: {show: vi.fn()}},
         {provide: SessionService, useValue: {hasScope: () => of(true)}},
         {provide: PageService, useValue: pageService},
-        {provide: ActivatedRoute, useValue: {paramMap: of(params), snapshot: {paramMap: params}}},
+        {
+          provide: ActivatedRoute,
+          useValue: {paramMap: of(params), snapshot: {paramMap: params, queryParamMap: convertToParamMap(date ? {date} : {})}}
+        },
         {provide: Router, useValue: router}
       ]
     });
@@ -158,5 +161,11 @@ describe('PlanningGameComponent', () => {
     comp.removeCrew(comp.crew[0]);
     expect(notificationService.show).toHaveBeenCalled();
     expect(service.getCrew.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('a new game added under a day of the event starts on that day', () => {
+    const comp = configure(undefined, '2026-04-13');
+    expect(comp.startTime).toBe('2026-04-13T09:00');
+    expect(comp.canSave).toBe(true);
   });
 });

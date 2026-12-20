@@ -1,10 +1,9 @@
-import {CourseParticipant} from "../models/courses/domain/course-participant";
-import {CourseSkill} from "../models/courses/domain/course-skill";
-import {Course} from "../models/courses/domain/course";
-import {CourseSkillUser} from "../models/courses/domain/course-skill-user";
+import {CourseParticipant} from '../models/courses/domain/course-participant';
+import {CourseSkill} from '../models/courses/domain/course-skill';
+import {Course} from '../models/courses/domain/course';
+import {CourseSkillUser} from '../models/courses/domain/course-skill-user';
 
 export class CourseTools {
-
   public static coursesTitleSuffix(courses: Course[]): string {
     const activeCourses = courses.filter(c => c.isActive);
     return ' (' + activeCourses.length + ')';

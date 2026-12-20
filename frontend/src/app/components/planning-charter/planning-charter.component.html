@@ -84,6 +84,9 @@
             }
           </div>
           @if (canEdit && charter.skaters.length < maxSkaters) {
+            <div class="card-header">
+              <div class="subtitle"><app-icon name="add"></app-icon> Add new skater</div>
+            </div>
             <div class="form">
               <div class="field">
                 <label class="field-label" for="newName">Derby name</label>

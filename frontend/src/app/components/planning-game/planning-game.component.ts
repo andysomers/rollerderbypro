@@ -11,7 +11,15 @@ import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Scope} from '../../models/scope';
 import {SelectInfo} from '../../models/select-info';
-import {Charter, CrewAssignment, CrewChange, Official, OfficialApplication, PlannedGame, PlanningPosition} from '../../models/planning/planning';
+import {
+  Charter,
+  CrewAssignment,
+  CrewChange,
+  Official,
+  OfficialApplication,
+  PlannedGame,
+  PlanningPosition
+} from '../../models/planning/planning';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';

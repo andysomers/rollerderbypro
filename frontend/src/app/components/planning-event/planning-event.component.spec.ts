@@ -29,7 +29,16 @@ describe('PlanningEventComponent', () => {
           {id: 2, derbyName: 'Denial'}
         ])
       ),
-      getApplications: vi.fn().mockReturnValue(of([{id: 8, eventId: 5, officialId: 1, positions: ['HNSO', 'JT']}])),
+      getApplications: vi
+        .fn()
+        .mockReturnValue(
+          of([{id: 8, eventId: 5, officialId: 1, positions: ['HNSO', 'JT'], status: 'active', statusNote: '', crewCount: 0}])
+        ),
+      updateApplication: vi
+        .fn()
+        .mockImplementation((id: number, body: any) =>
+          of({id, eventId: 5, officialId: 1, positions: ['HNSO'], status: 'active', statusNote: '', crewCount: 2, ...body})
+        ),
       getPositions: vi.fn().mockReturnValue(
         of([
           {code: 'HR', name: 'Head Referee', kind: 'so'},
@@ -125,6 +134,14 @@ describe('PlanningEventComponent', () => {
     const comp = configure(5);
     expect(comp.officialName(1)).toBe('Quagga');
     expect(comp.availableOfficialIds).toEqual([2]);
+  });
+
+  it('marks an application as withdrawn and warns when that official is still in a crew', () => {
+    const comp = configure(5);
+    comp.setStatus(comp.applications[0], 'withdrawn');
+    expect(service.updateApplication).toHaveBeenCalledWith(8, {status: 'withdrawn'});
+    expect(comp.applications[0].status).toBe('withdrawn');
+    expect(notificationService.show).toHaveBeenCalled();
   });
 
   it('adds an official with chosen positions, marking skating or non-skating from them, and removes one', () => {

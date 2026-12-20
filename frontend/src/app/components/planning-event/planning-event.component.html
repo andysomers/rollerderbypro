@@ -17,7 +17,14 @@
           </div>
           <div class="field">
             <label class="field-label" for="eventStart">First day</label>
-            <input type="date" class="field-text" id="eventStart" [disabled]="!canEdit" [value]="startDate" (input)="set('startDate', $event)" />
+            <input
+              type="date"
+              class="field-text"
+              id="eventStart"
+              [disabled]="!canEdit"
+              [value]="startDate"
+              (input)="set('startDate', $event)"
+            />
           </div>
           <div class="field">
             <label class="field-label" for="eventEnd">Last day</label>
@@ -92,7 +99,11 @@
           </div>
           <div class="list">
             @for (application of applications; track application.id) {
-              <div class="list-item-secondary" data-testid="planning-application-row" [class.list-item-disabled]="application.status !== 'active'">
+              <div
+                class="list-item-secondary"
+                data-testid="planning-application-row"
+                [class.list-item-disabled]="application.status !== 'active'"
+              >
                 <div class="list-text-secondary">
                   <div>
                     {{ officialName(application.officialId) }}
@@ -117,7 +128,13 @@
                       [includeEmpty]="false"
                       (selectEvent)="setStatus(application, $event)"
                     ></app-select>
-                    <button class="list-action-icon" type="button" title="Remove" data-testid="remove-application" (click)="removeApplication(application.id)">
+                    <button
+                      class="list-action-icon"
+                      type="button"
+                      title="Remove"
+                      data-testid="remove-application"
+                      (click)="removeApplication(application.id)"
+                    >
                       <app-icon name="delete"></app-icon>
                     </button>
                   </div>
@@ -127,7 +144,13 @@
                 <div class="form">
                   <div class="field">
                     <label class="field-label">Reason (optional)</label>
-                    <input type="text" class="field-text" data-testid="status-note" [value]="application.statusNote" (change)="setStatusNote(application, $event)" />
+                    <input
+                      type="text"
+                      class="field-text"
+                      data-testid="status-note"
+                      [value]="application.statusNote"
+                      (change)="setStatusNote(application, $event)"
+                    />
                   </div>
                 </div>
               }
@@ -150,10 +173,22 @@
               </div>
               <div class="field">
                 @for (position of positions; track position.code) {
-                  <app-checkbox [text]="position.name" [checked]="applyPositions.has(position.code)" (checked)="togglePosition(position.code, $event)"></app-checkbox>
+                  <app-checkbox
+                    [text]="position.name"
+                    [checked]="applyPositions.has(position.code)"
+                    (checked)="togglePosition(position.code, $event)"
+                  ></app-checkbox>
                 }
               </div>
-              <button class="button-primary" type="button" data-testid="add-application" [disabled]="!applyOfficialId" (click)="addApplication()">Add official</button>
+              <button
+                class="button-primary"
+                type="button"
+                data-testid="add-application"
+                [disabled]="!applyOfficialId"
+                (click)="addApplication()"
+              >
+                Add official
+              </button>
             </div>
           }
         </div>

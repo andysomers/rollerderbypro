@@ -8,7 +8,16 @@ import {PageService} from '../../services/page.service';
 import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
-import {APPLICATION_STATUS_TEXT, ApplicationStatus, Charter, Official, OfficialApplication, PlannedGame, PlanningEvent, PlanningPosition} from '../../models/planning/planning';
+import {
+  APPLICATION_STATUS_TEXT,
+  ApplicationStatus,
+  Charter,
+  Official,
+  OfficialApplication,
+  PlannedGame,
+  PlanningEvent,
+  PlanningPosition
+} from '../../models/planning/planning';
 import {SelectInfo} from '../../models/select-info';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
@@ -221,7 +230,9 @@ export class PlanningEventComponent implements OnInit {
         this.applications = this.applications.map(a => (a.id === updated.id ? updated : a));
         if (updated.status !== 'active' && updated.crewCount > 0) {
           this.notificationService.show(
-            Message.error(`${this.officialName(updated.officialId)} is still planned in ${updated.crewCount} crew place(s). Remove them there if needed.`)
+            Message.error(
+              `${this.officialName(updated.officialId)} is still planned in ${updated.crewCount} crew place(s). Remove them there if needed.`
+            )
           );
         }
       },

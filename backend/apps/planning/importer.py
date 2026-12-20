@@ -1,8 +1,10 @@
 """Writing parsed sheet rows into the planning tables. Repeatable: new rows are added, existing ones updated, hand edits kept."""
+import datetime
+
 from django.db import transaction
 
 from .purge import contacts_expired
-from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Official, OfficialApplication
+from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Official, OfficialApplication, PlannedGame, RosterEntry
 
 IMPORTED_FIELDS = ('pronouns', 'league_name', 'cv_url')
 
@@ -91,4 +93,43 @@ def import_rosters(event, parsed):
             known.add(skater['derby_name'].lower())
             count += 1
             summary['skatersAdded'] += 1
+    return summary
+
+
+@transaction.atomic
+def import_igrf(event, parsed, utc_offset_minutes=0):
+    """Fill charters and the game roster from an IGRF: both teams as charters, the game they play, and who is on its roster.
+
+    Charters and skaters follow `import_rosters`; the game is the one between these two charters (or a new one) and its roster
+    becomes exactly the skaters listed in the IGRF. An empty venue of the event is filled in; nothing else of the event changes.
+    """
+    summary = import_rosters(event, parsed['charters'])
+    charters = [Charter.objects.get(event=event, team_name__iexact=c['team_name']) for c in parsed['charters']]
+    game = PlannedGame.objects.filter(event=event, home_charter=charters[0], away_charter=charters[1]).first()
+    start = parsed['start'] and (parsed['start'] + datetime.timedelta(minutes=utc_offset_minutes)).replace(tzinfo=datetime.timezone.utc)
+    if game is None:
+        game = PlannedGame(event=event, home_charter=charters[0], away_charter=charters[1])
+        summary['gameCreated'] = True
+    else:
+        summary['gameCreated'] = False
+    game.home_team_name, game.away_team_name = charters[0].team_name, charters[1].team_name
+    game.venue = parsed['venue'] or game.venue
+    game.sequence = parsed['game_number'] or game.sequence or 1
+    if start:
+        game.start_time = start
+    elif not game.start_time:
+        game.start_time = datetime.datetime.combine(event.start_date, datetime.time(0, 0), tzinfo=datetime.timezone.utc)
+    game.save()
+    RosterEntry.objects.filter(game=game).delete()
+    on_roster = 0
+    for side, charter, item in zip((RosterEntry.HOME, RosterEntry.AWAY), charters, parsed['charters'], strict=True):
+        names = {s['derby_name'].lower() for s in item['skaters']}
+        for skater in charter.skaters.all():
+            if skater.derby_name.lower() in names:
+                RosterEntry.objects.create(game=game, side=side, charter_skater=skater)
+                on_roster += 1
+    if parsed['venue'] and not event.venue:
+        event.venue = parsed['venue']
+        event.save(update_fields=['venue'])
+    summary.update({'gameId': game.id, 'rosterSkaters': on_roster})
     return summary

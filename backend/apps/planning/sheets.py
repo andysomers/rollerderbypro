@@ -6,6 +6,7 @@ must be public; a private, missing or unrecognised sheet gives a `SheetProblem` 
 review"). Columns are found by header text (trimmed, case-insensitive), never by position. No AI is involved anywhere.
 """
 import csv
+import datetime
 import io
 import json
 import re
@@ -244,3 +245,101 @@ def parse_rosters(rows):
         if skaters and name and normalise(name) != 'team name':
             charters.append({'team_name': name, 'league_name': block['league_name'], 'skaters': skaters})
     return charters, warnings
+
+
+# --- IGRF (WFTDA game report form) ---------------------------------------------------------------------------------------------------
+
+def _first_filled(row, start=0):
+    return next((c.strip() for c in row[start:] if c.strip()), '')
+
+
+def _parse_date(text):
+    for pattern in ('%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%d-%m-%Y', '%B %d, %Y', '%d %B %Y'):
+        try:
+            return datetime.datetime.strptime(text.strip(), pattern).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _parse_time(text):
+    for pattern in ('%I:%M %p', '%H:%M', '%I %p', '%I:%M%p'):
+        try:
+            return datetime.datetime.strptime(text.strip().upper(), pattern).time()
+        except ValueError:
+            continue
+    return None
+
+
+def parse_igrf(rows):
+    """Venue, game number, date/time, both teams and their skaters from the IGRF tab; found by its labels, not by position.
+
+    Returns ({'venue', 'game_number', 'start' (naive datetime or None), 'charters': [{'team_name', 'league_name', 'skaters': [...]}]}, warnings).
+    Names of officials, legal names and signatures in the form are never read.
+    """
+    warnings = []
+    header_index = next((i for i, r in enumerate(rows) if sum(1 for c in r if normalise(c) == 'skater #') >= 2), None)
+    if header_index is None:
+        raise SheetProblem('This does not look like an IGRF tab: no "Skater #" columns for two teams were found.')
+    header = [normalise(c) for c in rows[header_index]]
+    number_cols = [i for i, c in enumerate(header) if c == 'skater #'][:2]
+    name_cols = [i for i, c in enumerate(header) if c == 'skater name'][:2]
+    if len(name_cols) < 2:
+        raise SheetProblem('This does not look like an IGRF tab: no "Skater Name" columns for two teams were found.')
+
+    def labelled(label):
+        """The values of the row that starts with `label` (above the skaters), one per team, in the columns of the skater numbers."""
+        row = next((r for r in rows[:header_index] if r and normalise(r[0]) == label), None)
+        if row is None:
+            return ['', '']
+        return [row[c].strip() if len(row) > c else '' for c in number_cols]
+
+    leagues, teams = labelled('league'), labelled('team')
+    if not all(teams):
+        raise SheetProblem('The IGRF has no team name for both teams.')
+
+    top = rows[0] if rows else []
+    venue = ''
+    for cell in top:
+        if 'venue name' in normalise(cell):
+            venue = re.split(r'(?i)\s*venue name', cell)[0].strip()
+            break
+    game_number = None
+    for cell in top:
+        found = re.match(r'\s*(\d+)\s+game\s*#', cell, re.I)
+        if found:
+            game_number = int(found.group(1))
+    start = None
+    for row in rows[:header_index]:
+        if row and normalise(row[0]) == 'date:':
+            day = _parse_date(_first_filled(row, 1))
+            when = next((t for t in (_parse_time(c) for c in row[2:] if c.strip()) if t), None)
+            if day:
+                start = datetime.datetime.combine(day, when or datetime.time(0, 0))
+            if when is None:
+                warnings.append('The IGRF has no start time; the game starts at 00:00.')
+            break
+    if start is None:
+        warnings.append('The IGRF has no date; the game was not given a start time.')
+
+    charters = []
+    for side in range(2):
+        skaters = []
+        for row in rows[header_index + 1:]:
+            if not row or not row[0].strip().isdigit():
+                if skaters or (row and normalise(row[0]).startswith('section')):
+                    break
+                continue
+            name = row[name_cols[side]].strip() if len(row) > name_cols[side] else ''
+            if not name:
+                continue
+            number = row[number_cols[side]].strip().rstrip('*').strip() if len(row) > number_cols[side] else ''
+            label = f'IGRF {teams[side]}: {name[:30]}'
+            skaters.append({
+                'derby_name': clip(name, 100, label, warnings), 'derby_number': clip(number, 20, label, warnings),
+                'is_captain': False, 'pronouns': '',
+            })
+        charters.append({'team_name': clip(teams[side], 100, 'IGRF team name', warnings), 'league_name': clip(leagues[side], 100, 'IGRF league', warnings), 'skaters': skaters})
+    if normalise(charters[0]['team_name']) == normalise(charters[1]['team_name']):
+        raise SheetProblem('Both teams in the IGRF have the same name.')
+    return {'venue': clip(venue, 200, 'IGRF venue', warnings), 'game_number': game_number, 'start': start, 'charters': charters}, warnings

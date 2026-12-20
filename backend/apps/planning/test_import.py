@@ -4,7 +4,7 @@ from unittest import mock
 from rest_framework import status
 
 from . import sheets
-from .models import Charter, CharterSkater, Official, OfficialApplication
+from .models import Charter, CharterSkater, Event, Official, OfficialApplication, PlannedGame, RosterEntry
 from .test_officials import OfficialsTestCase
 from .tests import BASE
 
@@ -270,3 +270,59 @@ class CrewedApplicationImportTest(ImportTestCase):
         bob = OfficialApplication.objects.get(official=self.bob)
         self.assertEqual((bob.status, bob.status_note, bob.positions), ('withdrawn', 'Injured', ['SK']))
         self.assertEqual(response.data['applicationsKept'], ['Bob'])
+
+
+def igrf_rows(home=('Alpha', 'Beta'), away=('Delta', 'Echo')):
+    """The layout of the WFTDA IGRF tab: labels in column A, home team on the left and visiting team on the right (made-up data)."""
+    rows = [
+        ['WFTDA Interleague Game Reporting Form (IGRF) Section 1. VENUE & ROSTERS', 'Sporthal Kiel  VENUE NAME  TOURNAMENT/MULTI-DAY EVENT NAME', '', '', '', '', '', '', 'Antwerp  CITY', '', 'Antwerp ST/PRV ', '1 GAME # '],
+        ['Date:', '2026-03-08', '', '', '', '', '', '', '10:00 AM', '', 'Suspension:'],
+        ['TEAM ROSTERS - List in order of Skater number'], ['H O M E    T E A M'],
+        ['LEAGUE', 'Antwerp Roller Derby', '', '', '', '', '', '', 'Crime City Rollers'],
+        ['TEAM', 'One Love', '', '', '', '', '', '', 'Crime City'],
+        ['COLOR', 'Black', '', '', '', '', '', '', 'Purple'],
+        ['# of players', ' Skater #', ' Skater Name', '', '', '', '', '', ' Skater #', ' Skater Name'],
+    ]
+    for i in range(20):
+        rows.append([str(i + 1), f'{i:02d}*' if i == 1 else f'{i:02d}', home[i] if i < len(home) else '', '', '', '', str(i + 1), '', f'{i + 30}', away[i] if i < len(away) else ''])
+    rows.append(['Section 2. SCORE & PENALTIES'])
+    rows.append(['Head Referee', 'Skate Name:', 'Somebody'])
+    return rows
+
+
+class IgrfImportTest(ImportTestCase):
+    TABS = [('Read Me', '1'), ('IGRF', '2'), ('Score', '3')]
+
+    def test_an_igrf_fills_the_charters_the_game_and_its_roster_and_the_venue_only(self):
+        event = self.make_event()
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL, utcOffsetMinutes=-60)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual((response.data['status'], response.data['chartersCreated'], response.data['skatersAdded']), ('ok', 2, 4))
+        self.assertEqual(sorted(Charter.objects.values_list('team_name', 'league_name')), [('Crime City', 'Crime City Rollers'), ('One Love', 'Antwerp Roller Derby')])
+        game = PlannedGame.objects.get()
+        self.assertEqual((game.home_team_name, game.away_team_name, game.venue, game.sequence), ('One Love', 'Crime City', 'Sporthal Kiel', 1))
+        self.assertEqual(game.start_time.isoformat(), '2026-03-08T09:00:00+00:00')  # 10:00 local at UTC+1
+        self.assertEqual(RosterEntry.objects.filter(game=game, side='home').count(), 2)
+        self.assertEqual(RosterEntry.objects.filter(game=game, side='away').count(), 2)
+        self.assertTrue(CharterSkater.objects.filter(derby_name='Beta', derby_number='01').exists())  # the "*" is dropped
+        self.assertEqual(Event.objects.get(id=event['id']).venue, 'Sporthal Kiel')
+        self.assertFalse(Official.objects.exists())  # the officials in the form are never read
+
+    def test_importing_the_igrf_again_updates_the_same_game_and_roster(self):
+        event = self.make_event()
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        with fake_sheets({'2': igrf_rows(home=('Alpha',), away=('Delta', 'Echo', 'Foxtrot'))}, tabs=self.TABS):
+            response = self.post_import('igrf', event['id'])
+        self.assertEqual(PlannedGame.objects.count(), 1)
+        self.assertFalse(response.data['gameCreated'])
+        self.assertEqual(RosterEntry.objects.filter(side='home').count(), 1)
+        self.assertEqual(RosterEntry.objects.filter(side='away').count(), 3)
+
+    def test_a_tab_that_is_not_an_igrf_needs_manual_review(self):
+        event = self.make_event()
+        with fake_sheets({'2': [['nothing', 'here']]}, tabs=self.TABS):
+            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(response.data['status'], 'needs-review')
+        self.assertFalse(Charter.objects.exists())

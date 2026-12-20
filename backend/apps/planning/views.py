@@ -429,13 +429,13 @@ def rosters(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def import_sheet(request, kind):
-    """Import officials (`kind` = officials) or charters (`kind` = rosters) from the event's public master sheet.
+    """Import officials (`kind` = officials), charters (`kind` = rosters) or a game with both charters and its roster (`kind` = igrf) from the event's public master sheet.
 
     Body: {'eventId', 'sheetUrl' (optional, remembered on the event), 'tab' (optional)}. A sheet that can't be read or recognised
     answers 200 with status 'needs-review' and a message; nothing is changed then.
     """
     user = request.user
-    if kind not in ('officials', 'rosters'):
+    if kind not in ('officials', 'rosters', 'igrf'):
         return not_found()
     if not can(user, Scope.PLANNING_WRITE):
         return forbidden()
@@ -457,6 +457,9 @@ def import_sheet(request, kind):
         if kind == 'officials':
             name, gid = sheets.pick_tab(tabs, tab, words=['official', 'response'])
             parsed, warnings = sheets.parse_officials(sheets.fetch_rows(sheet_id, gid))
+        elif kind == 'igrf':
+            name, gid = sheets.pick_tab(tabs, tab, words=['igrf'])
+            parsed, warnings = sheets.parse_igrf(sheets.fetch_rows(sheet_id, gid))
         else:
             name, gid = sheets.pick_tab(tabs, tab, words=['roster'])
             parsed, warnings = sheets.parse_rosters(sheets.fetch_rows(sheet_id, gid))
@@ -466,5 +469,11 @@ def import_sheet(request, kind):
     if url != event.sheet_url:
         event.sheet_url = url
         event.save(update_fields=['sheet_url'])
-    summary = importer.import_officials(user.current_tenant, event, parsed, apply_for) if kind == 'officials' else importer.import_rosters(event, parsed)
+    if kind == 'officials':
+        summary = importer.import_officials(user.current_tenant, event, parsed, apply_for)
+    elif kind == 'igrf':
+        offset = request.data.get('utcOffsetMinutes', 0)
+        summary = importer.import_igrf(event, parsed, offset if isinstance(offset, int) and not isinstance(offset, bool) else 0)
+    else:
+        summary = importer.import_rosters(event, parsed)
     return Response({'status': 'ok', 'tab': name, 'warnings': warnings, **summary})

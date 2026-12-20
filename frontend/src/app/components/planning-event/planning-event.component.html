@@ -154,6 +154,20 @@
               @for (line of importLines; track $index) {
                 <div [class.field-error]="importFailed" [class.field-info]="!importFailed" data-testid="import-result">{{ line }}</div>
               }
+              @if (importConflicts.length > 0) {
+                <div class="field-info">These officials are already planned in a crew, so their application was not changed. Tick the ones to update.</div>
+                @for (conflict of importConflicts; track conflict.applicationId) {
+                  <app-checkbox
+                    [text]="conflict.official"
+                    [textFaded]="describeConflict(conflict)"
+                    [checked]="chosenConflicts.has(conflict.applicationId)"
+                    (checked)="toggleConflict(conflict.applicationId, $event)"
+                  ></app-checkbox>
+                }
+                <button class="button-primary" type="button" data-testid="apply-conflicts" [disabled]="chosenConflicts.size === 0 || importing" (click)="applyChosenConflicts()">
+                  Update the ticked applications
+                </button>
+              }
             </div>
           </div>
         }

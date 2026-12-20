@@ -36,20 +36,18 @@ describe('PlanningEventComponent', () => {
           {code: 'JT', name: 'Jam Timer', kind: 'nso'}
         ])
       ),
-      importSheet: vi
-        .fn()
-        .mockReturnValue(
-          of({
-            status: 'ok',
-            tab: 'Officials responses',
-            officialsCreated: 2,
-            officialsUpdated: 1,
-            applicationsCreated: 3,
-            applicationsUpdated: 0,
-            cvTextOnly: ['Bob'],
-            warnings: ['Row 3: unknown position']
-          })
-        ),
+      importSheet: vi.fn().mockReturnValue(
+        of({
+          status: 'ok',
+          tab: 'Officials responses',
+          officialsCreated: 2,
+          officialsUpdated: 1,
+          applicationsCreated: 3,
+          applicationsUpdated: 0,
+          cvTextOnly: ['Bob'],
+          warnings: ['Row 3: unknown position']
+        })
+      ),
       createApplication: vi.fn().mockReturnValue(of({})),
       deleteApplication: vi.fn().mockReturnValue(of(undefined)),
       createEvent: vi.fn().mockReturnValue(of({...event, id: 77})),
@@ -165,7 +163,8 @@ describe('PlanningEventComponent', () => {
     expect(service.importSheet).toHaveBeenCalledWith('officials', {
       eventId: 5,
       sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit',
-      tab: ''
+      tab: '',
+      applyFor: []
     });
     expect(comp.importFailed).toBe(false);
     expect(comp.importLines[0]).toContain('2 new officials, 1 updated, 3 applications');
@@ -180,5 +179,32 @@ describe('PlanningEventComponent', () => {
     comp.importFromSheet('rosters');
     expect(comp.importFailed).toBe(true);
     expect(comp.importLines).toEqual(['Needs manual review: The sheet is private or does not exist.']);
+  });
+
+  it('shows what the sheet would change for officials already in a crew and updates only the ticked ones', () => {
+    const comp = configure(5);
+    const conflict = {
+      applicationId: 8,
+      official: 'Quagga',
+      current: {positions: ['HNSO', 'JT']},
+      incoming: {positions: ['JT'], appliesSo: false}
+    };
+    service.importSheet.mockReturnValue(
+      of({
+        status: 'ok',
+        tab: 'T',
+        officialsCreated: 0,
+        officialsUpdated: 0,
+        applicationsCreated: 0,
+        applicationsUpdated: 0,
+        conflicts: [conflict]
+      })
+    );
+    comp.importFromSheet('officials');
+    expect(comp.importConflicts.length).toBe(1);
+    expect(comp.describeConflict(conflict)).toBe('positions: HNSO, JT → JT; appliesSo: - → no');
+    comp.toggleConflict(8, true);
+    comp.applyChosenConflicts();
+    expect(service.importSheet).toHaveBeenLastCalledWith('officials', expect.objectContaining({eventId: 5, applyFor: [8]}));
   });
 });

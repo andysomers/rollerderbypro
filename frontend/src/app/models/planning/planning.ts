@@ -86,6 +86,13 @@ export interface PlanningPosition {
   kind: 'so' | 'nso';
 }
 
+export interface ImportConflict {
+  applicationId: number;
+  official: string;
+  current: Partial<OfficialApplication>;
+  incoming: Partial<OfficialApplication>;
+}
+
 export interface SheetImportResult {
   status: 'ok' | 'needs-review';
   message?: string;
@@ -96,6 +103,7 @@ export interface SheetImportResult {
   applicationsCreated?: number;
   applicationsUpdated?: number;
   cvTextOnly?: string[];
+  conflicts?: ImportConflict[];
   chartersCreated?: number;
   skatersAdded?: number;
   skatersSkipped?: string[];

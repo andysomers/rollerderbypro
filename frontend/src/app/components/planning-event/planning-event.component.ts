@@ -10,6 +10,7 @@ import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
 import {
   Charter,
+  ImportConflict,
   SheetImportResult,
   Official,
   OfficialApplication,
@@ -62,6 +63,8 @@ export class PlanningEventComponent implements OnInit {
   importing = false;
   importLines: string[] = [];
   importFailed = false;
+  importConflicts: ImportConflict[] = [];
+  chosenConflicts = new Set<number>();
   errors: Record<string, string> = {};
 
   ngOnInit(): void {
@@ -227,15 +230,19 @@ export class PlanningEventComponent implements OnInit {
     });
   }
 
-  public importFromSheet(kind: 'officials' | 'rosters'): void {
+  public importFromSheet(kind: 'officials' | 'rosters', applyFor: number[] = []): void {
     if (!this.event || this.importing) {
       return;
     }
     this.importing = true;
     this.importLines = [];
-    this.planningService.importSheet(kind, {eventId: this.event.id, sheetUrl: this.sheetUrl.trim(), tab: this.sheetTab.trim()}).subscribe({
+    this.importConflicts = [];
+    this.chosenConflicts = new Set();
+    const body = {eventId: this.event.id, sheetUrl: this.sheetUrl.trim(), tab: this.sheetTab.trim(), applyFor};
+    this.planningService.importSheet(kind, body).subscribe({
       next: result => {
         this.importing = false;
+        this.importConflicts = result.conflicts ?? [];
         this.importFailed = result.status !== 'ok';
         this.importLines = this.describeImport(kind, result);
         if (!this.importFailed) {
@@ -268,6 +275,30 @@ export class PlanningEventComponent implements OnInit {
       lines.push(`Not added (charter is full): ${skipped}`);
     }
     return lines.concat(result.warnings ?? []);
+  }
+
+  /** What the sheet would change for an official who is already planned in a crew, e.g. "positions: HR, IPR -> IPR". */
+  public describeConflict(conflict: ImportConflict): string {
+    const show = (value: unknown) =>
+      Array.isArray(value) ? value.join(', ') : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value || '-');
+    return Object.keys(conflict.incoming)
+      .map(
+        field =>
+          `${field}: ${show((conflict.current as Record<string, unknown>)[field])} → ${show((conflict.incoming as Record<string, unknown>)[field])}`
+      )
+      .join('; ');
+  }
+
+  public toggleConflict(id: number, on: boolean): void {
+    if (on) {
+      this.chosenConflicts.add(id);
+    } else {
+      this.chosenConflicts.delete(id);
+    }
+  }
+
+  public applyChosenConflicts(): void {
+    this.importFromSheet('officials', [...this.chosenConflicts]);
   }
 
   public setSheet(field: 'sheetUrl' | 'sheetTab', event: Event): void {

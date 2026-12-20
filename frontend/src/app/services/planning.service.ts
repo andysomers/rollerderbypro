@@ -157,7 +157,7 @@ export class PlanningService {
 
   public importSheet(
     kind: 'officials' | 'rosters',
-    body: {eventId: number; sheetUrl?: string; tab?: string}
+    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]}
   ): Observable<SheetImportResult> {
     return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }

@@ -304,6 +304,9 @@ def import_sheet(request, kind):
     if not isinstance(url, str) or not isinstance(tab, str):
         return Response({'error': 'sheetUrl and tab must be text'}, status=status.HTTP_400_BAD_REQUEST)
     url, tab = url.strip(), tab.strip() or None
+    apply_for = request.data.get('applyFor') or []
+    if not isinstance(apply_for, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in apply_for):
+        return Response({'error': 'applyFor must be a list of application ids'}, status=status.HTTP_400_BAD_REQUEST)
     try:
         sheet_id = sheets.sheet_id_from_url(url)
         tabs = sheets.fetch_tabs(sheet_id)
@@ -319,5 +322,5 @@ def import_sheet(request, kind):
     if url != event.sheet_url:
         event.sheet_url = url
         event.save(update_fields=['sheet_url'])
-    summary = importer.import_officials(user.current_tenant, event, parsed) if kind == 'officials' else importer.import_rosters(event, parsed)
+    summary = importer.import_officials(user.current_tenant, event, parsed, apply_for) if kind == 'officials' else importer.import_rosters(event, parsed)
     return Response({'status': 'ok', 'tab': name, 'warnings': warnings, **summary})

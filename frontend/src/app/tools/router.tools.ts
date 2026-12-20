@@ -36,6 +36,10 @@ export class RouterTools {
     router.navigate(['/planning/new']);
   }
 
+  public static goToPlanningEventNewImport(router: Router): void {
+    router.navigate(['/planning/new/import']);
+  }
+
   public static goToPlanningEventImport(router: Router, eventId: number): void {
     router.navigate(['/planning', eventId, 'import']);
   }

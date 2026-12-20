@@ -85,6 +85,7 @@ describe('PlanningEventOfficialsComponent', () => {
     const comp = configure();
     comp.applyOfficialId = 2;
     comp.togglePosition('HR', true);
+    comp.showAddForm = true;
     comp.addApplication();
     expect(service.createApplication).toHaveBeenCalledWith({
       eventId: 5,
@@ -93,6 +94,7 @@ describe('PlanningEventOfficialsComponent', () => {
       appliesNso: false,
       positions: ['HR']
     });
+    expect(comp.showAddForm).toBe(false);
     comp.removeApplication(8);
     expect(service.deleteApplication).toHaveBeenCalledWith(8);
   });

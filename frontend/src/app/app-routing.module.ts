@@ -134,6 +134,12 @@ const routes: Routes = [
     data: {scope: Scope.PLANNING_WRITE}
   },
   {
+    path: 'planning/new/import',
+    component: PlanningEventImportComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_WRITE}
+  },
+  {
     path: 'planning/:eventId',
     component: PlanningEventComponent,
     canActivate: [AuthGuard],

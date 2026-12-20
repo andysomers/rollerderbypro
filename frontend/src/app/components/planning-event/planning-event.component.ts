@@ -205,6 +205,15 @@ export class PlanningEventComponent implements OnInit {
             onClick: () => this.delete()
           },
           {
+            text: 'Import from a sheet',
+            icon: 'download',
+            visible: this.canEdit && !this.eventId,
+            enabled: true,
+            active: false,
+            primary: false,
+            onClick: () => RouterTools.goToPlanningEventNewImport(this.router)
+          },
+          {
             text: 'Officials',
             icon: 'person',
             visible: hasEvent,

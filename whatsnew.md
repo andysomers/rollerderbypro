@@ -37,6 +37,9 @@
 - On a multi-day event the games are listed per day, with an "Add game" button under each day that fills in that date.
 - The officials who applied and their status are on their own screen, opened with the "Officials" button next to Save and Delete on the event.
 - One "Import" button on the event reads a public Google Sheet, shows which tabs it recognises (officials responses, team rosters, a game report/IGRF) and imports what you tick. An IGRF creates both charters with their skaters, the game with date, time and number, and its roster, and fills in the venue if the event has none. Officials in the form are never read.
+- A new event can start from the sheet: "New Event" has an "Import from a sheet" button. After you paste the link, the venue (the most common one, with a warning when the game reports differ) and the first and last game date are filled in, you type the name, and one button creates the event and imports what you ticked.
+- On the officials screen, the "add an official" form is behind an "Add an official" button.
+- A captain on a charter is marked with the same captain icon and a "(C)" next to the name as elsewhere in the app, instead of a star (a star suggests a jammer).
 - Going back to an event, game, charter or official no longer shows "New ..." as its title while it loads.
 
 ## 2026-12-16

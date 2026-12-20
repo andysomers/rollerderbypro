@@ -143,7 +143,7 @@ def import_igrf(event, parsed, timezone_name='UTC'):
     return summary
 
 
-def preview_tabs(tenant, sheet_id):
+def preview_tabs(tenant, sheet_id, facts=None):
     """Recognise what each tab of the sheet is (an IGRF, the officials form answers or team rosters) and say what importing it would do."""
     items = []
     for name, gid in sheets.fetch_tabs(sheet_id):
@@ -158,6 +158,10 @@ def preview_tabs(tenant, sheet_id):
                 continue
             if kind == 'igrf':
                 home, away = parsed['charters']
+                if facts is not None:
+                    facts.setdefault('venues', []).append(parsed['venue'])
+                    if parsed['start']:
+                        facts.setdefault('dates', []).append(parsed['start'].date().isoformat())
                 when = parsed['start'].strftime('%Y-%m-%d %H:%M') if parsed['start'] else 'no date'
                 summary = f'{home["team_name"]} vs {away["team_name"]}, game {parsed["game_number"] or 1}, {when}, {len(home["skaters"]) + len(away["skaters"])} skaters'
             elif kind == 'officials':
@@ -171,3 +175,17 @@ def preview_tabs(tenant, sheet_id):
             items.append({'tab': name, 'kind': kind, 'summary': summary, 'warnings': warnings})
             break
     return items
+
+
+def propose_event(facts):
+    """The venue (the most common one in the IGRF tabs) and the first and last game date, for starting an event from a sheet."""
+    warnings = []
+    counts = {}
+    for venue in facts.get('venues', []):
+        if venue:
+            counts[venue] = counts.get(venue, 0) + 1
+    venue = max(counts, key=counts.get) if counts else ''
+    if len(counts) > 1:
+        warnings.append(f'The game reports name different venues ({", ".join(counts)}); "{venue}" is used. Check the venue.')
+    dates = sorted(facts.get('dates', []))
+    return {'venue': venue, 'startDate': dates[0] if dates else '', 'endDate': dates[-1] if dates else ''}, warnings

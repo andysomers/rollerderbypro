@@ -26,6 +26,34 @@
           }
         </div>
       </div>
+      @if (!event && items.length > 0) {
+        <div class="card" data-testid="new-event-card">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="calendar"></app-icon> New event</div>
+          </div>
+          <div class="form">
+            <div class="field">
+              <label class="field-label" for="newName">Name</label>
+              <input type="text" class="field-text" id="newName" [value]="name" (input)="setField('name', $event)" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="newStart">First day</label>
+              <input type="date" class="field-text" id="newStart" [value]="startDate" (input)="setField('startDate', $event)" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="newEnd">Last day</label>
+              <input type="date" class="field-text" id="newEnd" [value]="endDate" (input)="setField('endDate', $event)" />
+            </div>
+            <div class="field">
+              <label class="field-label" for="newVenue">Venue</label>
+              <input type="text" class="field-text" id="newVenue" [value]="venue" (input)="setField('venue', $event)" />
+            </div>
+            @for (warning of proposalWarnings; track $index) {
+              <div class="field-info" data-testid="proposal-warning">{{ warning }}</div>
+            }
+          </div>
+        </div>
+      }
       @if (items.length > 0) {
         <div class="card" data-testid="import-items">
           <div class="card-header">
@@ -47,10 +75,10 @@
               class="button-primary"
               type="button"
               data-testid="import-chosen"
-              [disabled]="chosen.size === 0 || importing"
+              [disabled]="chosen.size === 0 || importing || !canStart"
               (click)="importChosen()"
             >
-              Import the ticked items
+              {{ event ? 'Import the ticked items' : 'Create the event and import the ticked items' }}
             </button>
           </div>
         </div>

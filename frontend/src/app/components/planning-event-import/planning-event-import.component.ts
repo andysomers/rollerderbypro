@@ -27,7 +27,7 @@ export class PlanningEventImportComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  eventId!: number;
+  eventId?: number;
   event?: PlanningEvent;
   loading = true;
   sheetUrl = '';
@@ -39,12 +39,23 @@ export class PlanningEventImportComponent implements OnInit {
   lines: string[] = [];
   failed = false;
   conflicts: ImportConflict[] = [];
+  // Starting a new event from the sheet: the event is created when the import starts.
+  name = '';
+  venue = '';
+  startDate = '';
+  endDate = '';
+  proposalWarnings: string[] = [];
   chosenConflicts = new Set<number>();
 
   ngOnInit(): void {
     RouterTools.observeParamMap(this.route, params => {
-      this.eventId = RouterTools.toNumber(params, 'eventId')!;
+      this.eventId = RouterTools.toNumber(params, 'eventId');
     });
+    if (!this.eventId) {
+      this.loading = false;
+      this.updatePage();
+      return;
+    }
     this.planningService.getEvent(this.eventId).subscribe({
       next: event => {
         this.event = event;
@@ -81,11 +92,17 @@ export class PlanningEventImportComponent implements OnInit {
     this.chosen = new Set();
     this.lines = [];
     this.conflicts = [];
-    this.planningService.previewImport({eventId: this.eventId, sheetUrl: this.sheetUrl.trim()}).subscribe({
+    this.planningService.previewImport({...(this.eventId ? {eventId: this.eventId} : {}), sheetUrl: this.sheetUrl.trim()}).subscribe({
       next: preview => {
         this.checking = false;
         this.items = preview.items ?? [];
         this.chosen = new Set(this.items.map(i => i.tab));
+        if (!this.eventId && preview.proposal) {
+          this.venue = preview.proposal.venue;
+          this.startDate = preview.proposal.startDate;
+          this.endDate = preview.proposal.endDate;
+        }
+        this.proposalWarnings = preview.warnings ?? [];
         this.message = preview.status === 'ok' ? '' : `Needs manual review: ${preview.message ?? 'the sheet could not be read.'}`;
       },
       error: () => {
@@ -103,6 +120,14 @@ export class PlanningEventImportComponent implements OnInit {
     }
   }
 
+  get canStart(): boolean {
+    return !!this.eventId || (!!this.name.trim() && !!this.startDate && !!this.endDate && this.endDate >= this.startDate);
+  }
+
+  public setField(field: "name" | "venue" | "startDate" | "endDate", event: Event): void {
+    this[field] = (event.target as HTMLInputElement).value;
+  }
+
   /** Imports the ticked tabs one after the other (officials first, then rosters and games). */
   public importChosen(applyFor: number[] = [], only?: string): void {
     if (this.importing) {
@@ -117,7 +142,34 @@ export class PlanningEventImportComponent implements OnInit {
     this.conflicts = [];
     this.chosenConflicts = new Set();
     this.failed = false;
-    this.next(queue, applyFor);
+    if (this.eventId) {
+      this.next(queue, applyFor);
+      return;
+    }
+    // A new event: create it first, with the details of the sheet, so a sheet that can't be read never leaves an empty event behind.
+    const body = {
+      name: this.name.trim(),
+      startDate: this.startDate,
+      endDate: this.endDate,
+      venue: this.venue,
+      notes: '',
+      sheetUrl: this.sheetUrl.trim(),
+      contactRetentionWeeks: 2
+    };
+    this.planningService.createEvent(body).subscribe({
+      next: saved => {
+        this.eventId = saved.id;
+        this.event = saved;
+        this.updatePage();
+        this.next(queue, applyFor);
+      },
+      error: error => {
+        this.importing = false;
+        this.failed = true;
+        const first = error?.error && typeof error.error === 'object' ? Object.values(error.error)[0] : undefined;
+        this.lines.push(first ? String(first) : 'The event could not be created.');
+      }
+    });
   }
 
   private next(queue: ImportPreviewItem[], applyFor: number[]): void {
@@ -127,7 +179,7 @@ export class PlanningEventImportComponent implements OnInit {
       return;
     }
     const body = {
-      eventId: this.eventId,
+      eventId: this.eventId!,
       sheetUrl: this.sheetUrl.trim(),
       tab: item.tab,
       applyFor,
@@ -211,8 +263,8 @@ export class PlanningEventImportComponent implements OnInit {
   private updatePage(): void {
     this.pageService.invoke(page =>
       page
-        .reset(this.event ? `${this.event.name}: import` : 'Import')
-        .withBackButton(() => RouterTools.goToPlanningEvent(this.router, this.eventId))
+        .reset(this.event ? `${this.event.name}: import` : 'New event from a sheet')
+        .withBackButton(() => (this.eventId ? RouterTools.goToPlanningEvent(this.router, this.eventId) : RouterTools.goToPlanning(this.router)))
         .withActions([])
     );
   }

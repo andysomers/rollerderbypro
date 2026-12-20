@@ -371,3 +371,20 @@ class ImportPreviewTest(ImportTestCase):
     def test_a_sheet_with_nothing_to_import_needs_manual_review(self):
         response = self.preview(self.make_event(), [('Read Me', '1')], {'1': [['Welcome']]})
         self.assertEqual(response.data['status'], 'needs-review')
+
+
+class ImportPreviewForNewEventTest(ImportTestCase):
+    def test_without_an_event_the_preview_proposes_the_most_common_venue_and_the_game_dates(self):
+        def game(venue, day):
+            rows = igrf_rows()
+            rows[0][1] = f'{venue}  VENUE NAME  TOURNAMENT/MULTI-DAY EVENT NAME'
+            rows[1][1] = day
+            return rows
+        tabs = [('IGRF 1', '1'), ('IGRF 2', '2'), ('IGRF 3', '3')]
+        rows = {'1': game('Sporthal Kiel', '14/03/2026'), '2': game('Sporthal Kiel', '15/03/2026'), '3': game('Other Rink', '13/03/2026')}
+        with fake_preview(tabs, rows):
+            response = self.client.post(f'{BASE}/import/preview/', {'sheetUrl': SHEET_URL}, format='json')
+        self.assertEqual(response.data['status'], 'ok', response.data)
+        self.assertEqual(response.data['proposal'], {'venue': 'Sporthal Kiel', 'startDate': '2026-03-13', 'endDate': '2026-03-15'})
+        self.assertTrue(any('Other Rink' in w for w in response.data['warnings']))
+        self.assertFalse(Event.objects.exists())

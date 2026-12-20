@@ -131,6 +131,8 @@ export interface ImportPreview {
   status: 'ok' | 'needs-review';
   message?: string;
   items?: ImportPreviewItem[];
+  proposal?: {venue: string; startDate: string; endDate: string};
+  warnings?: string[];
 }
 
 export interface SheetImportResult {

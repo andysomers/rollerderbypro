@@ -26,7 +26,7 @@ const items = [
 describe('PlanningEventImportComponent', () => {
   let service: any, router: any, pageState: PageState;
 
-  function configure(sheetUrl = '') {
+  function configure(sheetUrl = '', eventId: string | null = '5') {
     service = {
       getEvent: vi.fn().mockReturnValue(of({...event, sheetUrl})),
       previewImport: vi.fn().mockReturnValue(of({status: 'ok', items})),
@@ -52,7 +52,7 @@ describe('PlanningEventImportComponent', () => {
     router = {navigate: vi.fn()};
     pageState = PageState.create({} as Router);
     const pageService = {invoke: vi.fn().mockImplementation((fn: (p: PageState) => PageState) => (pageState = fn(pageState)))};
-    const params = convertToParamMap({eventId: '5'});
+    const params = convertToParamMap(eventId ? {eventId} : {});
     TestBed.configureTestingModule({
       providers: [
         PlanningEventImportComponent,
@@ -102,5 +102,33 @@ describe('PlanningEventImportComponent', () => {
     comp.check();
     expect(comp.items).toEqual([]);
     expect(comp.message).toBe('Needs manual review: The sheet is private or does not exist.');
+  });
+
+  it('starts a new event from the sheet: venue and dates are proposed, the name is typed, and the event is created before importing', () => {
+    const comp = configure('', null);
+    expect(pageState.data.title).toBe('New event from a sheet');
+    service.previewImport.mockReturnValue(
+      of({
+        status: 'ok',
+        items,
+        proposal: {venue: 'Sporthal Kiel', startDate: '2026-03-13', endDate: '2026-03-15'},
+        warnings: ['Two venues named']
+      })
+    );
+    service.createEvent = vi.fn().mockImplementation((body: any) => of({...event, ...body, id: 9}));
+    comp.sheetUrl = 'https://docs.google.com/spreadsheets/d/abc/edit';
+    comp.check();
+    expect(service.previewImport).toHaveBeenCalledWith({sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit'});
+    expect([comp.venue, comp.startDate, comp.endDate, comp.name]).toEqual(['Sporthal Kiel', '2026-03-13', '2026-03-15', '']);
+    expect(comp.proposalWarnings).toEqual(['Two venues named']);
+    expect(comp.canStart).toBe(false);
+    comp.name = 'Spring Triple Header';
+    expect(comp.canStart).toBe(true);
+    comp.importChosen();
+    expect(service.createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({name: 'Spring Triple Header', venue: 'Sporthal Kiel', startDate: '2026-03-13', endDate: '2026-03-15'})
+    );
+    expect(service.importSheet.mock.calls[0][1]).toMatchObject({eventId: 9});
+    expect(pageState.data.title).toBe('Spring Triple Header: import');
   });
 });

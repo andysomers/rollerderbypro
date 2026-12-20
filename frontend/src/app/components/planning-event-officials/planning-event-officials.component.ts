@@ -118,11 +118,14 @@ export class PlanningEventOfficialsComponent implements OnInit {
         next: () => {
           this.applyOfficialId = undefined;
           this.applyPositions = new Set();
+          this.showAddForm = false;
           this.refresh();
         },
         error: () => this.notificationService.show(Message.error('Failed to add official'))
       });
   }
+
+  showAddForm = false;
 
   readonly statuses: ApplicationStatus[] = ['active', 'withdrawn', 'not-considered'];
   statusRenderer = (status: unknown) => SelectInfo.of([APPLICATION_STATUS_TEXT[status as ApplicationStatus] ?? '']);

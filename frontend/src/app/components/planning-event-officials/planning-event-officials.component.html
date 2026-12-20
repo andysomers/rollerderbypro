@@ -69,7 +69,12 @@
             <div class="list-item-secondary"><div class="list-text-message">No officials yet</div></div>
           }
         </div>
-        @if (canEdit) {
+        @if (canEdit && !showAddForm) {
+          <div class="form">
+            <button class="button-primary" type="button" data-testid="show-add-application" (click)="showAddForm = true">Add an official</button>
+          </div>
+        }
+        @if (canEdit && showAddForm) {
           <div class="form">
             <div class="field">
               <label class="field-label">Add an official</label>
@@ -90,6 +95,7 @@
                 ></app-checkbox>
               }
             </div>
+            <button class="button-secondary" type="button" data-testid="cancel-add-application" (click)="showAddForm = false">Cancel</button>
             <button
               class="button-primary"
               type="button"

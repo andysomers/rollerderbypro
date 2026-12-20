@@ -170,7 +170,7 @@ export class PlanningService {
     return this.http.get<CrewChange[]>(`${this.base}/crew/changes/?gameId=${gameId}${after === undefined ? '' : `&after=${after}`}`);
   }
 
-  public previewImport(body: {eventId: number; sheetUrl?: string}): Observable<ImportPreview> {
+  public previewImport(body: {eventId?: number; sheetUrl?: string}): Observable<ImportPreview> {
     return this.http.post<ImportPreview>(`${this.base}/import/preview/`, body);
   }
 

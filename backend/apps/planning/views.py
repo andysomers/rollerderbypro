@@ -111,22 +111,25 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+def int_param(params, name):
+    """An optional integer query parameter; anything else matches nothing."""
+    value = params.get(name)
+    if value is None:
+        return None
+    return int(value) if value.isdigit() else -1
+
+
 def by_event(qs, params):
-    event_id = params.get('eventId')
-    return qs.filter(event_id=event_id) if event_id else qs
+    event_id = int_param(params, 'eventId')
+    return qs if event_id is None else qs.filter(event_id=event_id)
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def events(request):
-    def on_create(user, serializer):
-        if not user.current_tenant_id:
-            raise ValueError('no tenant')
-        return {'tenant_id': user.current_tenant_id}
-
     if request.method == 'POST' and not request.user.current_tenant_id:
         return Response({'error': 'No active league'}, status=status.HTTP_400_BAD_REQUEST)
-    return crud(request, scoped_events(request.user), EventSerializer, on_create=on_create)
+    return crud(request, scoped_events(request.user), EventSerializer, on_create=lambda user, serializer: {'tenant_id': user.current_tenant_id})
 
 
 @api_view(['GET'])
@@ -153,8 +156,8 @@ def charters(request):
 @permission_classes([IsAuthenticated])
 def charter_skaters(request):
     def by_charter(qs, params):
-        charter_id = params.get('charterId')
-        return qs.filter(charter_id=charter_id) if charter_id else qs
+        charter_id = int_param(params, 'charterId')
+        return qs if charter_id is None else qs.filter(charter_id=charter_id)
     return crud(request, scoped_charter_skaters(request.user), CharterSkaterSerializer, list_filter=by_charter)
 
 
@@ -174,11 +177,15 @@ def rosters(request):
         return not_found()
 
     if request.method == 'PUT':
-        sides = {'home': game.home_charter_id, 'away': game.away_charter_id}
+        if not isinstance(request.data, dict):
+            return Response({'error': 'Expected an object with home and/or away lists'}, status=status.HTTP_400_BAD_REQUEST)
+        charters = {'home': game.home_charter_id, 'away': game.away_charter_id}
         wanted = {}
-        for side, charter_id in sides.items():
-            ids = request.data.get(side, [])
-            if not isinstance(ids, list):
+        for side, charter_id in charters.items():
+            if side not in request.data:
+                continue  # a side that is not sent keeps its roster
+            ids = request.data[side]
+            if not isinstance(ids, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
                 return Response({side: 'Must be a list of charter skater ids'}, status=status.HTTP_400_BAD_REQUEST)
             ids = list(dict.fromkeys(ids))
             found = set(CharterSkater.objects.filter(id__in=ids, charter_id=charter_id).values_list('id', flat=True)) if charter_id else set()
@@ -186,7 +193,7 @@ def rosters(request):
                 return Response({side: f'Skaters must be on the {side} charter of this game'}, status=status.HTTP_400_BAD_REQUEST)
             wanted[side] = ids
         with transaction.atomic():
-            game.roster.all().delete()
+            game.roster.filter(side__in=wanted).delete()
             RosterEntry.objects.bulk_create(
                 RosterEntry(game=game, side=side, charter_skater_id=cs_id) for side, ids in wanted.items() for cs_id in ids)
 

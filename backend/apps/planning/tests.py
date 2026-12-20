@@ -159,3 +159,32 @@ class CharterAndRosterTest(PlanningTestCase):
         other_charter = self.make_charter(other_event['id'], 'Elsewhere')
         response = self.client.put(f'{BASE}/games/?id={self.game["id"]}', {'homeCharterId': other_charter['id']}, format='json')
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_malformed_input_is_rejected_not_crashed(self):
+        url = f'{BASE}/rosters/?gameId={self.game["id"]}'
+        for body in ({'home': ['abc']}, {'home': [[1]]}, {'home': 5}, [1, 2]):
+            self.assertEqual(self.client.put(url, body, format='json').status_code, status.HTTP_400_BAD_REQUEST, body)
+        self.assertEqual(self.client.get(f'{BASE}/games/?eventId=abc').data, [])
+
+    def test_saving_one_side_keeps_the_other_and_changing_a_charter_clears_that_roster(self):
+        away_skater = self.add_skater(self.away['id'], 'Visitor', '9').data['id']
+        ids = [s['id'] for s in self.skaters]
+        url = f'{BASE}/rosters/?gameId={self.game["id"]}'
+        self.client.put(url, {'home': ids, 'away': [away_skater]}, format='json')
+        self.assertEqual(self.client.put(url, {'home': ids[:1]}, format='json').data, {'home': ids[:1], 'away': [away_skater]})
+
+        third = self.make_charter(self.event['id'], 'Rock City')
+        self.client.put(f'{BASE}/games/?id={self.game["id"]}', {'homeCharterId': third['id']}, format='json')
+        self.assertEqual(self.client.get(url).data, {'home': [], 'away': [away_skater]})
+
+    def test_a_game_needs_two_different_charters_and_parents_cannot_be_moved(self):
+        same = self.client.put(f'{BASE}/games/?id={self.game["id"]}', {'awayCharterId': self.home['id']}, format='json')
+        self.assertEqual(same.status_code, status.HTTP_400_BAD_REQUEST)
+        other_event = self.make_event('Other')
+        moved = self.client.put(f'{BASE}/games/?id={self.game["id"]}', {'eventId': other_event['id']}, format='json')
+        self.assertEqual(moved.status_code, status.HTTP_400_BAD_REQUEST)
+        other_charter = self.make_charter(other_event['id'], 'Elsewhere')
+        for _ in range(17):
+            self.add_skater(other_charter['id'], 'Filler', '1')
+        skater_move = self.client.put(f'{BASE}/charter-skaters/?id={self.skaters[0]["id"]}', {'charterId': other_charter['id']}, format='json')
+        self.assertEqual(skater_move.status_code, status.HTTP_400_BAD_REQUEST)

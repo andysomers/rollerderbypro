@@ -37,6 +37,8 @@ class CharterSkaterSerializer(serializers.ModelSerializer):
         fields = ['id', 'charterId', 'derbyName', 'derbyNumber', 'pronouns', 'isCaptain', 'skaterId']
 
     def validate(self, attrs):
+        if self.instance is not None and 'charter' in attrs and attrs['charter'].id != self.instance.charter_id:
+            raise serializers.ValidationError({'charterId': 'A skater cannot be moved to another charter'})
         skater = attrs.get('skater')
         # Copy the name and number from a linked stats skater when they are not given.
         if skater is not None:
@@ -62,6 +64,8 @@ class CharterSerializer(serializers.ModelSerializer):
         fields = ['id', 'eventId', 'teamName', 'leagueName', 'teamId', 'skaters']
 
     def validate(self, attrs):
+        if self.instance is not None and 'event' in attrs and attrs['event'].id != self.instance.event_id:
+            raise serializers.ValidationError({'eventId': 'A charter cannot be moved to another event'})
         team = attrs.get('team')
         if team is not None:
             attrs.setdefault('team_name', team.display_name)
@@ -100,7 +104,13 @@ class PlannedGameSerializer(serializers.ModelSerializer):
         ]
 
     def validate(self, attrs):
+        if self.instance is not None and 'event' in attrs and attrs['event'].id != self.instance.event_id:
+            raise serializers.ValidationError({'eventId': 'A game cannot be moved to another event'})
         event = attrs.get('event', getattr(self.instance, 'event', None))
+        home = attrs.get('home_charter', getattr(self.instance, 'home_charter', None))
+        away = attrs.get('away_charter', getattr(self.instance, 'away_charter', None))
+        if home is not None and home == away:
+            raise serializers.ValidationError({'awayCharterId': 'A game needs two different charters'})
         for side in ('home', 'away'):
             charter = attrs.get(f'{side}_charter')
             if charter is not None:
@@ -111,3 +121,12 @@ class PlannedGameSerializer(serializers.ModelSerializer):
             if team is not None:
                 attrs.setdefault(f'{side}_team_name', team.display_name)
         return attrs
+
+    def update(self, instance, validated_data):
+        """Changing a side's charter drops that side's roster, which belonged to the old charter."""
+        changed = [side for side in ('home', 'away')
+                   if f'{side}_charter' in validated_data and validated_data[f'{side}_charter'] != getattr(instance, f'{side}_charter')]
+        game = super().update(instance, validated_data)
+        for side in changed:
+            game.roster.filter(side=side).delete()
+        return game

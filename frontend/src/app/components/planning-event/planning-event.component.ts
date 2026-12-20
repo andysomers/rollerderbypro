@@ -8,7 +8,7 @@ import {PageService} from '../../services/page.service';
 import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
-import {Charter, Official, OfficialApplication, PlannedGame, PlanningEvent, PlanningPosition} from '../../models/planning/planning';
+import {APPLICATION_STATUS_TEXT, ApplicationStatus, Charter, Official, OfficialApplication, PlannedGame, PlanningEvent, PlanningPosition} from '../../models/planning/planning';
 import {SelectInfo} from '../../models/select-info';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
@@ -203,6 +203,38 @@ export class PlanningEventComponent implements OnInit {
         },
         error: () => this.notificationService.show(Message.error('Failed to add official'))
       });
+  }
+
+  readonly statuses: ApplicationStatus[] = ['active', 'withdrawn', 'not-considered'];
+  statusRenderer = (status: unknown) => SelectInfo.of([APPLICATION_STATUS_TEXT[status as ApplicationStatus] ?? '']);
+
+  public statusText(application: OfficialApplication): string {
+    return APPLICATION_STATUS_TEXT[application.status] + (application.statusNote ? `: ${application.statusNote}` : '');
+  }
+
+  public setStatus(application: OfficialApplication, status: ApplicationStatus | undefined): void {
+    if (!status || status === application.status) {
+      return;
+    }
+    this.planningService.updateApplication(application.id, {status}).subscribe({
+      next: updated => {
+        this.applications = this.applications.map(a => (a.id === updated.id ? updated : a));
+        if (updated.status !== 'active' && updated.crewCount > 0) {
+          this.notificationService.show(
+            Message.error(`${this.officialName(updated.officialId)} is still planned in ${updated.crewCount} crew place(s). Remove them there if needed.`)
+          );
+        }
+      },
+      error: () => this.notificationService.show(Message.error('Failed to change the status'))
+    });
+  }
+
+  public setStatusNote(application: OfficialApplication, event: Event): void {
+    const statusNote = (event.target as HTMLInputElement).value;
+    this.planningService.updateApplication(application.id, {statusNote}).subscribe({
+      next: updated => (this.applications = this.applications.map(a => (a.id === updated.id ? updated : a))),
+      error: () => this.notificationService.show(Message.error('Failed to save the reason'))
+    });
   }
 
   public removeApplication(id: number): void {

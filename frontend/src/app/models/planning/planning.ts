@@ -67,7 +67,19 @@ export interface OfficialApplication {
   positions: string[];
   remarks: string;
   email: string;
+  status: ApplicationStatus;
+  statusNote: string;
+  /** In how many crew places the official is planned in this event. */
+  crewCount: number;
 }
+
+export type ApplicationStatus = 'active' | 'withdrawn' | 'not-considered';
+
+export const APPLICATION_STATUS_TEXT: Record<ApplicationStatus, string> = {
+  active: 'Active',
+  withdrawn: 'Withdrawn',
+  'not-considered': 'Not considered'
+};
 
 export interface CrewAssignment {
   id: number;
@@ -77,6 +89,18 @@ export interface CrewAssignment {
   officialId?: number | null;
   officialName: string;
   pronouns: string;
+  slot: number;
+  /** Changes with every edit; an edit made on an older version is refused. */
+  version: number;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface CrewChange {
+  id: number;
+  by: string;
+  text: string;
+  at: string;
 }
 
 export interface PlanningPosition {

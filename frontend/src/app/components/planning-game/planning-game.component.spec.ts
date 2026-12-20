@@ -122,7 +122,7 @@ describe('PlanningGameComponent', () => {
     comp.crewPosition = 'JT';
     comp.addCrew();
     expect(comp.crewError).toContain('already planned as skating official');
-    comp.removeCrew(4);
-    expect(service.deleteCrew).toHaveBeenCalledWith(4);
+    comp.removeCrew({id: 4, version: 2} as any);
+    expect(service.deleteCrew).toHaveBeenCalledWith(4, 2);
   });
 });

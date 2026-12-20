@@ -4,7 +4,9 @@ Planning views: events, planned games, charters, charter skaters and rosters.
 Same conventions as the stats app: query parameters (`?id=`, `?eventId=`), scopes from the user's roles,
 everything limited to the active tenant.
 """
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -13,8 +15,8 @@ from rest_framework.response import Response
 from apps.stats.views import scoped_skaters, scoped_teams
 from apps.users.scopes import Scope, get_scopes_for_user
 
-from .models import Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame, RosterEntry
-from .positions import POSITIONS
+from .models import Charter, CharterSkater, CrewAssignment, CrewChange, Event, Official, OfficialApplication, PlannedGame, RosterEntry
+from .positions import POSITIONS, SLOTS
 from .serializers import (
     CharterSerializer, CharterSkaterSerializer, CrewAssignmentSerializer, EventSerializer, OfficialApplicationSerializer,
     OfficialSerializer, PlannedGameSerializer,
@@ -212,13 +214,146 @@ def applications(request):
     return crud(request, scoped_applications(request.user), OfficialApplicationSerializer, list_filter=by_event)
 
 
+def actor_name(user):
+    return (user.display_name or user.username)[:150]
+
+
+def log_change(game, user, text):
+    CrewChange.objects.create(game=game, by_name=actor_name(user), text=text[:300])
+
+
+def crew_conflict(message, current=None):
+    data = CrewAssignmentSerializer(current).data if current is not None else None
+    return Response({'error': 'conflict', 'message': message, 'current': data}, status=status.HTTP_409_CONFLICT)
+
+
+def describe_entry(entry):
+    return f'{entry.official_name or "someone"} as {entry.position} {entry.slot}'
+
+
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def crew(request):
-    def by_game(qs, params):
-        game_id = int_param(params, 'gameId')
-        return qs if game_id is None else qs.filter(game_id=game_id)
-    return crud(request, scoped_crew(request.user), CrewAssignmentSerializer, list_filter=by_game)
+    """Crew places of a game. Several crew heads edit at once, so entries are changed one at a time:
+
+    - a place (`position` + `slot`) can only be filled once (database constraint; a clash answers 409);
+    - POST picks the lowest free place of the position unless a `slot` is sent;
+    - PUT needs the `version` the client saw; if someone changed the entry meanwhile the answer is 409 with the current entry;
+    - DELETE may carry `?version=` with the same meaning.
+    """
+    user = request.user
+    write = request.method != 'GET'
+    if not can(user, Scope.PLANNING_WRITE if write else Scope.PLANNING_READ):
+        return forbidden()
+    entries = scoped_crew(user)
+    object_id = request.query_params.get('id')
+
+    if request.method == 'GET':
+        if object_id:
+            try:
+                return Response(CrewAssignmentSerializer(entries.get(id=object_id)).data)
+            except (CrewAssignment.DoesNotExist, ValueError):
+                return not_found()
+        game_id = int_param(request.query_params, 'gameId')
+        return Response(CrewAssignmentSerializer(entries if game_id is None else entries.filter(game_id=game_id), many=True).data)
+
+    if request.method == 'POST':
+        error = foreign_id_error(request.data, user)
+        if error:
+            return error
+        serializer = CrewAssignmentSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        error = check_in_scope(serializer, user)
+        if error:
+            return error
+        data = serializer.validated_data
+        game, position = data['game'], data['position']
+        try:
+            with transaction.atomic():
+                taken = set(CrewAssignment.objects.filter(game=game, position=position).values_list('slot', flat=True))
+                slot = data.get('slot') or next((n for n in range(1, SLOTS[position] + 1) if n not in taken), None)
+                if slot is None:
+                    return Response({'position': f'All {SLOTS[position]} place(s) for {position} are filled'}, status=status.HTTP_400_BAD_REQUEST)
+                if slot in taken:
+                    return crew_conflict(f'{position} {slot} was just filled by someone else.')
+                entry = serializer.save(slot=slot, updated_by_name=actor_name(user))
+                log_change(game, user, f'added {describe_entry(entry)}')
+        except IntegrityError:
+            return crew_conflict(f'{position} was just changed by someone else. Reload and try again.')
+        return Response(CrewAssignmentSerializer(entry).data, status=status.HTTP_201_CREATED)
+
+    if not object_id:
+        return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        entry = entries.get(id=object_id)
+    except (CrewAssignment.DoesNotExist, ValueError):
+        return not_found()
+
+    if request.method == 'PUT':
+        version = request.data.get('version') if isinstance(request.data, dict) else None
+        if not isinstance(version, int) or isinstance(version, bool):
+            return Response({'version': 'Send the version of the entry you are changing'}, status=status.HTTP_400_BAD_REQUEST)
+        error = foreign_id_error(request.data, user)
+        if error:
+            return error
+        serializer = CrewAssignmentSerializer(entry, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        error = check_in_scope(serializer, user)
+        if error:
+            return error
+        before = describe_entry(entry)
+        try:
+            with transaction.atomic():
+                bumped = CrewAssignment.objects.filter(pk=entry.pk, version=version).update(
+                    version=F('version') + 1, updated_by_name=actor_name(user), updated_at=timezone.now())
+                if not bumped:
+                    current = CrewAssignment.objects.filter(pk=entry.pk).first()
+                    who = f' by {current.updated_by_name}' if current and current.updated_by_name else ''
+                    return crew_conflict(f'This entry was changed{who} while you were editing. Your change was not saved.', current)
+                entry.refresh_from_db()
+                extra = {}
+                new_position = serializer.validated_data.get('position', entry.position)
+                if new_position != entry.position and 'slot' not in serializer.validated_data:
+                    # Moving to another position takes its lowest free place.
+                    taken = set(CrewAssignment.objects.filter(game=entry.game, position=new_position).values_list('slot', flat=True))
+                    free = next((n for n in range(1, SLOTS[new_position] + 1) if n not in taken), None)
+                    if free is None:
+                        transaction.set_rollback(True)
+                        return Response({'position': f'All {SLOTS[new_position]} place(s) for {new_position} are filled'}, status=status.HTTP_400_BAD_REQUEST)
+                    extra['slot'] = free
+                entry = serializer.save(**extra)
+                log_change(entry.game, user, f'changed {before} to {describe_entry(entry)}')
+        except IntegrityError:
+            return crew_conflict('That place was just filled by someone else.', CrewAssignment.objects.filter(pk=entry.pk).first())
+        return Response(CrewAssignmentSerializer(entry).data)
+
+    version = request.query_params.get('version')
+    with transaction.atomic():
+        if version is not None and (not version.isdigit() or entry.version != int(version)):
+            who = f' by {entry.updated_by_name}' if entry.updated_by_name else ''
+            return crew_conflict(f'This entry was changed{who} while you were looking at it. It was not removed.', entry)
+        log_change(entry.game, user, f'removed {describe_entry(entry)}')
+        entry.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def crew_changes(request):
+    """The latest changes to a game's crew (newest 50), optionally only those after a change id."""
+    if not can(request.user, Scope.PLANNING_READ):
+        return forbidden()
+    game_id = int_param(request.query_params, 'gameId')
+    changes = CrewChange.objects.filter(game__in=scoped_games(request.user))
+    if game_id is not None:
+        changes = changes.filter(game_id=game_id)
+    after = int_param(request.query_params, 'after')
+    if after is not None:
+        changes = changes.filter(id__gt=after)
+    rows = list(changes.order_by('-id')[:50])[::-1]
+    return Response([{'id': c.id, 'by': c.by_name, 'text': c.text, 'at': c.at} for c in rows])
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])

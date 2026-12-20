@@ -86,9 +86,9 @@ class CrewTest(OfficialsTestCase):
         first = self.assign(game['id'], official['id'], 'HR').data
         self.assertEqual(self.assign(game['id'], official['id'], 'HR').status_code, status.HTTP_400_BAD_REQUEST)
         second = self.assign(game['id'], official['id'], 'IPR').data
-        move = self.client.put(f'{BASE}/crew/?id={second["id"]}', {'position': 'SBO'}, format='json')
+        move = self.client.put(f'{BASE}/crew/?id={second["id"]}', {'position': 'SBO', 'version': second['version']}, format='json')
         self.assertEqual(move.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(self.client.put(f'{BASE}/crew/?id={first["id"]}', {'position': 'JR'}, format='json').status_code, status.HTTP_200_OK)
+        self.assertEqual(self.client.put(f'{BASE}/crew/?id={first["id"]}', {'position': 'JR', 'version': first['version']}, format='json').status_code, status.HTTP_200_OK)
 
     def test_crew_can_be_filled_with_a_name_only_and_keeps_names_when_the_official_is_deleted(self):
         _, game = self.make_game()
@@ -124,7 +124,7 @@ class CrewTest(OfficialsTestCase):
         _, game = self.make_game()
         official = self.make_official('Denial', pronouns='He/him')
         entry = self.assign(game['id'], official['id'], 'HR', officialName='Mr Denial', pronouns='They/them').data
-        moved = self.client.put(f'{BASE}/crew/?id={entry["id"]}', {'position': 'IPR'}, format='json')
+        moved = self.client.put(f'{BASE}/crew/?id={entry["id"]}', {'position': 'IPR', 'version': entry['version']}, format='json')
         self.assertEqual((moved.data['officialName'], moved.data['pronouns']), ('Mr Denial', 'They/them'))
 
     def test_name_only_entries_cannot_repeat_a_position(self):

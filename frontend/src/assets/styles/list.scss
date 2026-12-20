@@ -169,6 +169,10 @@
 .list-action-secondary {
   @extend .button-secondary-inverted;
   @extend .list-action-base;
+
+  &:hover {
+    background-color: variables.$button-secondary-hover-background-color;
+  }
 }
 
 .list-action-primary {
@@ -183,6 +187,10 @@
   padding: 0;
   min-width: inherit;
   width: variables.$list-item-min-height;
+
+  &:hover {
+    background-color: variables.$button-secondary-hover-background-color;
+  }
 }
 
 .list-icon-base {

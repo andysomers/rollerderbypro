@@ -316,7 +316,11 @@ def parse_igrf(rows):
     start = None
     for row in rows[:header_index]:
         if row and normalise(row[0]) == 'date:':
-            day = _parse_date(_first_filled(row, 1))
+            raw = _first_filled(row, 1)
+            day = _parse_date(raw)
+            slash = re.match(r'^\s*(\d{1,2})[/-](\d{1,2})[/-]\d{4}\s*$', raw)
+            if day and slash and slash.group(1) != slash.group(2) and int(slash.group(1)) <= 12 and int(slash.group(2)) <= 12:
+                warnings.append(f'The date "{raw.strip()}" could be day/month or month/day; it was read as day/month. Check the game date.')
             when = next((t for t in (_parse_time(c) for c in row[2:] if c.strip()) if t), None)
             if day:
                 start = datetime.datetime.combine(day, when or datetime.time(0, 0))

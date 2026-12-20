@@ -338,6 +338,15 @@ class IgrfImportTest(ImportTestCase):
         self.assertEqual(response.data['status'], 'needs-review')
         self.assertFalse(Charter.objects.exists())
 
+    def test_a_date_that_can_be_read_two_ways_gives_a_warning(self):
+        event = self.make_event()
+        rows = igrf_rows()
+        rows[1][1] = '03/08/2026'
+        with fake_sheets({'2': rows}, tabs=self.TABS):
+            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        self.assertTrue(any('day/month or month/day' in w for w in response.data['warnings']))
+        self.assertEqual(PlannedGame.objects.get().start_time.date().isoformat(), '2026-08-03')
+
 
 def fake_preview(tabs, rows_by_gid):
     return mock.patch.multiple(

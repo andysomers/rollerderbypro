@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -45,10 +46,13 @@ export class PlanningCharterComponent implements OnInit {
   newPronouns = '';
 
   constructor() {
-    this.sessionService.hasScope(Scope.PLANNING_WRITE).subscribe(canEdit => {
-      this.canEdit = canEdit;
-      this.updatePage();
-    });
+    this.sessionService
+      .hasScope(Scope.PLANNING_WRITE)
+      .pipe(takeUntilDestroyed())
+      .subscribe(canEdit => {
+        this.canEdit = canEdit;
+        this.updatePage();
+      });
   }
 
   ngOnInit(): void {

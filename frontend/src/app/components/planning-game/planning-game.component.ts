@@ -89,10 +89,13 @@ export class PlanningGameComponent implements OnInit {
   charterRenderer = (id: unknown) => SelectInfo.of([this.charters.find(c => c.id === id)?.teamName ?? 'None']);
 
   constructor() {
-    this.sessionService.hasScope(Scope.PLANNING_WRITE).subscribe(canEdit => {
-      this.canEdit = canEdit;
-      this.updatePage();
-    });
+    this.sessionService
+      .hasScope(Scope.PLANNING_WRITE)
+      .pipe(takeUntilDestroyed())
+      .subscribe(canEdit => {
+        this.canEdit = canEdit;
+        this.updatePage();
+      });
   }
 
   ngOnInit(): void {

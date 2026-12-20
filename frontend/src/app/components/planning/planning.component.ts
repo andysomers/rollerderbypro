@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {Router} from '@angular/router';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -30,10 +31,13 @@ export class PlanningComponent implements OnInit {
   query = '';
 
   constructor() {
-    this.sessionService.hasScope(Scope.PLANNING_WRITE).subscribe(canWrite => {
-      this.canWrite = canWrite;
-      this.updatePage();
-    });
+    this.sessionService
+      .hasScope(Scope.PLANNING_WRITE)
+      .pipe(takeUntilDestroyed())
+      .subscribe(canWrite => {
+        this.canWrite = canWrite;
+        this.updatePage();
+      });
   }
 
   ngOnInit(): void {

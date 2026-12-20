@@ -43,6 +43,11 @@
   &:hover {
     background-color: variables.$list-item-secondary-hover-background-color;
   }
+
+  // A dropdown in a hovered row has the same colour as the row on hover: make it stand out like the action buttons.
+  &:hover .select:hover:not(.select-disabled) {
+    background-color: var(--secondary-700, #{colors.$secondary-700});
+  }
 }
 
 .list-item-primary {

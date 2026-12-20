@@ -1,0 +1,193 @@
+"""
+Planning views: events, planned games, charters, charter skaters and rosters.
+
+Same conventions as the stats app: query parameters (`?id=`, `?eventId=`), scopes from the user's roles,
+everything limited to the active tenant.
+"""
+from django.db import transaction
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from apps.stats.views import scoped_skaters, scoped_teams
+from apps.users.scopes import Scope, get_scopes_for_user
+
+from .models import Charter, CharterSkater, Event, PlannedGame, RosterEntry
+from .serializers import CharterSerializer, CharterSkaterSerializer, EventSerializer, PlannedGameSerializer
+
+
+def can(user, scope):
+    return scope in get_scopes_for_user(user)
+
+
+def forbidden():
+    return Response({'error': 'Forbidden'}, status=status.HTTP_403_FORBIDDEN)
+
+
+def not_found():
+    return Response({'error': 'Not found'}, status=status.HTTP_404_NOT_FOUND)
+
+
+def scoped_events(user):
+    """Events of the user's active tenant."""
+    if not user.current_tenant_id:
+        return Event.objects.none()
+    return Event.objects.filter(tenant_id=user.current_tenant_id)
+
+
+def scoped_games(user):
+    return PlannedGame.objects.filter(event__in=scoped_events(user))
+
+
+def scoped_charters(user):
+    return Charter.objects.filter(event__in=scoped_events(user))
+
+
+def scoped_charter_skaters(user):
+    return CharterSkater.objects.filter(charter__in=scoped_charters(user))
+
+
+def check_in_scope(serializer, user):
+    """Related ids in a payload must point at the active tenant's own records."""
+    data = serializer.validated_data
+    checks = [
+        ('event', 'eventId', scoped_events(user)), ('charter', 'charterId', scoped_charters(user)),
+        ('home_charter', 'homeCharterId', scoped_charters(user)), ('away_charter', 'awayCharterId', scoped_charters(user)),
+        ('team', 'teamId', scoped_teams(user)), ('home_team', 'homeTeamId', scoped_teams(user)),
+        ('away_team', 'awayTeamId', scoped_teams(user)), ('skater', 'skaterId', scoped_skaters(user)),
+    ]
+    for field, api_name, qs in checks:
+        value = data.get(field)
+        if value is not None and not qs.filter(pk=value.pk).exists():
+            return Response({api_name: 'Not found in the active tenant'}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
+def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, delete_guard=None):
+    """Shared GET / POST / PUT / DELETE for one resource."""
+    user = request.user
+    write = request.method in ('POST', 'PUT', 'DELETE')
+    if not can(user, Scope.PLANNING_WRITE if write else Scope.PLANNING_READ):
+        return forbidden()
+    object_id = request.query_params.get('id')
+
+    if request.method == 'GET':
+        if object_id:
+            try:
+                return Response(serializer_class(model_qs.get(id=object_id)).data)
+            except (model_qs.model.DoesNotExist, ValueError):
+                return not_found()
+        qs = list_filter(model_qs, request.query_params) if list_filter else model_qs
+        return Response(serializer_class(qs, many=True).data)
+
+    if request.method == 'POST':
+        serializer = serializer_class(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        error = check_in_scope(serializer, user)
+        if error:
+            return error
+        extra = on_create(user, serializer) if on_create else {}
+        return Response(serializer_class(serializer.save(**extra)).data, status=status.HTTP_201_CREATED)
+
+    if not object_id:
+        return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        instance = model_qs.get(id=object_id)
+    except (model_qs.model.DoesNotExist, ValueError):
+        return not_found()
+
+    if request.method == 'PUT':
+        serializer = serializer_class(instance, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        error = check_in_scope(serializer, user)
+        if error:
+            return error
+        return Response(serializer_class(serializer.save()).data)
+
+    instance.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def by_event(qs, params):
+    event_id = params.get('eventId')
+    return qs.filter(event_id=event_id) if event_id else qs
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def events(request):
+    def on_create(user, serializer):
+        if not user.current_tenant_id:
+            raise ValueError('no tenant')
+        return {'tenant_id': user.current_tenant_id}
+
+    if request.method == 'POST' and not request.user.current_tenant_id:
+        return Response({'error': 'No active league'}, status=status.HTTP_400_BAD_REQUEST)
+    return crud(request, scoped_events(request.user), EventSerializer, on_create=on_create)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def event_actions(request):
+    if not can(request.user, Scope.PLANNING_READ):
+        return forbidden()
+    return Response(['edit', 'delete'] if can(request.user, Scope.PLANNING_WRITE) else [])
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def games(request):
+    return crud(request, scoped_games(request.user), PlannedGameSerializer, list_filter=by_event)
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def charters(request):
+    return crud(request, scoped_charters(request.user).prefetch_related('skaters'), CharterSerializer, list_filter=by_event)
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def charter_skaters(request):
+    def by_charter(qs, params):
+        charter_id = params.get('charterId')
+        return qs.filter(charter_id=charter_id) if charter_id else qs
+    return crud(request, scoped_charter_skaters(request.user), CharterSkaterSerializer, list_filter=by_charter)
+
+
+@api_view(['GET', 'PUT'])
+@permission_classes([IsAuthenticated])
+def rosters(request):
+    """The roster of one game: the charter skaters playing for each side.
+
+    GET returns {'home': [charterSkaterId, ...], 'away': [...]}; PUT replaces both lists.
+    """
+    user = request.user
+    if not can(user, Scope.PLANNING_WRITE if request.method == 'PUT' else Scope.PLANNING_READ):
+        return forbidden()
+    try:
+        game = scoped_games(user).get(id=request.query_params.get('gameId'))
+    except (PlannedGame.DoesNotExist, ValueError, TypeError):
+        return not_found()
+
+    if request.method == 'PUT':
+        sides = {'home': game.home_charter_id, 'away': game.away_charter_id}
+        wanted = {}
+        for side, charter_id in sides.items():
+            ids = request.data.get(side, [])
+            if not isinstance(ids, list):
+                return Response({side: 'Must be a list of charter skater ids'}, status=status.HTTP_400_BAD_REQUEST)
+            ids = list(dict.fromkeys(ids))
+            found = set(CharterSkater.objects.filter(id__in=ids, charter_id=charter_id).values_list('id', flat=True)) if charter_id else set()
+            if found != set(ids):
+                return Response({side: f'Skaters must be on the {side} charter of this game'}, status=status.HTTP_400_BAD_REQUEST)
+            wanted[side] = ids
+        with transaction.atomic():
+            game.roster.all().delete()
+            RosterEntry.objects.bulk_create(
+                RosterEntry(game=game, side=side, charter_skater_id=cs_id) for side, ids in wanted.items() for cs_id in ids)
+
+    return Response({side: list(game.roster.filter(side=side).values_list('charter_skater_id', flat=True)) for side in ('home', 'away')})

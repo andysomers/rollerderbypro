@@ -6,6 +6,8 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 - `backend/apps/{authentication,courses,learning,stats,users}`: each app has `models.py`, `serializers.py`, `views.py`, `urls.py`, `tests*.py`. Settings in `backend/config/settings/` (`dev` uses SQLite).
 - `frontend/src/app/{components,services,models,pipes,directives,interceptors,tools}`: Angular, specs sit next to the code (`*.spec.ts`).
 - `whatsnew.md`: user-facing changelog.
+- `ROADMAP.md`: planned work.
+- `backend/apps/planning`: game and officials planning (separate from live tracking; scopes `planning-read/write` for league managers).
 
 ## Scripts (prefer these over raw commands)
 All in `scripts/`; they print a one-line summary on success and only the failures otherwise (`VERBOSE=1` streams everything, failures also point to a full log file).

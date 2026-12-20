@@ -10,7 +10,7 @@
         <div class="form">
           <div class="field">
             <label class="field-label" for="sheetUrl">Link to the public Google Sheet (master sheet or game report)</label>
-            <input type="text" class="field-text" id="sheetUrl" [value]="sheetUrl" (input)="setSheetUrl($event)" />
+            <input type="text" class="field-text" id="sheetUrl" [value]="sheetUrl" (input)="setSheetUrl($event)" (focus)="selectAll($event)" />
           </div>
           <button
             class="button-primary"

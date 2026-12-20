@@ -4,6 +4,13 @@
 
 ## 2026-12-20
 
+### Planning: game reports with struck-through skaters, one charter per team in an event
+
+- A skater whose derby name or number is struck through in the game report (IGRF) is not skating that game: they stay on the team's charter but are left off the game's roster, and the import result lists them.
+- A team that plays several games of an event (a triple header) keeps one charter, even when its name is spelled slightly differently between game reports (case, spaces, punctuation).
+- The game report is now also read from the sheet's web page, which fixes imports that failed with "error from Google (500)" and is how struck-through names are seen.
+- Clicking in the sheet link field on the import page selects the whole link, so pasting another link replaces it.
+
 ### Planning: charters shown as "league: charter"
 
 - Wherever a charter is listed or picked in planning (the game charter dropdowns, the charters on an event, the roster header and the charter page title) it now reads "league: charter", so charters with the same team name from different leagues are easy to tell apart. A charter without a league shows just its name.

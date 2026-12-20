@@ -459,7 +459,7 @@ def import_sheet(request, kind):
             parsed, warnings = sheets.parse_officials(sheets.fetch_rows(sheet_id, gid))
         elif kind == 'igrf':
             name, gid = sheets.pick_tab(tabs, tab, words=['igrf'])
-            parsed, warnings = sheets.parse_igrf(sheets.fetch_rows(sheet_id, gid))
+            parsed, warnings = sheets.parse_igrf(*sheets.fetch_igrf(sheet_id, gid))
         else:
             name, gid = sheets.pick_tab(tabs, tab, words=['roster'])
             parsed, warnings = sheets.parse_rosters(sheets.fetch_rows(sheet_id, gid))

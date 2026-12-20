@@ -1,5 +1,6 @@
 """Writing parsed sheet rows into the planning tables. Repeatable: new rows are added, existing ones updated, hand edits kept."""
 import datetime
+import re
 import zoneinfo
 
 from django.db import transaction
@@ -9,6 +10,17 @@ from . import sheets
 from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Official, OfficialApplication, PlannedGame, RosterEntry
 
 IMPORTED_FIELDS = ('pronouns', 'league_name', 'cv_url')
+
+
+def _team_key(name):
+    """A team name as compared between games: case, spacing and punctuation don't matter."""
+    return re.sub(r'[\W_]+', ' ', name).strip().casefold()
+
+
+def find_charter(event, team_name):
+    """The charter of this event for a team (a team playing several games of an event keeps one charter), or None."""
+    key = _team_key(team_name)
+    return next((c for c in Charter.objects.filter(event=event) if _team_key(c.team_name) == key), None)
 
 
 @transaction.atomic
@@ -79,7 +91,7 @@ def import_rosters(event, parsed):
     """Add the sheet's teams as charters and their new skaters (up to 20); existing charters and skaters are left as they are."""
     summary = {'chartersCreated': 0, 'skatersAdded': 0, 'skatersSkipped': []}
     for item in parsed:
-        charter = Charter.objects.filter(event=event, team_name__iexact=item['team_name']).first()
+        charter = find_charter(event, item['team_name'])
         if charter is None:
             charter = Charter.objects.create(event=event, team_name=item['team_name'], league_name=item['league_name'])
             summary['chartersCreated'] += 1
@@ -91,7 +103,7 @@ def import_rosters(event, parsed):
             if count >= MAX_CHARTER_SKATERS:
                 summary['skatersSkipped'].append(f'{item["team_name"]}: {skater["derby_name"]}')
                 continue
-            CharterSkater.objects.create(charter=charter, **skater)
+            CharterSkater.objects.create(charter=charter, **{k: v for k, v in skater.items() if k != 'skating'})
             known.add(skater['derby_name'].lower())
             count += 1
             summary['skatersAdded'] += 1
@@ -105,7 +117,7 @@ def import_igrf(event, parsed, timezone_name='UTC'):
     Charters and skaters follow `import_rosters`; the game is the one between these two charters (or a new one) and a side that already has a roster is left alone, so hand edits survive importing again.
     """
     summary = import_rosters(event, parsed['charters'])
-    charters = [Charter.objects.get(event=event, team_name__iexact=c['team_name']) for c in parsed['charters']]
+    charters = [find_charter(event, c['team_name']) for c in parsed['charters']]
     games = PlannedGame.objects.filter(event=event, home_charter=charters[0], away_charter=charters[1])
     if parsed['game_number']:
         games = games.filter(sequence=parsed['game_number'])  # the same two teams can meet twice in one event
@@ -132,24 +144,26 @@ def import_igrf(event, parsed, timezone_name='UTC'):
         if RosterEntry.objects.filter(game=game, side=side).exists():
             summary['rosterKept'] = True  # planned by hand already: an import never changes it
             continue
-        names = {s['derby_name'].lower() for s in item['skaters']}
+        names = {s['derby_name'].lower() for s in item['skaters'] if s.get('skating', True)}  # struck through in the IGRF: on the charter only
         for skater in charter.skaters.all():
             if skater.derby_name.lower() in names:
                 RosterEntry.objects.get_or_create(game=game, side=side, charter_skater=skater)
     if parsed['venue'] and not event.venue:
         event.venue = parsed['venue']
         event.save(update_fields=['venue'])
+    summary['notSkating'] = [f'{c["team_name"]}: {s["derby_name"]}' for c in parsed['charters'] for s in c['skaters'] if not s.get('skating', True)]
     summary.update({'gameId': game.id, 'rosterSkaters': RosterEntry.objects.filter(game=game).count()})
     return summary
 
 
 def preview_tabs(tenant, sheet_id, facts=None):
     """Recognise what each tab of the sheet is (an IGRF, the officials form answers or team rosters) and say what importing it would do."""
-    items = []
+    items, problems = [], []
     for name, gid in sheets.fetch_tabs(sheet_id):
         try:
             rows = sheets.fetch_rows(sheet_id, gid)
-        except sheets.SheetProblem:
+        except sheets.SheetProblem as problem:
+            problems.append(f'{name}: {problem}')
             continue
         for kind, parse in (('igrf', sheets.parse_igrf), ('officials', sheets.parse_officials), ('rosters', sheets.parse_rosters)):
             try:
@@ -157,13 +171,18 @@ def preview_tabs(tenant, sheet_id, facts=None):
             except sheets.SheetProblem:
                 continue
             if kind == 'igrf':
+                try:
+                    parsed, warnings = sheets.parse_igrf(*sheets.fetch_igrf(sheet_id, gid))  # again, now with the struck-through cells
+                except sheets.SheetProblem:
+                    pass
                 home, away = parsed['charters']
                 if facts is not None:
                     facts.setdefault('venues', []).append(parsed['venue'])
                     if parsed['start']:
                         facts.setdefault('dates', []).append(parsed['start'].date().isoformat())
+                skating = sum(1 for c in parsed['charters'] for s in c['skaters'] if s.get('skating', True))
                 when = parsed['start'].strftime('%Y-%m-%d %H:%M') if parsed['start'] else 'no date'
-                summary = f'{home["team_name"]} vs {away["team_name"]}, game {parsed["game_number"] or 1}, {when}, {len(home["skaters"]) + len(away["skaters"])} skaters'
+                summary = f'{home["team_name"]} vs {away["team_name"]}, game {parsed["game_number"] or 1}, {when}, {skating} skaters' + (f', {len(home["skaters"]) + len(away["skaters"]) - skating} not skating' if skating != len(home['skaters']) + len(away['skaters']) else '')
             elif kind == 'officials':
                 known = sum(1 for p in parsed if Official.objects.filter(tenant=tenant, derby_name__iexact=p['derby_name']).exists()
                             or Official.objects.filter(tenant=tenant, sheet_name__iexact=p['derby_name']).exists())
@@ -174,6 +193,8 @@ def preview_tabs(tenant, sheet_id, facts=None):
                 summary = f'{len(parsed)} teams, {sum(len(c["skaters"]) for c in parsed)} skaters'
             items.append({'tab': name, 'kind': kind, 'summary': summary, 'warnings': warnings})
             break
+    if not items and problems:
+        raise sheets.SheetProblem(f'The sheet could not be read completely ({problems[0]}).')
     return items
 
 

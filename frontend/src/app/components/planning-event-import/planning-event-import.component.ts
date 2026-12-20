@@ -81,6 +81,11 @@ export class PlanningEventImportComponent implements OnInit {
     this.sheetUrl = (event.target as HTMLInputElement).value;
   }
 
+  /** Selects the whole link when the field gets focus, so pasting another link replaces it. */
+  public selectAll(event: Event): void {
+    (event.target as HTMLInputElement).select();
+  }
+
   /** Looks at the tabs of the sheet and lists what could be imported; nothing is changed yet. */
   public check(): void {
     if (this.checking) {

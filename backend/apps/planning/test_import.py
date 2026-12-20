@@ -38,9 +38,11 @@ ROSTER_ROWS = [
 ]
 
 
-def fake_sheets(rows_by_gid, tabs=TABS):
+def fake_sheets(rows_by_gid, tabs=TABS, struck=None):
+    """The sheet answers with these rows; `struck` is the set of struck-through (row, column) cells of every IGRF tab."""
     patcher = mock.patch.multiple(
-        'apps.planning.views.sheets', fetch_tabs=mock.Mock(return_value=tabs), fetch_rows=mock.Mock(side_effect=lambda _id, gid: rows_by_gid[gid]))
+        'apps.planning.views.sheets', fetch_tabs=mock.Mock(return_value=tabs), fetch_rows=mock.Mock(side_effect=lambda _id, gid: rows_by_gid[gid]),
+        fetch_igrf=mock.Mock(side_effect=lambda _id, gid: (rows_by_gid[gid], struck)))
     return patcher
 
 
@@ -331,6 +333,49 @@ class IgrfImportTest(ImportTestCase):
             self.post_import('igrf', event['id'])
         self.assertEqual(sorted(PlannedGame.objects.values_list('sequence', flat=True)), [1, 4])
 
+    def test_a_skater_struck_through_in_the_igrf_is_on_the_charter_but_not_in_the_game(self):
+        event = self.make_event()
+        struck = {(9, 1), (9, 2)}  # Beta's number and derby name
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS, struck=struck):
+            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual((response.data['skatersAdded'], response.data['rosterSkaters']), (4, 3))
+        self.assertEqual(response.data['notSkating'], ['One Love: Beta'])
+        self.assertTrue(CharterSkater.objects.filter(derby_name='Beta').exists())
+        self.assertEqual(list(RosterEntry.objects.filter(side='home').values_list('charter_skater__derby_name', flat=True)), ['Alpha'])
+
+    def test_a_team_in_several_games_of_an_event_keeps_one_charter(self):
+        event = self.make_event()
+        second = igrf_rows(home=('Alpha', 'Gamma'), away=('Zulu',))
+        second[0][11] = '2 GAME # '
+        second[5][1] = 'one  LOVE.'  # spelled differently
+        second[4][8], second[5][8] = 'Other Rollers', 'Other Team'
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        with fake_sheets({'2': second}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        self.assertEqual(sorted(Charter.objects.values_list('team_name', flat=True)), ['Crime City', 'One Love', 'Other Team'])
+        self.assertEqual(sorted(CharterSkater.objects.filter(charter__team_name='One Love').values_list('derby_name', flat=True)), ['Alpha', 'Beta', 'Gamma'])
+        self.assertEqual(PlannedGame.objects.count(), 2)
+
+    def test_when_the_csv_export_fails_the_page_of_the_tab_is_read_and_shows_the_struck_through_skater(self):
+        event = self.make_event()
+        rows = igrf_rows()
+        cells = ''.join(
+            '<tr><th>%d</th>%s</tr>' % (r, ''.join('<td%s>%s</td>' % (' class="s9"' if (r, c) in {(10, 1), (10, 2)} else '', v) for c, v in enumerate(row)))
+            for r, row in enumerate(rows, start=1))
+        page = '<style>.ritz .waffle .s9{text-decoration:line-through;}</style><table><tr><th></th><th>A</th></tr>' + cells + '</table>'
+        tab_page = 'items.push({name: "IGRF", pageUrl: "x", gid: "2"});'
+
+        def get(url):
+            if '/gviz/' in url:
+                raise sheets.SheetProblem('Google answered with an error (500). Try again later.')
+            return page if '/htmlview/sheet' in url else tab_page
+
+        with mock.patch('apps.planning.sheets._get', side_effect=get):
+            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(response.data['status'], 'ok', response.data)
+        self.assertEqual(response.data['notSkating'], ['One Love: Beta'])
+
     def test_a_tab_that_is_not_an_igrf_needs_manual_review(self):
         event = self.make_event()
         with fake_sheets({'2': [['nothing', 'here']]}, tabs=self.TABS):
@@ -350,7 +395,8 @@ class IgrfImportTest(ImportTestCase):
 
 def fake_preview(tabs, rows_by_gid):
     return mock.patch.multiple(
-        'apps.planning.importer.sheets', fetch_tabs=mock.Mock(return_value=tabs), fetch_rows=mock.Mock(side_effect=lambda _id, gid: rows_by_gid[gid]))
+        'apps.planning.importer.sheets', fetch_tabs=mock.Mock(return_value=tabs), fetch_rows=mock.Mock(side_effect=lambda _id, gid: rows_by_gid[gid]),
+        fetch_igrf=mock.Mock(side_effect=lambda _id, gid: (rows_by_gid[gid], None)))
 
 
 class ImportPreviewTest(ImportTestCase):

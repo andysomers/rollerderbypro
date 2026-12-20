@@ -1,12 +1,15 @@
 """
 Reading public Google Sheets for the planning import.
 
-Only the `docs.google.com` gviz CSV endpoint is used (the xlsx export redirects to a host cloud containers can't reach). The sheet
+Only `docs.google.com` is used (the xlsx export redirects to a host cloud containers can't reach): the gviz CSV endpoint for the cell
+values, and the `htmlview` page of a tab when the CSV answers with an error or when the formatting matters (a struck-through name in
+an IGRF means the skater is not skating). The sheet
 must be public; a private, missing or unrecognised sheet gives a `SheetProblem` with a message that says what to check ("needs manual
 review"). Columns are found by header text (trimmed, case-insensitive), never by position. No AI is involved anywhere.
 """
 import csv
 import datetime
+import html.parser
 import io
 import json
 import re
@@ -65,10 +68,97 @@ def fetch_tabs(sheet_id):
     return tabs
 
 
+def _is_private(problem):
+    return 'private or does not exist' in str(problem)
+
+
 def fetch_rows(sheet_id, gid):
-    """One tab as a list of rows (lists of strings)."""
-    text = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={urllib.parse.quote(str(gid))}')
-    return list(csv.reader(io.StringIO(text)))
+    """One tab as a list of rows (lists of strings); the page of the tab is read when the CSV export fails."""
+    try:
+        text = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={urllib.parse.quote(str(gid))}')
+        return list(csv.reader(io.StringIO(text)))
+    except SheetProblem as problem:
+        if _is_private(problem):
+            raise
+        return fetch_grid(sheet_id, gid)[0]
+
+
+def fetch_grid(sheet_id, gid):
+    """One tab from its web page as (rows, struck): the rows as with the CSV and the (row, column) of every struck-through cell."""
+    return parse_grid(_get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview/sheet?headers=true&gid={urllib.parse.quote(str(gid))}'))
+
+
+STRIKE_CLASS = re.compile(r'\.(s\d+)\{[^}]*text-decoration:\s*line-through')
+
+
+class _GridParser(html.parser.HTMLParser):
+    """The cells of the first table of a tab's page; colspan and rowspan are filled in, text only in the first covered cell."""
+
+    def __init__(self, struck_classes):
+        super().__init__()
+        self.struck_classes, self.rows, self._row, self._cell, self._pending = struck_classes, [], None, None, {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'tr':
+            self._row = []
+        elif tag in ('td', 'th') and self._row is not None:
+            struck = bool(set((attrs.get('class') or '').split()) & self.struck_classes) or 'line-through' in (attrs.get('style') or '')
+            self._cell = {'text': '', 'struck': struck, 'cs': int(attrs.get('colspan') or 1), 'rs': int(attrs.get('rowspan') or 1)}
+        elif self._cell is not None:
+            if tag == 'br':
+                self._cell['text'] += ' '
+            if 'line-through' in (attrs.get('style') or '') or set((attrs.get('class') or '').split()) & self.struck_classes:
+                self._cell['struck'] = True
+
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell['text'] += data
+
+    def handle_endtag(self, tag):
+        if tag in ('td', 'th') and self._cell is not None and self._row is not None:
+            self._row.append(self._cell)
+            self._cell = None
+        elif tag == 'tr' and self._row is not None:
+            self.rows.append(self._row)
+            self._row = None
+
+
+def parse_grid(page):
+    """(rows, struck) from the page of one tab. The first row (column letters) and the first column (row numbers) are left out."""
+    parser = _GridParser(set(STRIKE_CLASS.findall(page)))
+    parser.feed(page)
+    rows, struck, spans = [], set(), {}
+    for r, cells in enumerate(parser.rows[1:]):
+        row, col = [], 0
+        for cell in cells[1:]:
+            while spans.get((r, col)):
+                row.append('')
+                col += 1
+            text = cell['text'].replace('\xa0', ' ').strip()
+            row.append(text)
+            if cell['struck'] and text:
+                struck.add((r, col))
+            for dr in range(cell['rs']):
+                for dc in range(cell['cs']):
+                    if dr or dc:
+                        spans[(r + dr, col + dc)] = True
+            row.extend([''] * (cell['cs'] - 1))
+            col += cell['cs']
+        rows.append(row)
+    if not rows:
+        raise SheetProblem('The tab could not be read.')
+    return rows, struck
+
+
+def fetch_igrf(sheet_id, gid):
+    """(rows, struck) of an IGRF tab: from the page of the tab (it shows what is struck through), else from the CSV without that information."""
+    try:
+        return fetch_grid(sheet_id, gid)
+    except SheetProblem as problem:
+        if _is_private(problem):
+            raise
+        return fetch_rows(sheet_id, gid), None
 
 
 def normalise(text):
@@ -275,8 +365,11 @@ def _parse_time(text):
     return None
 
 
-def parse_igrf(rows):
+def parse_igrf(rows, struck=None):
     """Venue, game number, date/time, both teams and their skaters from the IGRF tab; found by its labels, not by position.
+
+    `struck` is the set of (row, column) of struck-through cells (None when the formatting could not be read). A skater whose name or
+    number is struck through is not skating this game (`'skating': False`) but stays on the charter.
 
     Returns ({'venue', 'game_number', 'start' (naive datetime or None), 'charters': [{'team_name', 'league_name', 'skaters': [...]}]}, warnings).
     Names of officials, legal names and signatures in the form are never read.
@@ -313,6 +406,13 @@ def parse_igrf(rows):
         found = re.match(r'\s*(\d+)\s+game\s*#', cell, re.I)
         if found:
             game_number = int(found.group(1))
+    for r in range(1, header_index):  # the page of a tab has the value in the row above its label (the CSV merges both into the top cell)
+        for c, cell in enumerate(rows[r]):
+            above = rows[r - 1][c].strip() if c < len(rows[r - 1]) else ''
+            if not venue and normalise(cell) == 'venue name':
+                venue = above
+            if game_number is None and normalise(cell) == 'game #' and above.isdigit():
+                game_number = int(above)
     start = None
     for row in rows[:header_index]:
         if row and normalise(row[0]) == 'date:':
@@ -333,7 +433,7 @@ def parse_igrf(rows):
     charters = []
     for side in range(2):
         skaters = []
-        for row in rows[header_index + 1:]:
+        for row_index, row in enumerate(rows[header_index + 1:], start=header_index + 1):
             if not row or not row[0].strip().isdigit():
                 if skaters or (row and normalise(row[0]).startswith('section')):
                     break
@@ -346,6 +446,7 @@ def parse_igrf(rows):
             skaters.append({
                 'derby_name': clip(name, 100, label, warnings), 'derby_number': clip(number, 20, label, warnings),
                 'is_captain': False, 'pronouns': '',
+                'skating': not (struck and ((row_index, name_cols[side]) in struck or (row_index, number_cols[side]) in struck)),
             })
         charters.append({'team_name': clip(teams[side], 100, 'IGRF team name', warnings), 'league_name': clip(leagues[side], 100, 'IGRF league', warnings), 'skaters': skaters})
     if normalise(charters[0]['team_name']) == normalise(charters[1]['team_name']):

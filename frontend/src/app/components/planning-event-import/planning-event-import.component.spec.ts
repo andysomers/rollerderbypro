@@ -76,6 +76,14 @@ describe('PlanningEventImportComponent', () => {
     expect(pageState.data.title).toBe('Spring: import');
   });
 
+  it('selects the whole link when the field gets focus, so a new link replaces it', () => {
+    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const input = document.createElement('input');
+    input.value = comp.sheetUrl;
+    comp.selectAll({target: input} as unknown as Event);
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, comp.sheetUrl.length]);
+  });
+
   it('imports the ticked tabs officials first, then rosters and the game, and shows what happened', () => {
     const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
     comp.toggle('Team Rosters', false);

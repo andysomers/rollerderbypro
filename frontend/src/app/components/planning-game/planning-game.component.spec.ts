@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of} from 'rxjs';
+import {of, throwError} from 'rxjs';
 import {PlanningGameComponent, toLocalInput} from './planning-game.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -13,8 +13,15 @@ const skaters = [1, 2, 3].map(id => ({id, charterId: 3, derbyName: `Skater ${id}
 const homeCharter = {id: 3, eventId: 5, teamName: 'POD', leagueName: '', skaters};
 const awayCharter = {id: 4, eventId: 5, teamName: 'Wet City', leagueName: '', skaters: []};
 const game = {
-  id: 9, eventId: 5, sequence: 1, startTime: '2026-04-12T10:00:00Z', venue: 'Kiel',
-  homeCharterId: 3, awayCharterId: 4, homeTeamName: 'POD', awayTeamName: 'Wet City'
+  id: 9,
+  eventId: 5,
+  sequence: 1,
+  startTime: '2026-04-12T10:00:00Z',
+  venue: 'Kiel',
+  homeCharterId: 3,
+  awayCharterId: 4,
+  homeTeamName: 'POD',
+  awayTeamName: 'Wet City'
 };
 
 describe('PlanningGameComponent', () => {
@@ -25,6 +32,18 @@ describe('PlanningGameComponent', () => {
       getGame: vi.fn().mockReturnValue(of(game)),
       getCharters: vi.fn().mockReturnValue(of([homeCharter, awayCharter])),
       getRoster: vi.fn().mockReturnValue(of({home: [1, 2], away: []})),
+      getCrew: vi
+        .fn()
+        .mockReturnValue(of([{id: 4, gameId: 9, position: 'JT', positionName: 'Jam Timer', officialId: 1, officialName: 'Quagga'}])),
+      getOfficials: vi.fn().mockReturnValue(of([{id: 1, derbyName: 'Quagga'}])),
+      getPositions: vi.fn().mockReturnValue(
+        of([
+          {code: 'HR', name: 'Head Referee', kind: 'so'},
+          {code: 'JT', name: 'Jam Timer', kind: 'nso'}
+        ])
+      ),
+      createCrew: vi.fn().mockReturnValue(of({})),
+      deleteCrew: vi.fn().mockReturnValue(of(undefined)),
       createGame: vi.fn().mockReturnValue(of({...game, id: 55})),
       updateGame: vi.fn().mockReturnValue(of(game)),
       saveRoster: vi.fn().mockImplementation((_: number, roster: any) => of({home: roster.home, away: roster.away}))
@@ -87,5 +106,23 @@ describe('PlanningGameComponent', () => {
     expect(body).toMatchObject({eventId: 5, homeCharterId: 3, awayCharterId: 4, awayTeamName: 'Wet City'});
     expect(body.startTime).toBe(new Date('2026-04-12T12:00').toISOString());
     expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'games', 55]);
+  });
+
+  it('adds an official to the crew and shows the reason when skating and non-skating would be mixed', () => {
+    const comp = configure(9);
+    expect(comp.crew[0].officialName).toBe('Quagga');
+    comp.crewPosition = 'JT';
+    comp.crewOfficialId = 1;
+    comp.addCrew();
+    expect(service.createCrew).toHaveBeenCalledWith({gameId: 9, position: 'JT', officialId: 1});
+
+    service.createCrew.mockReturnValue(
+      throwError(() => ({error: {position: ['Quagga is already planned as skating official (HR) in this game']}}))
+    );
+    comp.crewPosition = 'JT';
+    comp.addCrew();
+    expect(comp.crewError).toContain('already planned as skating official');
+    comp.removeCrew(4);
+    expect(service.deleteCrew).toHaveBeenCalledWith(4);
   });
 });

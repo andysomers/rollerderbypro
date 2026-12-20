@@ -116,13 +116,19 @@ export class PlanningCharterComponent implements OnInit {
     if (!this.charter || !this.canAddSkater) {
       return;
     }
-    const body = {charterId: this.charter.id, derbyName: this.newName.trim(), derbyNumber: this.newNumber.trim(), pronouns: this.newPronouns.trim()};
+    const body = {
+      charterId: this.charter.id,
+      derbyName: this.newName.trim(),
+      derbyNumber: this.newNumber.trim(),
+      pronouns: this.newPronouns.trim()
+    };
     this.planningService.createCharterSkater(body).subscribe({
       next: () => {
         this.newName = this.newNumber = this.newPronouns = '';
         this.refresh();
       },
-      error: error => this.notificationService.show(Message.error(Object.values(error?.error ?? {})[0]?.toString() || 'Failed to add skater'))
+      error: error =>
+        this.notificationService.show(Message.error(Object.values(error?.error ?? {})[0]?.toString() || 'Failed to add skater'))
     });
   }
 
@@ -164,8 +170,24 @@ export class PlanningCharterComponent implements OnInit {
         .reset(this.charter?.teamName || 'New Charter')
         .withBackButton(() => RouterTools.goToPlanningEvent(this.router, this.eventId))
         .withActions([
-          {text: 'Save', icon: 'save', visible: this.canEdit, enabled: this.canSave, active: true, primary: true, onClick: () => this.save()},
-          {text: 'Delete', icon: 'delete', visible: this.canEdit && hasCharter, enabled: hasCharter, active: false, primary: false, onClick: () => this.delete()}
+          {
+            text: 'Save',
+            icon: 'save',
+            visible: this.canEdit,
+            enabled: this.canSave,
+            active: true,
+            primary: true,
+            onClick: () => this.save()
+          },
+          {
+            text: 'Delete',
+            icon: 'delete',
+            visible: this.canEdit && hasCharter,
+            enabled: hasCharter,
+            active: false,
+            primary: false,
+            onClick: () => this.delete()
+          }
         ])
     );
   }

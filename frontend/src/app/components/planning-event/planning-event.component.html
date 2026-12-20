@@ -86,6 +86,51 @@
             }
           </div>
         </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="person"></app-icon> Officials who applied ({{ applications.length }})</div>
+          </div>
+          <div class="list">
+            @for (application of applications; track application.id) {
+              <div class="list-item-secondary" data-testid="planning-application-row">
+                <div class="list-text-secondary">
+                  <div>{{ officialName(application.officialId) }}</div>
+                  <div class="list-text-faded">{{ positionNames(application.positions) }}</div>
+                </div>
+                @if (canEdit) {
+                  <div class="list-icons">
+                    <button class="list-action-icon" type="button" title="Remove" data-testid="remove-application" (click)="removeApplication(application.id)">
+                      <app-icon name="delete"></app-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+            @if (applications.length === 0) {
+              <div class="list-item-secondary"><div class="list-text-message">No officials yet</div></div>
+            }
+          </div>
+          @if (canEdit) {
+            <div class="form">
+              <div class="field">
+                <label class="field-label">Add an official</label>
+                <app-select
+                  title="Official"
+                  [selection]="applyOfficialId"
+                  [values]="availableOfficialIds"
+                  [renderer]="officialRenderer"
+                  (selectEvent)="applyOfficialId = $event"
+                ></app-select>
+              </div>
+              <div class="field">
+                @for (position of positions; track position.code) {
+                  <app-checkbox [text]="position.name" [checked]="applyPositions.has(position.code)" (checked)="togglePosition(position.code, $event)"></app-checkbox>
+                }
+              </div>
+              <button class="button-primary" type="button" data-testid="add-application" [disabled]="!applyOfficialId" (click)="addApplication()">Add official</button>
+            </div>
+          }
+        </div>
       }
     </div>
   }

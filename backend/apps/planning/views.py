@@ -13,8 +13,12 @@ from rest_framework.response import Response
 from apps.stats.views import scoped_skaters, scoped_teams
 from apps.users.scopes import Scope, get_scopes_for_user
 
-from .models import Charter, CharterSkater, Event, PlannedGame, RosterEntry
-from .serializers import CharterSerializer, CharterSkaterSerializer, EventSerializer, PlannedGameSerializer
+from .models import Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame, RosterEntry
+from .positions import POSITIONS
+from .serializers import (
+    CharterSerializer, CharterSkaterSerializer, CrewAssignmentSerializer, EventSerializer, OfficialApplicationSerializer,
+    OfficialSerializer, PlannedGameSerializer,
+)
 
 
 def can(user, scope):
@@ -48,6 +52,20 @@ def scoped_charter_skaters(user):
     return CharterSkater.objects.filter(charter__in=scoped_charters(user))
 
 
+def scoped_officials(user):
+    if not user.current_tenant_id:
+        return Official.objects.none()
+    return Official.objects.filter(tenant_id=user.current_tenant_id)
+
+
+def scoped_applications(user):
+    return OfficialApplication.objects.filter(event__in=scoped_events(user))
+
+
+def scoped_crew(user):
+    return CrewAssignment.objects.filter(game__in=scoped_games(user))
+
+
 def check_in_scope(serializer, user):
     """Related ids in a payload must point at the active tenant's own records."""
     data = serializer.validated_data
@@ -56,6 +74,7 @@ def check_in_scope(serializer, user):
         ('home_charter', 'homeCharterId', scoped_charters(user)), ('away_charter', 'awayCharterId', scoped_charters(user)),
         ('team', 'teamId', scoped_teams(user)), ('home_team', 'homeTeamId', scoped_teams(user)),
         ('away_team', 'awayTeamId', scoped_teams(user)), ('skater', 'skaterId', scoped_skaters(user)),
+        ('official', 'officialId', scoped_officials(user)), ('game', 'gameId', scoped_games(user)),
     ]
     for field, api_name, qs in checks:
         value = data.get(field)
@@ -64,7 +83,7 @@ def check_in_scope(serializer, user):
     return None
 
 
-def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, delete_guard=None):
+def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, on_update=None):
     """Shared GET / POST / PUT / DELETE for one resource."""
     user = request.user
     write = request.method in ('POST', 'PUT', 'DELETE')
@@ -82,7 +101,7 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         return Response(serializer_class(qs, many=True).data)
 
     if request.method == 'POST':
-        serializer = serializer_class(data=request.data)
+        serializer = serializer_class(data=request.data, context={'tenant_id': user.current_tenant_id})
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         error = check_in_scope(serializer, user)
@@ -99,13 +118,14 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         return not_found()
 
     if request.method == 'PUT':
-        serializer = serializer_class(instance, data=request.data, partial=True)
+        serializer = serializer_class(instance, data=request.data, partial=True, context={'tenant_id': user.current_tenant_id})
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         error = check_in_scope(serializer, user)
         if error:
             return error
-        return Response(serializer_class(serializer.save()).data)
+        extra = on_update(instance, serializer) if on_update else {}
+        return Response(serializer_class(serializer.save(**extra)).data)
 
     instance.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
@@ -138,6 +158,42 @@ def event_actions(request):
     if not can(request.user, Scope.PLANNING_READ):
         return forbidden()
     return Response(['edit', 'delete'] if can(request.user, Scope.PLANNING_WRITE) else [])
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def positions(request):
+    if not can(request.user, Scope.PLANNING_READ):
+        return forbidden()
+    return Response([{'code': code, 'name': name, 'kind': kind} for code, name, kind in POSITIONS])
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def officials(request):
+    def on_update(instance, serializer):
+        # Fields changed by hand are protected from later sheet imports.
+        fields = {'derby_name', 'pronouns', 'league_name', 'cv_url'} & set(serializer.validated_data)
+        return {'manual_fields': sorted(set(instance.manual_fields) | fields)}
+
+    return crud(
+        request, scoped_officials(request.user), OfficialSerializer,
+        on_create=lambda user, serializer: {'tenant_id': user.current_tenant_id}, on_update=on_update)
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def applications(request):
+    return crud(request, scoped_applications(request.user), OfficialApplicationSerializer, list_filter=by_event)
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def crew(request):
+    def by_game(qs, params):
+        game_id = int_param(params, 'gameId')
+        return qs if game_id is None else qs.filter(game_id=game_id)
+    return crud(request, scoped_crew(request.user), CrewAssignmentSerializer, list_filter=by_game)
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])

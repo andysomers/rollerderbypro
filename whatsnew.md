@@ -11,6 +11,12 @@
 - A charter lists up to 20 skaters a team brings to the event. For each game you tick which of them play, so a skater can be on the charter but out for one game.
 - Planning is separate from live tracking: renaming or deleting a team or skater never changes a plan, and plans never change tracked games.
 
+### Planning: officials and crews
+
+- A pool of officials (referees and non-skating officials together) with derby name, pronouns, league and CV link. No legal names or phone numbers are stored.
+- On an event you record which officials applied and for which positions.
+- On a game you plan the crew. One official can hold several positions, but never both skating and non-skating positions in the same game; the app says why when you try.
+
 ## 2026-12-16
 
 ### Formatted skill descriptions

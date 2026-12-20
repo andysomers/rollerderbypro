@@ -41,6 +41,8 @@ import {PlanningComponent} from "./components/planning/planning.component";
 import {PlanningEventComponent} from "./components/planning-event/planning-event.component";
 import {PlanningGameComponent} from "./components/planning-game/planning-game.component";
 import {PlanningCharterComponent} from "./components/planning-charter/planning-charter.component";
+import {PlanningOfficialsComponent} from "./components/planning-officials/planning-officials.component";
+import {PlanningOfficialComponent} from "./components/planning-official/planning-official.component";
 import {AdminRedirectComponent} from "./components/admin-redirect/admin-redirect.component";
 
 const routes: Routes = [
@@ -122,6 +124,24 @@ const routes: Routes = [
   {
     path: 'planning',
     component: PlanningComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_READ}
+  },
+  {
+    path: 'planning/officials',
+    component: PlanningOfficialsComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_READ}
+  },
+  {
+    path: 'planning/officials/new',
+    component: PlanningOfficialComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_WRITE}
+  },
+  {
+    path: 'planning/officials/:officialId',
+    component: PlanningOfficialComponent,
     canActivate: [AuthGuard],
     data: {scope: Scope.PLANNING_READ}
   },

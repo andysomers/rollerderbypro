@@ -10,7 +10,7 @@ import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Scope} from '../../models/scope';
 import {SelectInfo} from '../../models/select-info';
-import {Charter, PlannedGame} from '../../models/planning/planning';
+import {Charter, CrewAssignment, Official, PlannedGame, PlanningPosition} from '../../models/planning/planning';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
@@ -47,6 +47,12 @@ export class PlanningGameComponent implements OnInit {
   gameId?: number;
   game?: PlannedGame;
   charters: Charter[] = [];
+  crew: CrewAssignment[] = [];
+  officials: Official[] = [];
+  positions: PlanningPosition[] = [];
+  crewPosition?: string;
+  crewOfficialId?: number;
+  crewError = '';
   charterIds: number[] = [];
   canEdit = false;
   loading = true;
@@ -61,6 +67,9 @@ export class PlanningGameComponent implements OnInit {
   roster: Record<Side, Set<number>> = {home: new Set(), away: new Set()};
   errors: Record<string, string> = {};
 
+  positionCodes = (): string[] => this.positions.map(p => p.code);
+  positionRenderer = (code: unknown) => SelectInfo.of([this.positions.find(p => p.code === code)?.name ?? 'Choose a position']);
+  officialRenderer = (id: unknown) => SelectInfo.of([this.officials.find(o => o.id === id)?.derbyName ?? 'Choose an official']);
   charterRenderer = (id: unknown) => SelectInfo.of([this.charters.find(c => c.id === id)?.teamName ?? 'None']);
 
   constructor() {
@@ -92,9 +101,15 @@ export class PlanningGameComponent implements OnInit {
     forkJoin([
       this.gameId ? this.planningService.getGame(this.gameId) : of(undefined),
       this.planningService.getCharters(this.eventId),
-      this.gameId ? this.planningService.getRoster(this.gameId) : of({home: [], away: []})
+      this.gameId ? this.planningService.getRoster(this.gameId) : of({home: [], away: []}),
+      this.gameId ? this.planningService.getCrew(this.gameId) : of([]),
+      this.gameId ? this.planningService.getOfficials() : of([]),
+      this.gameId ? this.planningService.getPositions() : of([])
     ]).subscribe({
-      next: ([game, charters, roster]) => {
+      next: ([game, charters, roster, crew, officials, positions]) => {
+        this.crew = crew;
+        this.officials = officials;
+        this.positions = positions;
         this.game = game;
         this.charters = charters;
         this.charterIds = charters.map(c => c.id);
@@ -162,6 +177,34 @@ export class PlanningGameComponent implements OnInit {
     });
   }
 
+  get officialIds(): number[] {
+    return this.officials.map(o => o.id);
+  }
+
+  public addCrew(): void {
+    if (!this.game || !this.crewPosition || !this.crewOfficialId) {
+      return;
+    }
+    this.planningService.createCrew({gameId: this.game.id, position: this.crewPosition, officialId: this.crewOfficialId}).subscribe({
+      next: () => {
+        this.crewError = '';
+        this.crewPosition = undefined;
+        this.refresh();
+      },
+      error: error => {
+        const message = error?.error?.position ?? error?.error?.officialId;
+        this.crewError = (Array.isArray(message) ? message[0] : message) || 'Failed to add to the crew';
+      }
+    });
+  }
+
+  public removeCrew(id: number): void {
+    this.planningService.deleteCrew(id).subscribe({
+      next: () => this.refresh(),
+      error: () => this.notificationService.show(Message.error('Failed to remove from the crew'))
+    });
+  }
+
   public toggleRoster(side: Side, charterSkaterId: number, playing: boolean): void {
     const next = new Set(this.roster[side]);
     if (playing) {
@@ -209,8 +252,24 @@ export class PlanningGameComponent implements OnInit {
         .reset(hasGame ? `${this.game!.homeTeamName || 'TBD'} vs ${this.game!.awayTeamName || 'TBD'}` : 'New Game')
         .withBackButton(() => RouterTools.goToPlanningEvent(this.router, this.eventId))
         .withActions([
-          {text: 'Save', icon: 'save', visible: this.canEdit, enabled: this.canSave, active: true, primary: true, onClick: () => this.save()},
-          {text: 'Delete', icon: 'delete', visible: this.canEdit && hasGame, enabled: hasGame, active: false, primary: false, onClick: () => this.delete()}
+          {
+            text: 'Save',
+            icon: 'save',
+            visible: this.canEdit,
+            enabled: this.canSave,
+            active: true,
+            primary: true,
+            onClick: () => this.save()
+          },
+          {
+            text: 'Delete',
+            icon: 'delete',
+            visible: this.canEdit && hasGame,
+            enabled: hasGame,
+            active: false,
+            primary: false,
+            onClick: () => this.delete()
+          }
         ])
     );
   }

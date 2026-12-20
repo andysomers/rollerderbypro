@@ -48,3 +48,39 @@ export interface Roster {
 }
 
 export const MAX_CHARTER_SKATERS = 20;
+
+export interface Official {
+  id: number;
+  derbyName: string;
+  pronouns: string;
+  leagueName: string;
+  cvUrl: string;
+  notes: string;
+}
+
+export interface OfficialApplication {
+  id: number;
+  eventId: number;
+  officialId: number;
+  appliesSo: boolean;
+  appliesNso: boolean;
+  positions: string[];
+  remarks: string;
+  email: string;
+}
+
+export interface CrewAssignment {
+  id: number;
+  gameId: number;
+  position: string;
+  positionName: string;
+  officialId?: number | null;
+  officialName: string;
+  pronouns: string;
+}
+
+export interface PlanningPosition {
+  code: string;
+  name: string;
+  kind: 'so' | 'nso';
+}

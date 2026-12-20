@@ -3,7 +3,10 @@ from rest_framework import serializers
 
 from apps.stats.models import Team, Skater
 
-from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, Event, PlannedGame
+from .models import (
+    MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame,
+)
+from .positions import KIND, NAMES
 
 
 def fill_blank(attrs, field, value):
@@ -136,3 +139,99 @@ class PlannedGameSerializer(serializers.ModelSerializer):
         for side in changed:
             game.roster.filter(side=side).delete()
         return game
+
+
+class OfficialSerializer(serializers.ModelSerializer):
+    derbyName = serializers.CharField(source='derby_name', max_length=100)
+    leagueName = serializers.CharField(source='league_name', required=False, allow_blank=True)
+    cvUrl = serializers.CharField(source='cv_url', required=False, allow_blank=True, max_length=500)
+
+    class Meta:
+        model = Official
+        fields = ['id', 'derbyName', 'pronouns', 'leagueName', 'cvUrl', 'notes']
+
+    def validate_derbyName(self, value):
+        value = ' '.join(value.split())
+        if not value:
+            raise serializers.ValidationError('A derby name is required')
+        tenant_id = self.context['tenant_id']
+        clash = Official.objects.filter(tenant_id=tenant_id, derby_name__iexact=value)
+        if self.instance is not None:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise serializers.ValidationError('An official with this derby name already exists')
+        return value
+
+
+class OfficialApplicationSerializer(serializers.ModelSerializer):
+    eventId = serializers.PrimaryKeyRelatedField(source='event', queryset=Event.objects.all())
+    officialId = serializers.PrimaryKeyRelatedField(source='official', queryset=Official.objects.all())
+    appliesSo = serializers.BooleanField(source='applies_so', required=False)
+    appliesNso = serializers.BooleanField(source='applies_nso', required=False)
+    positions = serializers.ListField(child=serializers.CharField(), required=False)
+
+    class Meta:
+        model = OfficialApplication
+        fields = ['id', 'eventId', 'officialId', 'appliesSo', 'appliesNso', 'positions', 'remarks', 'email']
+        validators = []  # the duplicate check is in validate()
+
+    def validate_positions(self, value):
+        unknown = [code for code in value if code not in KIND]
+        if unknown:
+            raise serializers.ValidationError(f'Unknown positions: {", ".join(unknown)}')
+        return list(dict.fromkeys(value))
+
+    def validate(self, attrs):
+        if self.instance is not None and (
+                ('event' in attrs and attrs['event'] != self.instance.event) or ('official' in attrs and attrs['official'] != self.instance.official)):
+            raise serializers.ValidationError('An application cannot be moved to another event or official')
+        event = attrs.get('event')
+        official = attrs.get('official')
+        if self.instance is None and OfficialApplication.objects.filter(event=event, official=official).exists():
+            raise serializers.ValidationError({'officialId': 'This official already applied for the event'})
+        return attrs
+
+
+class CrewAssignmentSerializer(serializers.ModelSerializer):
+    gameId = serializers.PrimaryKeyRelatedField(source='game', queryset=PlannedGame.objects.all())
+    officialId = serializers.PrimaryKeyRelatedField(
+        source='official', queryset=Official.objects.all(), allow_null=True, required=False)
+    officialName = serializers.CharField(source='official_name', required=False, allow_blank=True)
+    positionName = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CrewAssignment
+        fields = ['id', 'gameId', 'position', 'positionName', 'officialId', 'officialName', 'pronouns']
+        validators = []  # duplicates are checked in validate(), as an entry can have no official
+
+    def get_positionName(self, obj):
+        return NAMES.get(obj.position, obj.position)
+
+    def validate_position(self, value):
+        if value not in KIND:
+            raise serializers.ValidationError('Unknown position')
+        return value
+
+    def validate(self, attrs):
+        if self.instance is not None and 'game' in attrs and attrs['game'] != self.instance.game:
+            raise serializers.ValidationError({'gameId': 'A crew position cannot be moved to another game'})
+        game = attrs.get('game', getattr(self.instance, 'game', None))
+        official = attrs.get('official', getattr(self.instance, 'official', None))
+        position = attrs.get('position', getattr(self.instance, 'position', None))
+        if official is not None:
+            attrs['official_name'] = official.derby_name if not attrs.get('official_name') else attrs['official_name']
+            if not attrs.get('pronouns') and 'pronouns' not in attrs:
+                attrs['pronouns'] = official.pronouns
+            others = CrewAssignment.objects.filter(game=game, official=official)
+            if self.instance is not None:
+                others = others.exclude(pk=self.instance.pk)
+            if others.filter(position=position).exists():
+                raise serializers.ValidationError({'position': 'This official already has this position in the game'})
+            mixed = [a.position for a in others if KIND[a.position] != KIND[position]]
+            if mixed:
+                raise serializers.ValidationError({
+                    'position': f'{official.derby_name} is already planned as {"skating" if KIND[mixed[0]] == "so" else "non-skating"} '
+                                f'official ({mixed[0]}) in this game and cannot also be a {"skating" if KIND[position] == "so" else "non-skating"} official'})
+        elif not (attrs.get('official_name') or getattr(self.instance, 'official_name', '')):
+            raise serializers.ValidationError({'officialName': 'Choose an official or enter a name'})
+        return attrs

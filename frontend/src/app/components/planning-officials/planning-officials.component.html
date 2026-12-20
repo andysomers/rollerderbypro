@@ -1,0 +1,23 @@
+<div class="page">
+  @if (loading) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="cards">
+      <div class="card">
+        <div class="list">
+          @for (official of filteredOfficials; track official.id) {
+            <div class="list-item-secondary" data-testid="planning-official-row" (click)="goToOfficial(official.id)">
+              <div class="list-text-secondary">
+                <div>{{ official.derbyName }}</div>
+                <div class="list-text-faded">{{ official.leagueName }}{{ official.pronouns ? ' · ' + official.pronouns : '' }}</div>
+              </div>
+            </div>
+          }
+          @if (filteredOfficials.length === 0) {
+            <div class="list-item-secondary"><div class="list-text-message">No officials found</div></div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

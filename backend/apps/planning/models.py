@@ -103,3 +103,54 @@ class RosterEntry(models.Model):
         db_table = 'planningRosterEntry'
         ordering = ['game_id', 'side', 'charter_skater_id']
         unique_together = ['game', 'charter_skater']
+
+
+class Official(models.Model):
+    """A referee or non-skating official in a league's pool (no legal name or phone number is stored)."""
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name='planning_officials', db_column='tenantId')
+    derby_name = models.CharField(max_length=100, db_column='derbyName')
+    pronouns = models.CharField(max_length=50, blank=True, default='')
+    league_name = models.CharField(max_length=100, blank=True, default='', db_column='leagueName')
+    # Only the link is kept for good; the parsed CV is removed after the event (see the purge command).
+    cv_url = models.CharField(max_length=500, blank=True, default='', db_column='cvUrl')
+    notes = models.TextField(blank=True, default='')
+    # Fields edited by hand: a sheet import never overwrites these.
+    manual_fields = models.JSONField(default=list, blank=True, db_column='manualFields')
+
+    class Meta:
+        db_table = 'planningOfficial'
+        ordering = ['derby_name']
+
+    def __str__(self):
+        return self.derby_name
+
+
+class OfficialApplication(models.Model):
+    """An official's application for an event, with the positions they would like."""
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='applications', db_column='eventId')
+    official = models.ForeignKey(Official, on_delete=models.CASCADE, related_name='applications', db_column='officialId')
+    applies_so = models.BooleanField(default=False, db_column='appliesSo')
+    applies_nso = models.BooleanField(default=False, db_column='appliesNso')
+    positions = models.JSONField(default=list, blank=True)
+    remarks = models.TextField(blank=True, default='')
+    # Temporary: removed a number of weeks after the event (Event.contact_retention_weeks).
+    email = models.CharField(max_length=254, blank=True, default='')
+
+    class Meta:
+        db_table = 'planningApplication'
+        ordering = ['official__derby_name']
+        unique_together = ['event', 'official']
+
+
+class CrewAssignment(models.Model):
+    """An official in one position of a game's crew. An official may hold several positions of one kind (SO or NSO)."""
+    game = models.ForeignKey(PlannedGame, on_delete=models.CASCADE, related_name='crew', db_column='gameId')
+    position = models.CharField(max_length=10)
+    official = models.ForeignKey(Official, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='officialId')
+    official_name = models.CharField(max_length=100, blank=True, default='', db_column='officialName')
+    pronouns = models.CharField(max_length=50, blank=True, default='')
+
+    class Meta:
+        db_table = 'planningCrew'
+        ordering = ['game_id', 'id']
+        unique_together = ['game', 'official', 'position']

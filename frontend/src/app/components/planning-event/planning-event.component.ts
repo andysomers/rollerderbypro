@@ -8,17 +8,20 @@ import {PageService} from '../../services/page.service';
 import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
-import {Charter, PlannedGame, PlanningEvent} from '../../models/planning/planning';
+import {Charter, Official, OfficialApplication, PlannedGame, PlanningEvent, PlanningPosition} from '../../models/planning/planning';
+import {SelectInfo} from '../../models/select-info';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
+import {SelectComponent} from '../select/select.component';
+import {CheckboxComponent} from '../checkbox/checkbox.component';
 
 @Component({
   selector: 'app-planning-event',
   templateUrl: './planning-event.component.html',
   styleUrls: ['./planning-event.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [LoadingComponent, IconComponent]
+  imports: [LoadingComponent, IconComponent, SelectComponent, CheckboxComponent]
 })
 export class PlanningEventComponent implements OnInit {
   private planningService = inject(PlanningService);
@@ -32,6 +35,11 @@ export class PlanningEventComponent implements OnInit {
   event?: PlanningEvent;
   games: PlannedGame[] = [];
   charters: Charter[] = [];
+  officials: Official[] = [];
+  applications: OfficialApplication[] = [];
+  positions: PlanningPosition[] = [];
+  applyOfficialId?: number;
+  applyPositions = new Set<string>();
   canEdit = false;
   loading = true;
 
@@ -61,12 +69,18 @@ export class PlanningEventComponent implements OnInit {
       id ? this.planningService.getEvent(id) : of(undefined),
       id ? this.planningService.getGames(id) : of([]),
       id ? this.planningService.getCharters(id) : of([]),
-      this.planningService.getEventActions()
+      this.planningService.getEventActions(),
+      id ? this.planningService.getOfficials() : of([]),
+      id ? this.planningService.getApplications(id) : of([]),
+      id ? this.planningService.getPositions() : of([])
     ]).subscribe({
-      next: ([event, games, charters, actions]) => {
+      next: ([event, games, charters, actions, officials, applications, positions]) => {
         this.event = event;
         this.games = games;
         this.charters = charters;
+        this.officials = officials;
+        this.applications = applications;
+        this.positions = positions;
         this.canEdit = actions.includes(Action.EDIT);
         if (event) {
           this.name = event.name;
@@ -144,6 +158,60 @@ export class PlanningEventComponent implements OnInit {
     );
   }
 
+  officialRenderer = (id: unknown) => SelectInfo.of([this.officials.find(o => o.id === id)?.derbyName ?? 'Choose an official']);
+
+  get availableOfficialIds(): number[] {
+    const applied = new Set(this.applications.map(a => a.officialId));
+    return this.officials.filter(o => !applied.has(o.id)).map(o => o.id);
+  }
+
+  public officialName(id: number): string {
+    return this.officials.find(o => o.id === id)?.derbyName ?? '?';
+  }
+
+  public positionNames(codes: string[]): string {
+    return codes.join(', ');
+  }
+
+  public togglePosition(code: string, on: boolean): void {
+    if (on) {
+      this.applyPositions.add(code);
+    } else {
+      this.applyPositions.delete(code);
+    }
+  }
+
+  public addApplication(): void {
+    if (!this.event || !this.applyOfficialId) {
+      return;
+    }
+    const codes = [...this.applyPositions];
+    const kinds = new Set(this.positions.filter(p => codes.includes(p.code)).map(p => p.kind));
+    this.planningService
+      .createApplication({
+        eventId: this.event.id,
+        officialId: this.applyOfficialId,
+        appliesSo: kinds.has('so'),
+        appliesNso: kinds.has('nso'),
+        positions: codes
+      })
+      .subscribe({
+        next: () => {
+          this.applyOfficialId = undefined;
+          this.applyPositions = new Set();
+          this.refresh();
+        },
+        error: () => this.notificationService.show(Message.error('Failed to add official'))
+      });
+  }
+
+  public removeApplication(id: number): void {
+    this.planningService.deleteApplication(id).subscribe({
+      next: () => this.refresh(),
+      error: () => this.notificationService.show(Message.error('Failed to remove official'))
+    });
+  }
+
   public goToGame(id: number): void {
     RouterTools.goToPlanningGame(this.router, this.eventId!, id);
   }
@@ -159,8 +227,24 @@ export class PlanningEventComponent implements OnInit {
         .reset(this.event?.name || 'New Event')
         .withBackButton(() => RouterTools.goToPlanning(this.router))
         .withActions([
-          {text: 'Save', icon: 'save', visible: this.canEdit, enabled: this.canSave, active: true, primary: true, onClick: () => this.save()},
-          {text: 'Delete', icon: 'delete', visible: this.canEdit && hasEvent, enabled: hasEvent, active: false, primary: false, onClick: () => this.delete()},
+          {
+            text: 'Save',
+            icon: 'save',
+            visible: this.canEdit,
+            enabled: this.canSave,
+            active: true,
+            primary: true,
+            onClick: () => this.save()
+          },
+          {
+            text: 'Delete',
+            icon: 'delete',
+            visible: this.canEdit && hasEvent,
+            enabled: hasEvent,
+            active: false,
+            primary: false,
+            onClick: () => this.delete()
+          },
           {
             text: 'New Game',
             icon: 'add',

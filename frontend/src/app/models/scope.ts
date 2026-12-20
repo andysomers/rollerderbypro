@@ -27,4 +27,6 @@ export enum Scope {
   TENANT_WRITE = "tenant-write",
   COLORS_WRITE = "colors-write",
   CATEGORIES_WRITE = "categories-write",
+  PLANNING_READ = "planning-read",
+  PLANNING_WRITE = "planning-write",
 }

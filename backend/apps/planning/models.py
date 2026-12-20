@@ -131,12 +131,20 @@ class Official(models.Model):
 
 class OfficialApplication(models.Model):
     """An official's application for an event, with the positions they would like."""
+    ACTIVE = 'active'
+    WITHDRAWN = 'withdrawn'
+    NOT_CONSIDERED = 'not-considered'
+    STATUSES = [(ACTIVE, 'Active'), (WITHDRAWN, 'Withdrawn by the applicant'), (NOT_CONSIDERED, 'Not considered by the crew organisers')]
+
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='applications', db_column='eventId')
     official = models.ForeignKey(Official, on_delete=models.CASCADE, related_name='applications', db_column='officialId')
     applies_so = models.BooleanField(default=False, db_column='appliesSo')
     applies_nso = models.BooleanField(default=False, db_column='appliesNso')
     positions = models.JSONField(default=list, blank=True)
     remarks = models.TextField(blank=True, default='')
+    # A withdrawn or excluded application stays in the list but cannot be used for the crew, and an import never reactivates it.
+    status = models.CharField(max_length=20, choices=STATUSES, default=ACTIVE)
+    status_note = models.CharField(max_length=200, blank=True, default='', db_column='statusNote')
     # Temporary: removed a number of weeks after the event (Event.contact_retention_weeks).
     email = models.CharField(max_length=254, blank=True, default='')
 
@@ -153,8 +161,27 @@ class CrewAssignment(models.Model):
     official = models.ForeignKey(Official, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='officialId')
     official_name = models.CharField(max_length=100, blank=True, default='', db_column='officialName')
     pronouns = models.CharField(max_length=50, blank=True, default='')
+    # The numbered place within the position (OPR 1 to 3, ...). The database refuses a place that is filled twice.
+    slot = models.PositiveSmallIntegerField(default=1)
+    # Crew heads edit at the same time: every change bumps the version, and an edit made on an older version is refused.
+    version = models.PositiveIntegerField(default=1)
+    updated_by_name = models.CharField(max_length=150, blank=True, default='', db_column='updatedByName')
+    updated_at = models.DateTimeField(auto_now=True, db_column='updatedAt')
 
     class Meta:
         db_table = 'planningCrew'
         ordering = ['game_id', 'id']
         unique_together = ['game', 'official', 'position']
+        constraints = [models.UniqueConstraint(fields=['game', 'position', 'slot'], name='planning_crew_one_person_per_slot')]
+
+
+class CrewChange(models.Model):
+    """A line in the "who changed what" feed of a game's crew (it survives deleted entries)."""
+    game = models.ForeignKey(PlannedGame, on_delete=models.CASCADE, related_name='crew_changes', db_column='gameId')
+    by_name = models.CharField(max_length=150, db_column='byName')
+    text = models.CharField(max_length=300)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'planningCrewChange'
+        ordering = ['id']

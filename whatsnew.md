@@ -16,12 +16,16 @@
 - A pool of officials (referees and non-skating officials together) with derby name, pronouns, league and CV link. No legal names or phone numbers are stored.
 - On an event you record which officials applied and for which positions.
 - On a game you plan the crew. One official can hold several positions, but never both skating and non-skating positions in the same game; the app says why when you try.
+- An application can be marked as withdrawn or not considered, with a reason. It stays in the list, clearly marked, and that official cannot be put in a crew. If they are already in a crew you get a warning and the place is kept until you remove it.
+- Several crew heads can crew the same game at the same time. Each place is filled by one person, the crew refreshes every few seconds and shows who changed what, and if someone else changed an entry first you get a clear message instead of overwriting their change.
 
 ### Planning: import from the master sheet
 
 - On an event you can paste the link to the public master Google Sheet and import the officials who answered the form and the team rosters (as charters). Importing again adds new people and updates existing ones, and never overwrites what you changed by hand.
 - Sheets that are private or that look different than expected are not imported; the app says what to check.
 - Legal names, phone numbers and the community question from the form are not imported.
+- If an official who applied has already been put in a crew, importing again does not change their application. The import shows what the sheet would change, and you choose whether to apply it.
+- Applications marked as withdrawn or not considered are never brought back by an import; the import lists them as left as they are.
 
 ### Planning: officials' email addresses are removed after the event
 

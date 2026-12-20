@@ -35,7 +35,19 @@ describe('PlanningGameComponent', () => {
       getCrew: vi
         .fn()
         .mockReturnValue(of([{id: 4, gameId: 9, position: 'JT', positionName: 'Jam Timer', officialId: 1, officialName: 'Quagga'}])),
-      getOfficials: vi.fn().mockReturnValue(of([{id: 1, derbyName: 'Quagga'}])),
+      getOfficials: vi.fn().mockReturnValue(
+        of([
+          {id: 1, derbyName: 'Quagga'},
+          {id: 2, derbyName: 'Gnu'}
+        ])
+      ),
+      getApplications: vi.fn().mockReturnValue(
+        of([
+          {id: 1, officialId: 1, status: 'active'},
+          {id: 2, officialId: 2, status: 'withdrawn'}
+        ])
+      ),
+      getCrewChanges: vi.fn().mockReturnValue(of([{id: 7, by: 'Rosie', text: 'put Quagga on JT', at: '2026-04-12T10:00:00Z'}])),
       getPositions: vi.fn().mockReturnValue(
         of([
           {code: 'HR', name: 'Head Referee', kind: 'so'},
@@ -122,7 +134,29 @@ describe('PlanningGameComponent', () => {
     comp.crewPosition = 'JT';
     comp.addCrew();
     expect(comp.crewError).toContain('already planned as skating official');
-    comp.removeCrew(4);
-    expect(service.deleteCrew).toHaveBeenCalledWith(4);
+    comp.removeCrew({id: 4, version: 2} as any);
+    expect(service.deleteCrew).toHaveBeenCalledWith(4, 2);
+  });
+
+  it('does not offer officials who withdrew, and shows what the other crew heads changed', () => {
+    const comp = configure(9);
+    expect(comp.officialIds).toEqual([1]);
+    expect(comp.changes[0].text).toBe('put Quagga on JT');
+    service.getCrewChanges.mockReturnValue(of([{id: 8, by: 'Sam', text: 'removed Quagga from JT', at: '2026-04-12T10:01:00Z'}]));
+    service.getCrew.mockReturnValue(of([]));
+    comp.pollCrew();
+    expect(comp.crew).toEqual([]);
+    expect(comp.changes.map(c => c.id)).toEqual([8, 7]);
+    expect(service.getCrewChanges).toHaveBeenLastCalledWith(9, 7);
+  });
+
+  it('shows who changed an entry first when removing a stale entry fails', () => {
+    const comp = configure(9);
+    service.deleteCrew.mockReturnValue(
+      throwError(() => ({status: 409, error: {message: 'This entry was changed by Sam while you were editing'}}))
+    );
+    comp.removeCrew(comp.crew[0]);
+    expect(notificationService.show).toHaveBeenCalled();
+    expect(service.getCrew.mock.calls.length).toBeGreaterThan(1);
   });
 });

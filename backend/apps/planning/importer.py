@@ -2,16 +2,20 @@
 from django.db import transaction
 
 from .purge import contacts_expired
-from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, Official, OfficialApplication
+from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Official, OfficialApplication
 
 IMPORTED_FIELDS = ('pronouns', 'league_name', 'cv_url')
 
 
 @transaction.atomic
-def import_officials(tenant, event, parsed):
-    """Add new officials, update existing ones (matched by derby name) without touching hand-edited fields, and record applications."""
+def import_officials(tenant, event, parsed, apply_for=()):
+    """Add new officials, update existing ones (matched by derby name) without touching hand-edited fields, and record applications.
+
+    An application of an official who is already planned in a crew of the event is not changed; the difference is returned in
+    `conflicts` and applied only when its id is in `apply_for` (the user chose to).
+    """
     keep_email = not contacts_expired(event)
-    summary = {'officialsCreated': 0, 'officialsUpdated': 0, 'applicationsCreated': 0, 'applicationsUpdated': 0, 'cvTextOnly': []}
+    summary = {'officialsCreated': 0, 'officialsUpdated': 0, 'applicationsCreated': 0, 'applicationsUpdated': 0, 'cvTextOnly': [], 'conflicts': [], 'applicationsKept': []}
     for item in parsed:
         pool = Official.objects.filter(tenant=tenant)
         official = pool.filter(sheet_name__iexact=item['derby_name']).first() or pool.filter(derby_name__iexact=item['derby_name']).first()
@@ -35,13 +39,34 @@ def import_officials(tenant, event, parsed):
                 summary['officialsUpdated'] += 1
         if item['cv_text'] and not item['cv_url']:
             summary['cvTextOnly'].append(item['derby_name'])
-        application, created = OfficialApplication.objects.update_or_create(
-            event=event, official=official,
-            defaults={
-                'applies_so': item['applies_so'], 'applies_nso': item['applies_nso'], 'positions': item['positions'],
-                'remarks': item['remarks'], 'email': item['email'] if keep_email else '',
+        incoming = {
+            'applies_so': item['applies_so'], 'applies_nso': item['applies_nso'], 'positions': item['positions'],
+            'remarks': item['remarks'], 'email': item['email'] if keep_email else '',
+        }
+        application = OfficialApplication.objects.filter(event=event, official=official).first()
+        if application is None:
+            OfficialApplication.objects.create(event=event, official=official, **incoming)
+            summary['applicationsCreated'] += 1
+            continue
+        if application.status != 'active':
+            # Withdrawn or not considered by the crew: the sheet never brings the application back.
+            summary['applicationsKept'].append(official.derby_name)
+            continue
+        changes = {field: value for field, value in incoming.items() if getattr(application, field) != value}
+        if not changes:
+            continue
+        # Someone already planned this official in a crew: the sheet only changes the application when the user chooses so.
+        if CrewAssignment.objects.filter(official=official, game__event=event).exists() and application.id not in apply_for:
+            summary['conflicts'].append({
+                'applicationId': application.id, 'official': official.derby_name,
+                'current': {field: getattr(application, field) for field in changes},
+                'incoming': changes,
             })
-        summary['applicationsCreated' if created else 'applicationsUpdated'] += 1
+            continue
+        for field, value in changes.items():
+            setattr(application, field, value)
+        application.save(update_fields=list(changes))
+        summary['applicationsUpdated'] += 1
     return summary
 
 

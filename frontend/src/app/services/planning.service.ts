@@ -7,6 +7,7 @@ import {
   Charter,
   CharterSkater,
   CrewAssignment,
+  CrewChange,
   Official,
   OfficialApplication,
   PlannedGame,
@@ -139,6 +140,10 @@ export class PlanningService {
     return this.http.post<OfficialApplication>(`${this.base}/applications/`, application);
   }
 
+  public updateApplication(id: number, application: Partial<OfficialApplication>): Observable<OfficialApplication> {
+    return this.http.put<OfficialApplication>(`${this.base}/applications/?id=${id}`, application);
+  }
+
   public deleteApplication(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/applications/?id=${id}`);
   }
@@ -151,13 +156,21 @@ export class PlanningService {
     return this.http.post<CrewAssignment>(`${this.base}/crew/`, assignment);
   }
 
-  public deleteCrew(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.base}/crew/?id=${id}`);
+  public updateCrew(id: number, assignment: Partial<CrewAssignment> & {version: number}): Observable<CrewAssignment> {
+    return this.http.put<CrewAssignment>(`${this.base}/crew/?id=${id}`, assignment);
+  }
+
+  public deleteCrew(id: number, version?: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/crew/?id=${id}${version === undefined ? '' : `&version=${version}`}`);
+  }
+
+  public getCrewChanges(gameId: number, after?: number): Observable<CrewChange[]> {
+    return this.http.get<CrewChange[]>(`${this.base}/crew/changes/?gameId=${gameId}${after === undefined ? '' : `&after=${after}`}`);
   }
 
   public importSheet(
     kind: 'officials' | 'rosters',
-    body: {eventId: number; sheetUrl?: string; tab?: string}
+    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]}
   ): Observable<SheetImportResult> {
     return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }

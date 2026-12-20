@@ -1,6 +1,7 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
-import {forkJoin, of} from 'rxjs';
+import {forkJoin, interval, of} from 'rxjs';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
 import {DialogService} from '../../services/dialog.service';
@@ -10,7 +11,15 @@ import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Scope} from '../../models/scope';
 import {SelectInfo} from '../../models/select-info';
-import {Charter, CrewAssignment, Official, PlannedGame, PlanningPosition} from '../../models/planning/planning';
+import {
+  Charter,
+  CrewAssignment,
+  CrewChange,
+  Official,
+  OfficialApplication,
+  PlannedGame,
+  PlanningPosition
+} from '../../models/planning/planning';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
@@ -41,6 +50,10 @@ export class PlanningGameComponent implements OnInit {
   private sessionService = inject(SessionService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  /** Crew heads work at the same time: the crew is reloaded this often to show each other's changes. */
+  static readonly POLL_MS = 5000;
 
   readonly sides: Side[] = ['home', 'away'];
   eventId!: number;
@@ -49,6 +62,9 @@ export class PlanningGameComponent implements OnInit {
   charters: Charter[] = [];
   crew: CrewAssignment[] = [];
   officials: Official[] = [];
+  applications: OfficialApplication[] = [];
+  changes: CrewChange[] = [];
+  lastChangeId = 0;
   positions: PlanningPosition[] = [];
   crewPosition?: string;
   crewOfficialId?: number;
@@ -85,6 +101,28 @@ export class PlanningGameComponent implements OnInit {
       this.gameId = RouterTools.toNumber(params, 'gameId');
     });
     this.refresh();
+    if (this.gameId) {
+      interval(PlanningGameComponent.POLL_MS)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.pollCrew());
+    }
+  }
+
+  /** Reloads the crew and the list of recent changes, so crew heads see what the others did. */
+  public pollCrew(): void {
+    if (!this.gameId) {
+      return;
+    }
+    forkJoin([this.planningService.getCrew(this.gameId), this.planningService.getCrewChanges(this.gameId, this.lastChangeId)]).subscribe({
+      next: ([crew, changes]) => {
+        this.crew = crew;
+        if (changes.length) {
+          this.lastChangeId = changes[changes.length - 1].id;
+          this.changes = [...changes.reverse(), ...this.changes].slice(0, 5);
+        }
+      },
+      error: () => undefined // a failed poll is simply tried again
+    });
   }
 
   get canSave(): boolean {
@@ -104,9 +142,14 @@ export class PlanningGameComponent implements OnInit {
       this.gameId ? this.planningService.getRoster(this.gameId) : of({home: [], away: []}),
       this.gameId ? this.planningService.getCrew(this.gameId) : of([]),
       this.gameId ? this.planningService.getOfficials() : of([]),
-      this.gameId ? this.planningService.getPositions() : of([])
+      this.gameId ? this.planningService.getPositions() : of([]),
+      this.gameId ? this.planningService.getApplications(this.eventId) : of([]),
+      this.gameId ? this.planningService.getCrewChanges(this.gameId) : of([])
     ]).subscribe({
-      next: ([game, charters, roster, crew, officials, positions]) => {
+      next: ([game, charters, roster, crew, officials, positions, applications, changes]) => {
+        this.applications = applications;
+        this.changes = changes.slice(-5).reverse();
+        this.lastChangeId = changes.length ? changes[changes.length - 1].id : 0;
         this.crew = crew;
         this.officials = officials;
         this.positions = positions;
@@ -177,8 +220,14 @@ export class PlanningGameComponent implements OnInit {
     });
   }
 
+  /** Officials who can be put in the crew: not withdrawn and not excluded by the crew organisers. */
   get officialIds(): number[] {
-    return this.officials.map(o => o.id);
+    const unavailable = new Set(this.applications.filter(a => a.status !== 'active').map(a => a.officialId));
+    return this.officials.filter(o => !unavailable.has(o.id)).map(o => o.id);
+  }
+
+  public changedBy(assignment: CrewAssignment): string {
+    return assignment.updatedBy ? `${assignment.updatedBy}, ${assignment.updatedAt.substring(11, 16)}` : '';
   }
 
   public addCrew(): void {
@@ -192,16 +241,22 @@ export class PlanningGameComponent implements OnInit {
         this.refresh();
       },
       error: error => {
-        const message = error?.error?.position ?? error?.error?.officialId;
+        const message = error?.error?.message ?? error?.error?.position ?? error?.error?.officialId;
         this.crewError = (Array.isArray(message) ? message[0] : message) || 'Failed to add to the crew';
+        if (error?.status === 409) {
+          this.pollCrew(); // somebody else changed the crew meanwhile: show how it looks now
+        }
       }
     });
   }
 
-  public removeCrew(id: number): void {
-    this.planningService.deleteCrew(id).subscribe({
+  public removeCrew(assignment: CrewAssignment): void {
+    this.planningService.deleteCrew(assignment.id, assignment.version).subscribe({
       next: () => this.refresh(),
-      error: () => this.notificationService.show(Message.error('Failed to remove from the crew'))
+      error: error => {
+        this.notificationService.show(Message.error(error?.error?.message ?? 'Failed to remove from the crew'));
+        this.pollCrew();
+      }
     });
   }
 

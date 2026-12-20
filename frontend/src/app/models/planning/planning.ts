@@ -68,7 +68,19 @@ export interface OfficialApplication {
   positions: string[];
   remarks: string;
   email: string;
+  status: ApplicationStatus;
+  statusNote: string;
+  /** In how many crew places the official is planned in this event. */
+  crewCount: number;
 }
+
+export type ApplicationStatus = 'active' | 'withdrawn' | 'not-considered';
+
+export const APPLICATION_STATUS_TEXT: Record<ApplicationStatus, string> = {
+  active: 'Active',
+  withdrawn: 'Withdrawn',
+  'not-considered': 'Not considered'
+};
 
 export interface CrewAssignment {
   id: number;
@@ -78,12 +90,31 @@ export interface CrewAssignment {
   officialId?: number | null;
   officialName: string;
   pronouns: string;
+  slot: number;
+  /** Changes with every edit; an edit made on an older version is refused. */
+  version: number;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface CrewChange {
+  id: number;
+  by: string;
+  text: string;
+  at: string;
 }
 
 export interface PlanningPosition {
   code: string;
   name: string;
   kind: 'so' | 'nso';
+}
+
+export interface ImportConflict {
+  applicationId: number;
+  official: string;
+  current: Partial<OfficialApplication>;
+  incoming: Partial<OfficialApplication>;
 }
 
 export interface SheetImportResult {
@@ -96,6 +127,8 @@ export interface SheetImportResult {
   applicationsCreated?: number;
   applicationsUpdated?: number;
   cvTextOnly?: string[];
+  applicationsKept?: string[];
+  conflicts?: ImportConflict[];
   chartersCreated?: number;
   skatersAdded?: number;
   skatersSkipped?: string[];

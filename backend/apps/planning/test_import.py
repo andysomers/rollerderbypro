@@ -87,7 +87,7 @@ class OfficialsImportTest(ImportTestCase):
         changed[1][11] = 'Pronouns later'
         with fake_sheets({'2': changed}):
             response = self.post_import('officials', event['id'])  # the sheet link was remembered
-        self.assertEqual((response.data['officialsCreated'], response.data['applicationsCreated'], response.data['applicationsUpdated']), (0, 0, 2))
+        self.assertEqual((response.data['officialsCreated'], response.data['applicationsCreated'], response.data['applicationsUpdated']), (0, 0, 1))
         self.assertEqual(Official.objects.count(), 2)
         ann.refresh_from_db()
         self.assertEqual(ann.league_name, 'Edited by hand')
@@ -221,3 +221,52 @@ class ImportRobustnessTest(ImportTestCase):
         html = 'x items.push({name: "Team Rosters \\u0026 Staff", pageUrl: "u", gid: "42"}); items.push({name: "A\\/B", gid: "7"});'
         with mock.patch('apps.planning.sheets._get', return_value=html):
             self.assertEqual(sheets.fetch_tabs('x' * 25), [('Team Rosters & Staff', '42'), ('A/B', '7')])
+
+
+class CrewedApplicationImportTest(ImportTestCase):
+    def setUp(self):
+        super().setUp()
+        self.event = self.make_event()
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            self.post_import('officials', self.event['id'], sheetUrl=SHEET_URL)
+        game = self.client.post(f'{BASE}/games/', {'eventId': self.event['id'], 'startTime': '2026-04-12T10:00:00Z'}, format='json').data
+        self.ann = Official.objects.get(derby_name='Ann Onymous')
+        self.bob = Official.objects.get(derby_name='Bob')
+        self.assertEqual(self.assign(game['id'], self.ann.id, 'HR').status_code, status.HTTP_201_CREATED)
+        self.changed = [list(r) for r in OFFICIAL_ROWS]
+        self.changed[1][9] = 'IPR'  # Ann now only wants IPR
+        self.changed[1][12 - 1] = 'Changed my mind'
+        self.changed[2][10] = 'Scorekeeper, Jam Timer'  # Bob, who is not in any crew, adds a position
+
+    def test_an_applicant_in_a_crew_is_left_alone_and_the_difference_is_shown(self):
+        with fake_sheets({'2': self.changed}):
+            response = self.post_import('officials', self.event['id'])
+        self.assertEqual(response.data['applicationsUpdated'], 1)  # only Bob
+        self.assertEqual(OfficialApplication.objects.get(official=self.bob).positions, ['SK', 'JT'])
+        ann = OfficialApplication.objects.get(official=self.ann)
+        self.assertIn('HR', ann.positions)
+        (conflict,) = response.data['conflicts']
+        self.assertEqual((conflict['applicationId'], conflict['official']), (ann.id, 'Ann Onymous'))
+        self.assertIn('IPR', conflict['incoming']['positions'])
+        self.assertIn('HR', conflict['current']['positions'])
+
+    def test_the_user_can_choose_to_apply_the_update(self):
+        with fake_sheets({'2': self.changed}):
+            first = self.post_import('officials', self.event['id'])
+            application_id = first.data['conflicts'][0]['applicationId']
+            chosen = self.post_import('officials', self.event['id'], applyFor=[application_id])
+        self.assertEqual(chosen.data['conflicts'], [])
+        self.assertNotIn('HR', OfficialApplication.objects.get(official=self.ann).positions)
+
+    def test_an_unchanged_crewed_application_is_no_conflict_and_bad_choices_are_refused(self):
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            self.assertEqual(self.post_import('officials', self.event['id']).data['conflicts'], [])
+            self.assertEqual(self.post_import('officials', self.event['id'], applyFor='x').status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_a_withdrawn_applicant_stays_withdrawn_when_the_sheet_is_imported_again(self):
+        OfficialApplication.objects.filter(official=self.bob).update(status='withdrawn', status_note='Injured')
+        with fake_sheets({'2': self.changed}):
+            response = self.post_import('officials', self.event['id'])
+        bob = OfficialApplication.objects.get(official=self.bob)
+        self.assertEqual((bob.status, bob.status_note, bob.positions), ('withdrawn', 'Injured', ['SK']))
+        self.assertEqual(response.data['applicationsKept'], ['Bob'])

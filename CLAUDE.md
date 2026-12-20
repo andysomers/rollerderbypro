@@ -50,7 +50,7 @@ They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash`
 - Keep a new feature area separate from existing ones: own Django app, own API prefix, own Angular area, same domain, new tables only. Links to existing records (leagues, teams, skaters, games) are nullable with `on_delete=SET_NULL`, with the needed names/numbers copied alongside as snapshots, so existing data and old tracked games never break.
 - No LLM/AI calls on people's data (officials, skaters, etc.): they have not consented to AI use of their data. Parsing and matching must be algorithmic.
 - Minimise personal data: don't store legal names or phone numbers. Email addresses are temporary and deleted a set number of weeks after the event, together with parsed CV data (keep only the CV link).
-- Google Sheets: public links only, read via the `docs.google.com` gviz CSV endpoint (the xlsx export redirects to a host cloud containers can't reach). Match columns by header name (trimmed, case-insensitive, alias list), never by position. Tolerate private or unrecognised sheets with a clear "needs manual review" state.
+- Google Sheets: public links only (the tab list comes from the `/htmlview` page, the rows from `gviz/tq?tqx=out:csv&gid=`; see `backend/apps/planning/sheets.py`), read via the `docs.google.com` gviz CSV endpoint (the xlsx export redirects to a host cloud containers can't reach). Match columns by header name (trimmed, case-insensitive, alias list), never by position. Tolerate private or unrecognised sheets with a clear "needs manual review" state.
 
 ## Review before handing over
 - Before asking for a review of a PR, run the `code-review` skill on it and fix or report what it finds.

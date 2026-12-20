@@ -12,7 +12,8 @@ import {
   PlannedGame,
   PlanningEvent,
   PlanningPosition,
-  Roster
+  Roster,
+  SheetImportResult
 } from '../models/planning/planning';
 
 @Injectable({
@@ -152,5 +153,12 @@ export class PlanningService {
 
   public deleteCrew(id: number): Observable<void> {
     return this.http.delete<void>(`${this.base}/crew/?id=${id}`);
+  }
+
+  public importSheet(
+    kind: 'officials' | 'rosters',
+    body: {eventId: number; sheetUrl?: string; tab?: string}
+  ): Observable<SheetImportResult> {
+    return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }
 }

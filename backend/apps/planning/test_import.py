@@ -1,0 +1,166 @@
+"""Planning: importing officials and rosters from a public master sheet (the network is replaced by sample rows)."""
+from unittest import mock
+
+from rest_framework import status
+
+from . import sheets
+from .models import Charter, CharterSkater, Official, OfficialApplication
+from .test_officials import OfficialsTestCase
+from .tests import BASE
+
+SHEET_URL = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit?usp=sharing'
+TABS = [('General Info', '1'), ('Officials responses', '2'), ('Team Rosters', '3')]
+
+# Header names as in the real form; the answers are made up.
+OFFICIAL_HEADER = [
+    'Timestamp', 'Email Address', 'Antwerp Roller Derby encourages everyone to take part...', 'I am from one (or more) marginalised community/group.',
+    'Derby Name', 'League Affiliation (if none, type "independent")', 'Phone number + country code (not obligatory)',
+    'Officials CV (link or list of experience)', 'I would like to apply as',
+    'If you apply for the position of skating official, which position(s) do you prefer?',
+    'If you apply for the position of non-skating official (NSO), which position(s) do you prefer?', 'Anything you would like to add?', '',
+]
+OFFICIAL_ROWS = [
+    OFFICIAL_HEADER,
+    ['2/10/2026 19:14:25', 'ann@example.com', '', 'Yes', 'Ann Onymous ', 'Antwerp  Roller Derby', '+32 400 00 00 00',
+     'https://docs.google.com/spreadsheets/d/CVsheet/edit?usp=drivesdk', 'Skating Official (SO), Non-skating Official (NSO)',
+     'HR, IPR, OPR, Alternate', 'Head NSO, Jam Timer, Penalty Lineup Tracker (on paper)', 'Can only do the morning', ''],
+    ['2/10/2026 19:19:48', 'bob@example.com', '', 'No', 'Bob', 'independent', '', 'five years of experience', 'Non-skating Official (NSO)',
+     'I am not applying as a skating official', 'Scorekeeper, Bogus Position', '', ''],
+    ['', '', '', '', 'Empty Row', '', '', '', '', '', '', '', ''],
+]
+ROSTER_ROWS = [
+    ['TEAM ROSTERS - List in order of Skater number Pack of Destruction LEAGUE TEAM COLOR #', 'Antwerp Roller Derby Pack of Destruction Black / Pink Skater #',
+     ' Skater Name', 'Select captain', 'Pronouns', 'Wet City Rollers LEAGUE TEAM COLOR #', 'Bergen Roller Derby Wet City Rollers Blue Skater #',
+     ' Skater Name', 'Select captain', 'Pronouns', 'TEAM NAME LEAGUE TEAM COLOR #', 'Third Skater #', ' Skater Name', 'Select captain', 'Pronouns'],
+    ['1', '030', 'Alpha', 'TRUE', 'She/her', '1', '07', 'Delta', 'FALSE', 'They/them', '1', '', '', 'FALSE', ''],
+    ['2', '08', 'Beta', 'FALSE', '', '2', '10', 'Echo', 'FALSE', '', '2', '', '', 'FALSE', ''],
+    ['', 'Name', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+]
+
+
+def fake_sheets(rows_by_gid, tabs=TABS):
+    patcher = mock.patch.multiple(
+        'apps.planning.views.sheets', fetch_tabs=mock.Mock(return_value=tabs), fetch_rows=mock.Mock(side_effect=lambda _id, gid: rows_by_gid[gid]))
+    return patcher
+
+
+class ImportTestCase(OfficialsTestCase):
+    def post_import(self, kind, event_id, **extra):
+        return self.client.post(f'{BASE}/import/{kind}/', {'eventId': event_id, **extra}, format='json')
+
+
+class OfficialsImportTest(ImportTestCase):
+    def test_officials_are_imported_without_the_unwanted_columns(self):
+        event = self.make_event()
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            response = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual((response.data['status'], response.data['officialsCreated'], response.data['applicationsCreated']), ('ok', 2, 2))
+        self.assertTrue(any('Bogus Position' in w for w in response.data['warnings']))
+        self.assertTrue(any('Empty Row' in w for w in response.data['warnings']))
+        self.assertEqual(response.data['cvTextOnly'], ['Bob'])
+
+        ann = Official.objects.get(derby_name='Ann Onymous')
+        self.assertEqual((ann.league_name, ann.cv_url), ('Antwerp Roller Derby', 'https://docs.google.com/spreadsheets/d/CVsheet/edit?usp=drivesdk'))
+        application = OfficialApplication.objects.get(official=ann)
+        self.assertEqual((application.positions, application.applies_so, application.applies_nso, application.email),
+                         (['HR', 'IPR', 'OPR', 'ALT', 'HNSO', 'JT', 'PLT'], True, True, 'ann@example.com'))
+        bob = OfficialApplication.objects.get(official__derby_name='Bob')
+        self.assertEqual((bob.positions, bob.applies_so, bob.applies_nso), (['SK'], False, True))
+        # Nothing about the marginalised-community answer, the phone number or a legal name is stored.
+        stored = str([vars(o) for o in Official.objects.all()]) + str([vars(a) for a in OfficialApplication.objects.all()])
+        self.assertNotIn('+32 400', stored)
+        self.assertEqual(self.client.get(f'{BASE}/events/?id={event["id"]}').data['sheetUrl'], SHEET_URL)
+
+    def test_importing_again_updates_without_overwriting_hand_edits_or_duplicating(self):
+        event = self.make_event()
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        ann = Official.objects.get(derby_name='Ann Onymous')
+        self.client.put(f'{BASE}/officials/?id={ann.id}', {'leagueName': 'Edited by hand'}, format='json')
+
+        changed = [list(r) for r in OFFICIAL_ROWS]
+        changed[1][5] = 'Somewhere Else'
+        changed[1][8] = 'Skating Official (SO)'
+        changed[1][9] = 'HR'
+        changed[1][10] = 'I am not applying as a non-skating official (NSO)'
+        changed[1][11] = 'Pronouns later'
+        with fake_sheets({'2': changed}):
+            response = self.post_import('officials', event['id'])  # the sheet link was remembered
+        self.assertEqual((response.data['officialsCreated'], response.data['applicationsCreated'], response.data['applicationsUpdated']), (0, 0, 2))
+        self.assertEqual(Official.objects.count(), 2)
+        ann.refresh_from_db()
+        self.assertEqual(ann.league_name, 'Edited by hand')
+        application = OfficialApplication.objects.get(official=ann)
+        self.assertEqual((application.positions, application.applies_nso), (['HR'], False))
+
+    def test_pronouns_column_is_found_by_header_wherever_it_is(self):
+        rows = [['Pronouns (not obligatory)'] + OFFICIAL_HEADER, ['they/them'] + OFFICIAL_ROWS[1]]
+        event = self.make_event()
+        with fake_sheets({'2': rows}):
+            self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(Official.objects.get(derby_name='Ann Onymous').pronouns, 'they/them')
+
+    def test_unreadable_or_unrecognised_sheets_need_manual_review_and_change_nothing(self):
+        event = self.make_event()
+        response = self.post_import('officials', event['id'], sheetUrl='https://example.com/not-a-sheet')
+        self.assertEqual(response.data['status'], 'needs-review')
+
+        with mock.patch('apps.planning.views.sheets.fetch_tabs', side_effect=sheets.SheetProblem('The sheet is private or does not exist.')):
+            private = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual((private.status_code, private.data['status']), (200, 'needs-review'))
+        self.assertIn('private', private.data['message'])
+
+        with fake_sheets({'2': [['Foo', 'Bar'], ['1', '2']]}):
+            unknown = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(unknown.data['status'], 'needs-review')
+        self.assertIn('Derby Name', unknown.data['message'])
+        self.assertFalse(Official.objects.exists())
+
+    def test_import_needs_write_access_and_an_event_of_the_active_league(self):
+        event = self.make_event()
+        self.set_token_for(self.readonly_user)
+        self.assertEqual(self.post_import('officials', event['id']).status_code, status.HTTP_403_FORBIDDEN)
+        self.set_token_for(self.user)
+        self.user.current_tenant = self.tenant_away
+        self.user.save()
+        self.assertEqual(self.post_import('officials', event['id']).status_code, status.HTTP_404_NOT_FOUND)
+
+
+class RostersImportTest(ImportTestCase):
+    def test_rosters_become_charters_and_new_skaters_are_added_later(self):
+        event = self.make_event()
+        with fake_sheets({'3': ROSTER_ROWS}):
+            response = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual((response.data['status'], response.data['chartersCreated'], response.data['skatersAdded']), ('ok', 2, 4))
+        pod = Charter.objects.get(team_name='Pack of Destruction')
+        self.assertEqual(pod.league_name, 'Antwerp Roller Derby')
+        alpha = pod.skaters.get(derby_name='Alpha')
+        self.assertEqual((alpha.derby_number, alpha.is_captain, alpha.pronouns), ('030', True, 'She/her'))
+        self.assertFalse(Charter.objects.filter(team_name__iexact='Team Name').exists())
+
+        extended = [list(r) for r in ROSTER_ROWS]
+        extended.insert(3, ['3', '99', 'Gamma', 'FALSE', '', '', '', '', '', '', '', '', '', '', ''])
+        CharterSkater.objects.filter(derby_name='Beta').update(derby_number='edited')
+        with fake_sheets({'3': extended}):
+            again = self.post_import('rosters', event['id'])
+        self.assertEqual((again.data['chartersCreated'], again.data['skatersAdded']), (0, 1))
+        self.assertEqual(pod.skaters.count(), 3)
+        self.assertEqual(pod.skaters.get(derby_name='Beta').derby_number, 'edited')
+
+    def test_a_charter_never_gets_more_than_twenty_skaters(self):
+        rows = [ROSTER_ROWS[0]] + [[str(n), str(n), f'Skater {n}', 'FALSE', '', '', '', '', '', '', '', '', '', '', ''] for n in range(1, 23)]
+        event = self.make_event()
+        with fake_sheets({'3': rows}):
+            response = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
+        self.assertEqual(response.data['skatersAdded'], 20)
+        self.assertEqual(len(response.data['skatersSkipped']), 2)
+
+    def test_the_tab_can_be_named_when_it_cannot_be_guessed(self):
+        event = self.make_event()
+        tabs = TABS + [('Team Rosters 2', '4')]
+        with fake_sheets({'3': ROSTER_ROWS, '4': ROSTER_ROWS}, tabs=tabs):
+            guess = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
+            named = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL, tab='Team Rosters 2')
+        self.assertEqual(guess.data['status'], 'needs-review')
+        self.assertEqual((named.data['status'], named.data['tab']), ('ok', 'Team Rosters 2'))

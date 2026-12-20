@@ -17,6 +17,12 @@
 - On an event you record which officials applied and for which positions.
 - On a game you plan the crew. One official can hold several positions, but never both skating and non-skating positions in the same game; the app says why when you try.
 
+### Planning: import from the master sheet
+
+- On an event you can paste the link to the public master Google Sheet and import the officials who answered the form and the team rosters (as charters). Importing again adds new people and updates existing ones, and never overwrites what you changed by hand.
+- Sheets that are private or that look different than expected are not imported; the app says what to check.
+- Legal names, phone numbers and the community question from the form are not imported.
+
 ## 2026-12-16
 
 ### Formatted skill descriptions

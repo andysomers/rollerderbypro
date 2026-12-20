@@ -8,7 +8,15 @@ import {PageService} from '../../services/page.service';
 import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
-import {Charter, Official, OfficialApplication, PlannedGame, PlanningEvent, PlanningPosition} from '../../models/planning/planning';
+import {
+  Charter,
+  SheetImportResult,
+  Official,
+  OfficialApplication,
+  PlannedGame,
+  PlanningEvent,
+  PlanningPosition
+} from '../../models/planning/planning';
 import {SelectInfo} from '../../models/select-info';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
@@ -49,6 +57,11 @@ export class PlanningEventComponent implements OnInit {
   venue = '';
   notes = '';
   retentionWeeks = 2;
+  sheetUrl = '';
+  sheetTab = '';
+  importing = false;
+  importLines: string[] = [];
+  importFailed = false;
   errors: Record<string, string> = {};
 
   ngOnInit(): void {
@@ -89,6 +102,7 @@ export class PlanningEventComponent implements OnInit {
           this.venue = event.venue;
           this.notes = event.notes;
           this.retentionWeeks = event.contactRetentionWeeks;
+          this.sheetUrl = event.sheetUrl ?? '';
         }
         this.loading = false;
         this.updatePage();
@@ -122,6 +136,7 @@ export class PlanningEventComponent implements OnInit {
       endDate: this.endDate,
       venue: this.venue,
       notes: this.notes,
+      sheetUrl: this.sheetUrl.trim(),
       contactRetentionWeeks: this.retentionWeeks
     };
     const request = this.event ? this.planningService.updateEvent(this.event.id, body) : this.planningService.createEvent(body);
@@ -210,6 +225,53 @@ export class PlanningEventComponent implements OnInit {
       next: () => this.refresh(),
       error: () => this.notificationService.show(Message.error('Failed to remove official'))
     });
+  }
+
+  public importFromSheet(kind: 'officials' | 'rosters'): void {
+    if (!this.event || this.importing) {
+      return;
+    }
+    this.importing = true;
+    this.importLines = [];
+    this.planningService.importSheet(kind, {eventId: this.event.id, sheetUrl: this.sheetUrl.trim(), tab: this.sheetTab.trim()}).subscribe({
+      next: result => {
+        this.importing = false;
+        this.importFailed = result.status !== 'ok';
+        this.importLines = this.describeImport(kind, result);
+        if (!this.importFailed) {
+          this.refresh();
+        }
+      },
+      error: () => {
+        this.importing = false;
+        this.importFailed = true;
+        this.importLines = ['The import failed. Try again later.'];
+      }
+    });
+  }
+
+  private describeImport(kind: 'officials' | 'rosters', result: SheetImportResult): string[] {
+    if (result.status !== 'ok') {
+      return [`Needs manual review: ${result.message ?? 'the sheet could not be read.'}`];
+    }
+    const lines =
+      kind === 'officials'
+        ? [
+            `Imported from "${result.tab}": ${result.officialsCreated} new officials, ${result.officialsUpdated} updated, ` +
+              `${(result.applicationsCreated ?? 0) + (result.applicationsUpdated ?? 0)} applications.`
+          ]
+        : [`Imported from "${result.tab}": ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added.`];
+    if (result.cvTextOnly?.length) {
+      lines.push(`CV given as text, not a link: ${result.cvTextOnly.join(', ')}.`);
+    }
+    for (const skipped of result.skatersSkipped ?? []) {
+      lines.push(`Not added (charter is full): ${skipped}`);
+    }
+    return lines.concat(result.warnings ?? []);
+  }
+
+  public setSheet(field: 'sheetUrl' | 'sheetTab', event: Event): void {
+    this[field] = (event.target as HTMLInputElement).value;
   }
 
   public goToGame(id: number): void {

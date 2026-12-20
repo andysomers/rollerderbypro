@@ -227,7 +227,9 @@ export class PlanningGameComponent implements OnInit {
   }
 
   public changedBy(assignment: CrewAssignment): string {
-    return assignment.updatedBy ? `${assignment.updatedBy}, ${assignment.updatedAt.substring(11, 16)}` : '';
+    return assignment.updatedBy
+      ? `${assignment.updatedBy}, ${new Date(assignment.updatedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}`
+      : '';
   }
 
   public addCrew(): void {

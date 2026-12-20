@@ -332,11 +332,17 @@ def crew(request):
 
     version = request.query_params.get('version')
     with transaction.atomic():
-        if version is not None and (not version.isdigit() or entry.version != int(version)):
-            who = f' by {entry.updated_by_name}' if entry.updated_by_name else ''
-            return crew_conflict(f'This entry was changed{who} while you were looking at it. It was not removed.', entry)
+        if version is not None and not version.isdigit():
+            return Response({'version': 'The version must be a number'}, status=status.HTTP_400_BAD_REQUEST)
+        # The version is checked by the delete itself, so an edit that lands in between cannot be removed unseen.
+        matching = CrewAssignment.objects.filter(pk=entry.pk)
+        if version is not None:
+            matching = matching.filter(version=int(version))
+        if not matching.delete()[0]:
+            current = CrewAssignment.objects.filter(pk=entry.pk).first()
+            who = f' by {current.updated_by_name}' if current and current.updated_by_name else ''
+            return crew_conflict(f'This entry was changed{who} while you were looking at it. It was not removed.', current)
         log_change(entry.game, user, f'removed {describe_entry(entry)}')
-        entry.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
 
 

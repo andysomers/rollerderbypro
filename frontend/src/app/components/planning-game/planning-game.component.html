@@ -10,7 +10,14 @@
         <div class="form">
           <div class="field">
             <label class="field-label" for="gameStart">Start</label>
-            <input type="datetime-local" class="field-text" id="gameStart" [disabled]="!canEdit" [value]="startTime" (input)="setText('startTime', $event)" />
+            <input
+              type="datetime-local"
+              class="field-text"
+              id="gameStart"
+              [disabled]="!canEdit"
+              [value]="startTime"
+              (input)="setText('startTime', $event)"
+            />
           </div>
           <div class="field">
             <label class="field-label" for="gameVenue">Venue</label>
@@ -29,7 +36,14 @@
           </div>
           <div class="field">
             <label class="field-label" for="homeName">Home team name</label>
-            <input type="text" class="field-text" id="homeName" [disabled]="!canEdit" [value]="homeTeamName" (input)="setText('homeTeamName', $event)" />
+            <input
+              type="text"
+              class="field-text"
+              id="homeName"
+              [disabled]="!canEdit"
+              [value]="homeTeamName"
+              (input)="setText('homeTeamName', $event)"
+            />
           </div>
           <div class="field">
             <label class="field-label">Away charter</label>
@@ -47,7 +61,14 @@
           </div>
           <div class="field">
             <label class="field-label" for="awayName">Away team name</label>
-            <input type="text" class="field-text" id="awayName" [disabled]="!canEdit" [value]="awayTeamName" (input)="setText('awayTeamName', $event)" />
+            <input
+              type="text"
+              class="field-text"
+              id="awayName"
+              [disabled]="!canEdit"
+              [value]="awayTeamName"
+              (input)="setText('awayTeamName', $event)"
+            />
           </div>
         </div>
       </div>
@@ -87,11 +108,23 @@
               <div class="list-item-secondary" data-testid="crew-row">
                 <div class="list-text-secondary">
                   <div>{{ assignment.officialName }}</div>
-                  <div class="list-text-faded">{{ assignment.positionName }} ({{ assignment.position }})</div>
+                  <div class="list-text-faded">
+                    {{ assignment.positionName }} ({{ assignment.position
+                    }}{{ assignment.slot > 1 || assignment.position === 'OPR' ? ' ' + assignment.slot : '' }})
+                  </div>
+                  @if (changedBy(assignment)) {
+                    <div class="list-text-faded" data-testid="crew-changed-by">{{ changedBy(assignment) }}</div>
+                  }
                 </div>
                 @if (canEdit) {
                   <div class="list-icons">
-                    <button class="list-action-icon" type="button" title="Remove" data-testid="remove-crew" (click)="removeCrew(assignment.id)">
+                    <button
+                      class="list-action-icon"
+                      type="button"
+                      title="Remove"
+                      data-testid="remove-crew"
+                      (click)="removeCrew(assignment)"
+                    >
                       <app-icon name="delete"></app-icon>
                     </button>
                   </div>
@@ -101,21 +134,44 @@
             @if (crew.length === 0) {
               <div class="list-item-secondary"><div class="list-text-message">No crew planned</div></div>
             }
+            @for (change of changes; track change.id) {
+              <div class="list-text-faded" data-testid="crew-change">{{ change.by }} {{ change.text }}</div>
+            }
           </div>
           @if (canEdit) {
             <div class="form">
               <div class="field">
                 <label class="field-label">Position</label>
-                <app-select title="Position" [selection]="crewPosition" [values]="positionCodes()" [renderer]="positionRenderer" (selectEvent)="crewPosition = $event"></app-select>
+                <app-select
+                  title="Position"
+                  [selection]="crewPosition"
+                  [values]="positionCodes()"
+                  [renderer]="positionRenderer"
+                  (selectEvent)="crewPosition = $event"
+                ></app-select>
               </div>
               <div class="field">
                 <label class="field-label">Official</label>
-                <app-select title="Official" [selection]="crewOfficialId" [values]="officialIds" [renderer]="officialRenderer" (selectEvent)="crewOfficialId = $event"></app-select>
+                <app-select
+                  title="Official"
+                  [selection]="crewOfficialId"
+                  [values]="officialIds"
+                  [renderer]="officialRenderer"
+                  (selectEvent)="crewOfficialId = $event"
+                ></app-select>
               </div>
               @if (crewError) {
                 <div class="field-error" data-testid="crew-error">{{ crewError }}</div>
               }
-              <button class="button-primary" type="button" data-testid="add-crew" [disabled]="!crewPosition || !crewOfficialId" (click)="addCrew()">Add to crew</button>
+              <button
+                class="button-primary"
+                type="button"
+                data-testid="add-crew"
+                [disabled]="!crewPosition || !crewOfficialId"
+                (click)="addCrew()"
+              >
+                Add to crew
+              </button>
             </div>
           }
         </div>

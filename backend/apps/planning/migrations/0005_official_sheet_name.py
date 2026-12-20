@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("planning", "0003_event_sheet_url"),
+        ("planning", "0004_event_sheet_url"),
     ]
 
     operations = [

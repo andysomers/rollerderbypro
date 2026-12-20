@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("planning", "0002_official_crewassignment_officialapplication"),
+        ("planning", "0003_crewchange_crewassignment_slot_and_more"),
     ]
 
     operations = [

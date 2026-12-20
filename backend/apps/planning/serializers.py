@@ -6,7 +6,7 @@ from apps.stats.models import Team, Skater
 from .models import (
     MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame,
 )
-from .positions import KIND, NAMES
+from .positions import KIND, NAMES, SLOTS
 
 
 def fill_blank(attrs, field, value):
@@ -174,11 +174,17 @@ class OfficialApplicationSerializer(serializers.ModelSerializer):
     appliesSo = serializers.BooleanField(source='applies_so', required=False)
     appliesNso = serializers.BooleanField(source='applies_nso', required=False)
     positions = serializers.ListField(child=serializers.CharField(), required=False)
+    statusNote = serializers.CharField(source='status_note', required=False, allow_blank=True, max_length=200)
+    crewCount = serializers.SerializerMethodField()
 
     class Meta:
         model = OfficialApplication
-        fields = ['id', 'eventId', 'officialId', 'appliesSo', 'appliesNso', 'positions', 'remarks', 'email']
+        fields = ['id', 'eventId', 'officialId', 'appliesSo', 'appliesNso', 'positions', 'remarks', 'email', 'status', 'statusNote', 'crewCount']
         validators = []  # the duplicate check is in validate()
+
+    def get_crewCount(self, obj):
+        """In how many crew places the official is planned in this event (a withdrawn applicant must not be forgotten there)."""
+        return CrewAssignment.objects.filter(official_id=obj.official_id, game__event_id=obj.event_id).count()
 
     def validate_positions(self, value):
         unknown = [code for code in value if code not in KIND]
@@ -208,10 +214,14 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
         source='official', queryset=Official.objects.all(), allow_null=True, required=False)
     officialName = serializers.CharField(source='official_name', required=False, allow_blank=True)
     positionName = serializers.SerializerMethodField()
+    slot = serializers.IntegerField(required=False, min_value=1)
+    version = serializers.IntegerField(read_only=True)
+    updatedBy = serializers.CharField(source='updated_by_name', read_only=True)
+    updatedAt = serializers.DateTimeField(source='updated_at', read_only=True)
 
     class Meta:
         model = CrewAssignment
-        fields = ['id', 'gameId', 'position', 'positionName', 'officialId', 'officialName', 'pronouns']
+        fields = ['id', 'gameId', 'position', 'slot', 'positionName', 'officialId', 'officialName', 'pronouns', 'version', 'updatedBy', 'updatedAt']
         validators = []  # duplicates are checked in validate(), as an entry can have no official
 
     def get_positionName(self, obj):
@@ -228,6 +238,14 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
         game = attrs.get('game', getattr(self.instance, 'game', None))
         official = attrs.get('official', getattr(self.instance, 'official', None))
         position = attrs.get('position', getattr(self.instance, 'position', None))
+        if position in SLOTS and attrs.get('slot', 0) > SLOTS[position]:
+            raise serializers.ValidationError({'slot': f'{position} has {SLOTS[position]} place(s) in a game'})
+        if official is not None and (self.instance is None or 'official' in attrs):
+            application = OfficialApplication.objects.filter(event=game.event, official=official).first()
+            if application is not None and application.status != OfficialApplication.ACTIVE:
+                reason = 'withdrew the application' if application.status == OfficialApplication.WITHDRAWN else 'is not being considered'
+                note = f' ({application.status_note})' if application.status_note else ''
+                raise serializers.ValidationError({'officialId': f'{official.derby_name} {reason}{note} and cannot be put in the crew'})
         if official is not None:
             # Name and pronouns are copied when the official is chosen; later edits to them stay.
             if self.instance is None or 'official' in attrs:

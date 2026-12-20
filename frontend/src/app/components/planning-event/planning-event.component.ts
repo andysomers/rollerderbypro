@@ -9,6 +9,8 @@ import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Action} from '../../models/action';
 import {
+  APPLICATION_STATUS_TEXT,
+  ApplicationStatus,
   Charter,
   ImportConflict,
   SheetImportResult,
@@ -223,6 +225,40 @@ export class PlanningEventComponent implements OnInit {
       });
   }
 
+  readonly statuses: ApplicationStatus[] = ['active', 'withdrawn', 'not-considered'];
+  statusRenderer = (status: unknown) => SelectInfo.of([APPLICATION_STATUS_TEXT[status as ApplicationStatus] ?? '']);
+
+  public statusText(application: OfficialApplication): string {
+    return APPLICATION_STATUS_TEXT[application.status] + (application.statusNote ? `: ${application.statusNote}` : '');
+  }
+
+  public setStatus(application: OfficialApplication, status: ApplicationStatus | undefined): void {
+    if (!status || status === application.status) {
+      return;
+    }
+    this.planningService.updateApplication(application.id, {status}).subscribe({
+      next: updated => {
+        this.applications = this.applications.map(a => (a.id === updated.id ? updated : a));
+        if (updated.status !== 'active' && updated.crewCount > 0) {
+          this.notificationService.show(
+            Message.error(
+              `${this.officialName(updated.officialId)} is still planned in ${updated.crewCount} crew place(s). Remove them there if needed.`
+            )
+          );
+        }
+      },
+      error: () => this.notificationService.show(Message.error('Failed to change the status'))
+    });
+  }
+
+  public setStatusNote(application: OfficialApplication, event: Event): void {
+    const statusNote = (event.target as HTMLInputElement).value;
+    this.planningService.updateApplication(application.id, {statusNote}).subscribe({
+      next: updated => (this.applications = this.applications.map(a => (a.id === updated.id ? updated : a))),
+      error: () => this.notificationService.show(Message.error('Failed to save the reason'))
+    });
+  }
+
   public removeApplication(id: number): void {
     this.planningService.deleteApplication(id).subscribe({
       next: () => this.refresh(),
@@ -268,6 +304,9 @@ export class PlanningEventComponent implements OnInit {
               `${(result.applicationsCreated ?? 0) + (result.applicationsUpdated ?? 0)} applications.`
           ]
         : [`Imported from "${result.tab}": ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added.`];
+    if (result.applicationsKept?.length) {
+      lines.push(`Left as they are (withdrawn or not considered): ${result.applicationsKept.join(', ')}.`);
+    }
     if (result.cvTextOnly?.length) {
       lines.push(`CV given as text, not a link: ${result.cvTextOnly.join(', ')}.`);
     }

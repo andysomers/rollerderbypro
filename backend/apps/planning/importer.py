@@ -13,7 +13,7 @@ def import_officials(tenant, event, parsed, apply_for=()):
     An application of an official who is already planned in a crew of the event is not changed; the difference is returned in
     `conflicts` and applied only when its id is in `apply_for` (the user chose to).
     """
-    summary = {'officialsCreated': 0, 'officialsUpdated': 0, 'applicationsCreated': 0, 'applicationsUpdated': 0, 'cvTextOnly': [], 'conflicts': []}
+    summary = {'officialsCreated': 0, 'officialsUpdated': 0, 'applicationsCreated': 0, 'applicationsUpdated': 0, 'cvTextOnly': [], 'conflicts': [], 'applicationsKept': []}
     for item in parsed:
         pool = Official.objects.filter(tenant=tenant)
         official = pool.filter(sheet_name__iexact=item['derby_name']).first() or pool.filter(derby_name__iexact=item['derby_name']).first()
@@ -45,6 +45,10 @@ def import_officials(tenant, event, parsed, apply_for=()):
         if application is None:
             OfficialApplication.objects.create(event=event, official=official, **incoming)
             summary['applicationsCreated'] += 1
+            continue
+        if application.status != 'active':
+            # Withdrawn or not considered by the crew: the sheet never brings the application back.
+            summary['applicationsKept'].append(official.derby_name)
             continue
         changes = {field: value for field, value in incoming.items() if getattr(application, field) != value}
         if not changes:

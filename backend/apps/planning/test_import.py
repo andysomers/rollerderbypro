@@ -250,3 +250,11 @@ class CrewedApplicationImportTest(ImportTestCase):
         with fake_sheets({'2': OFFICIAL_ROWS}):
             self.assertEqual(self.post_import('officials', self.event['id']).data['conflicts'], [])
             self.assertEqual(self.post_import('officials', self.event['id'], applyFor='x').status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_a_withdrawn_applicant_stays_withdrawn_when_the_sheet_is_imported_again(self):
+        OfficialApplication.objects.filter(official=self.bob).update(status='withdrawn', status_note='Injured')
+        with fake_sheets({'2': self.changed}):
+            response = self.post_import('officials', self.event['id'])
+        bob = OfficialApplication.objects.get(official=self.bob)
+        self.assertEqual((bob.status, bob.status_note, bob.positions), ('withdrawn', 'Injured', ['SK']))
+        self.assertEqual(response.data['applicationsKept'], ['Bob'])

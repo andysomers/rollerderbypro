@@ -83,7 +83,9 @@ export class PlanningGameComponent implements OnInit {
   }
 
   public charterOf(side: Side): Charter | undefined {
-    return this.charters.find(c => c.id === (side === 'home' ? this.homeCharterId : this.awayCharterId));
+    // The roster follows the charter the game has been saved with, not an unsaved choice in the form.
+    const saved = side === 'home' ? this.game?.homeCharterId : this.game?.awayCharterId;
+    return this.charters.find(c => c.id === saved);
   }
 
   public refresh(): void {

@@ -60,6 +60,12 @@ describe('PlanningGameComponent', () => {
     expect(pageState.data.title).toBe('POD vs Wet City');
   });
 
+  it('the roster follows the saved charters, not an unsaved choice in the form', () => {
+    const comp = configure(9);
+    comp.setCharter('home', 4);
+    expect(comp.charterOf('home')!.id).toBe(3);
+  });
+
   it('a skater can be on the charter but left out of the roster of this game', () => {
     const comp = configure(9);
     comp.toggleRoster('home', 3, true);

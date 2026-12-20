@@ -6,6 +6,12 @@ from apps.stats.models import Team, Skater
 from .models import MAX_CHARTER_SKATERS, Charter, CharterSkater, Event, PlannedGame
 
 
+def fill_blank(attrs, field, value):
+    """Copy a name from a linked record when the client sent none (or an empty one)."""
+    if not attrs.get(field):
+        attrs[field] = value
+
+
 class EventSerializer(serializers.ModelSerializer):
     startDate = serializers.DateField(source='start_date')
     endDate = serializers.DateField(source='end_date')
@@ -42,8 +48,8 @@ class CharterSkaterSerializer(serializers.ModelSerializer):
         skater = attrs.get('skater')
         # Copy the name and number from a linked stats skater when they are not given.
         if skater is not None:
-            attrs.setdefault('derby_name', skater.derby_name)
-            attrs.setdefault('derby_number', skater.derby_number)
+            fill_blank(attrs, 'derby_name', skater.derby_name)
+            fill_blank(attrs, 'derby_number', skater.derby_number)
         if not (attrs.get('derby_name', getattr(self.instance, 'derby_name', '')) or '').strip():
             raise serializers.ValidationError({'derbyName': 'A derby name is required'})
         charter = attrs.get('charter', getattr(self.instance, 'charter', None))
@@ -68,8 +74,8 @@ class CharterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'eventId': 'A charter cannot be moved to another event'})
         team = attrs.get('team')
         if team is not None:
-            attrs.setdefault('team_name', team.display_name)
-            attrs.setdefault('league_name', team.league.display_name)
+            fill_blank(attrs, 'team_name', team.display_name)
+            fill_blank(attrs, 'league_name', team.league.display_name)
         if not (attrs.get('team_name', getattr(self.instance, 'team_name', '')) or '').strip():
             raise serializers.ValidationError({'teamName': 'A team name is required'})
         event = attrs.get('event', getattr(self.instance, 'event', None))
@@ -116,10 +122,10 @@ class PlannedGameSerializer(serializers.ModelSerializer):
             if charter is not None:
                 if charter.event_id != event.id:
                     raise serializers.ValidationError({f'{side}CharterId': 'The charter belongs to another event'})
-                attrs.setdefault(f'{side}_team_name', charter.team_name)
+                fill_blank(attrs, f'{side}_team_name', charter.team_name)
             team = attrs.get(f'{side}_team')
             if team is not None:
-                attrs.setdefault(f'{side}_team_name', team.display_name)
+                fill_blank(attrs, f'{side}_team_name', team.display_name)
         return attrs
 
     def update(self, instance, validated_data):

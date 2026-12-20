@@ -75,7 +75,7 @@
             </div>
           }
         }
-        @if (canEdit && (homeCharterId || awayCharterId)) {
+        @if (canEdit && (game.homeCharterId || game.awayCharterId)) {
           <button class="button-primary" type="button" data-testid="save-roster" (click)="saveRoster()">Save roster</button>
         }
       }

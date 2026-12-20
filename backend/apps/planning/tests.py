@@ -188,3 +188,9 @@ class CharterAndRosterTest(PlanningTestCase):
             self.add_skater(other_charter['id'], 'Filler', '1')
         skater_move = self.client.put(f'{BASE}/charter-skaters/?id={self.skaters[0]["id"]}', {'charterId': other_charter['id']}, format='json')
         self.assertEqual(skater_move.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_names_are_copied_from_linked_records_even_when_sent_blank(self):
+        response = self.client.post(f'{BASE}/charters/', {'eventId': self.event['id'], 'teamName': '', 'teamId': self.team1.id}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data['teamName'], 'Team 1')
+        self.assertEqual(self.client.get(f'{BASE}/games/?eventId=²').data, [])

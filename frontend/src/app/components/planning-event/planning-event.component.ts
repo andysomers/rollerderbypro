@@ -51,7 +51,8 @@ export class PlanningEventComponent implements OnInit {
   }
 
   get canSave(): boolean {
-    return this.canEdit && !!this.name.trim() && !!this.startDate && !!this.endDate;
+    const weeksValid = Number.isInteger(this.retentionWeeks) && this.retentionWeeks >= 0 && this.retentionWeeks <= 52;
+    return this.canEdit && !!this.name.trim() && !!this.startDate && !!this.endDate && weeksValid;
   }
 
   public refresh(): void {
@@ -95,7 +96,9 @@ export class PlanningEventComponent implements OnInit {
   }
 
   public setRetention(event: Event): void {
-    this.retentionWeeks = Number((event.target as HTMLInputElement).value);
+    const value = (event.target as HTMLInputElement).value;
+    this.retentionWeeks = value === '' ? NaN : Number(value);
+    this.updatePage();
   }
 
   public save(): void {

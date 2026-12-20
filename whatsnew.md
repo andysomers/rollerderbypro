@@ -30,6 +30,7 @@
 ### Planning: officials' email addresses are removed after the event
 
 - Email addresses that officials give in the form are only kept to contact them. They are removed automatically a number of weeks after the event ends (2 by default, set per event). Their name, positions and CV link stay.
+- The clean-up runs by itself once a day inside the app, no separate scheduled job is needed.
 
 ## 2026-12-16
 

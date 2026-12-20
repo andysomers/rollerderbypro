@@ -73,3 +73,20 @@ class PurgeTest(OfficialsTestCase):
         response = self.client.post(f'{BASE}/applications/', {'eventId': old.id, 'officialId': official.id, 'email': 'a@b.c'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(response.data['email'], '')
+
+
+class DailySchedulerTest(PurgeTest):
+    def test_the_scheduler_purges_expired_contacts_by_itself_and_only_runs_in_a_web_server(self):
+        from . import apps as planning_apps
+        application = self.apply(self.make_event_model(datetime.date(2020, 1, 1)), 'Ann')
+
+        class StopLoop(Exception):
+            pass
+
+        with mock.patch('apps.planning.purge.time.sleep', side_effect=[None, StopLoop]), self.assertRaises(StopLoop):
+            purge.daily_loop()
+        application.refresh_from_db()
+        self.assertEqual(application.email, '')
+        self.assertFalse(planning_apps.serves_requests())  # the test runner is not a web server
+        with mock.patch.object(planning_apps.sys, 'argv', ['/usr/local/bin/gunicorn', 'config.wsgi']):
+            self.assertTrue(planning_apps.serves_requests())

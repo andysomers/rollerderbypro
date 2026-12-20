@@ -5,6 +5,7 @@ same rule: when it exists, it is removed here too and only `Official.cv_url` sta
 """
 import datetime
 import logging
+import threading
 import time
 
 from django.utils import timezone
@@ -47,3 +48,23 @@ def purge_if_due():
         logger.exception('Purging officials contacts failed')
         return
     _last_run = time.monotonic()
+
+
+def daily_loop(interval_seconds=24 * 3600, first_delay_seconds=60):
+    time.sleep(first_delay_seconds)
+    while True:
+        try:
+            purge_expired_contacts()
+        except Exception:
+            logger.exception('Scheduled purge of officials contacts failed')
+        time.sleep(interval_seconds)
+
+
+def start_daily_scheduler():
+    """Purge once a day from a background thread of the app itself (no cron, no extra container).
+
+    Every web worker runs one; the purge is idempotent, so two workers doing it is harmless.
+    """
+    thread = threading.Thread(target=daily_loop, name='planning-purge', daemon=True)
+    thread.start()
+    return thread

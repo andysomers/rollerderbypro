@@ -7,7 +7,7 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 - `frontend/src/app/{components,services,models,pipes,directives,interceptors,tools}`: Angular, specs sit next to the code (`*.spec.ts`).
 - `whatsnew.md`: user-facing changelog.
 - `ROADMAP.md`: planned work.
-- `manage.py purge_planning_contacts`: removes officials' emails after the retention weeks (planning); no scheduler exists in the repo, so listing events also runs it hourly.
+- `manage.py purge_planning_contacts`: removes officials' emails after the retention weeks (planning). The app runs it itself daily from a background thread started in each gunicorn worker (`PLANNING_SCHEDULER=off` disables it); listing events also runs it hourly.
 - `frontend/src/app/components/planning*`: planning screens (events, games, charters, rosters); service `planning.service.ts`.
 - `backend/apps/planning`: game and officials planning (separate from live tracking; scopes `planning-read/write` for league managers).
 

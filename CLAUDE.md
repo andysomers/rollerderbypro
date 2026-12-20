@@ -41,6 +41,13 @@ They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash`
 - If a test uncovers a bug, don't write a test that locks it in. Report it (files and lines) in the PR and ask before fixing.
 - Dependencies: apply safe patch/minor updates; hold off on major upgrades unless asked.
 
+## Feature design
+- Spar before building: for a new feature, propose the approach first and wait for approval. Read the real models and any shared sheets/files before proposing a schema. Keep open decisions open until Andy answers them.
+- Keep a new feature area separate from existing ones: own Django app, own API prefix, own Angular area, same domain, new tables only. Links to existing records (leagues, teams, skaters, games) are nullable with `on_delete=SET_NULL`, with the needed names/numbers copied alongside as snapshots, so existing data and old tracked games never break.
+- No LLM/AI calls on people's data (officials, skaters, etc.): they have not consented to AI use of their data. Parsing and matching must be algorithmic.
+- Minimise personal data: don't store legal names or phone numbers. Email addresses are temporary and deleted a set number of weeks after the event, together with parsed CV data (keep only the CV link).
+- Google Sheets: public links only, read via the `docs.google.com` gviz CSV endpoint (the xlsx export redirects to a host cloud containers can't reach). Match columns by header name (trimmed, case-insensitive, alias list), never by position. Tolerate private or unrecognised sheets with a clear "needs manual review" state.
+
 ## Review before handing over
 - Before asking for a review of a PR, run the `code-review` skill on it and fix or report what it finds.
 

@@ -93,6 +93,7 @@ describe('PlanningEventImportComponent', () => {
     expect(comp.lines.some(l => l.includes('game created with 4 skaters on the roster'))).toBe(true);
     expect(comp.lines.some(l => l.includes('2 new officials'))).toBe(true);
     expect(comp.conflicts.length).toBe(1);
+    expect(comp.sheetUrl).toBe('');
   });
 
   it('updates only the ticked applications of officials who are already in a crew', () => {
@@ -100,7 +101,10 @@ describe('PlanningEventImportComponent', () => {
     comp.importChosen();
     comp.toggleConflict(8, true);
     comp.applyChosenConflicts();
-    expect(service.importSheet).toHaveBeenLastCalledWith('officials', expect.objectContaining({tab: 'Officials responses', applyFor: [8]}));
+    expect(service.importSheet).toHaveBeenLastCalledWith(
+      'officials',
+      expect.objectContaining({tab: 'Officials responses', applyFor: [8], sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit'})
+    );
   });
 
   it('shows "needs manual review" when nothing in the sheet was recognised', () => {

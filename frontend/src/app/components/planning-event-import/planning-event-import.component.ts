@@ -31,6 +31,8 @@ export class PlanningEventImportComponent implements OnInit {
   event?: PlanningEvent;
   loading = true;
   sheetUrl = '';
+  // The link last imported from, kept after the field is cleared so conflicts can still be applied from the same sheet.
+  private importedUrl = '';
   checking = false;
   importing = false;
   message = '';
@@ -143,6 +145,7 @@ export class PlanningEventImportComponent implements OnInit {
       .filter(i => (only ? i.tab === only : this.chosen.has(i.tab)))
       .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
     this.importing = true;
+    this.importedUrl = this.sheetUrl.trim() || this.importedUrl;
     this.lines = [];
     this.conflicts = [];
     this.chosenConflicts = new Set();
@@ -181,11 +184,12 @@ export class PlanningEventImportComponent implements OnInit {
     const item = queue.shift();
     if (!item) {
       this.importing = false;
+      this.sheetUrl = '';
       return;
     }
     const body = {
       eventId: this.eventId!,
-      sheetUrl: this.sheetUrl.trim(),
+      sheetUrl: this.importedUrl,
       tab: item.tab,
       applyFor,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone

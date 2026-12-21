@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of} from 'rxjs';
+import {of, Subject} from 'rxjs';
 import {PlanningEventImportComponent} from './planning-event-import.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -77,6 +77,18 @@ describe('PlanningEventImportComponent', () => {
     expect(comp.items.length).toBe(3);
     expect([...comp.chosen]).toEqual(['IGRF', 'Officials responses', 'Team Rosters']);
     expect(pageState.data.title).toBe('Spring: import');
+  });
+
+  it('is busy while the sheet is being checked, and ignores a second click', () => {
+    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const pending = new Subject<any>();
+    service.previewImport.mockReturnValue(pending);
+    comp.check();
+    comp.check();
+    expect(comp.checking).toBe(true);
+    expect(service.previewImport).toHaveBeenCalledTimes(1);
+    pending.next({status: 'ok', items});
+    expect(comp.checking).toBe(false);
   });
 
   it('selects the whole link when the field gets focus, so a new link replaces it', () => {

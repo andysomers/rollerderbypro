@@ -21,6 +21,9 @@
           >
             Check the sheet
           </button>
+          @if (checking) {
+            <app-loading data-testid="check-loading"></app-loading>
+          }
           @if (message) {
             <div class="field-error" data-testid="import-message">{{ message }}</div>
           }

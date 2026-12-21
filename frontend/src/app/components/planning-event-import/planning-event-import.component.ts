@@ -59,7 +59,6 @@ export class PlanningEventImportComponent implements OnInit {
     this.planningService.getEvent(this.eventId).subscribe({
       next: event => {
         this.event = event;
-        this.sheetUrl = event.sheetUrl ?? '';
         this.loading = false;
         this.updatePage();
       },

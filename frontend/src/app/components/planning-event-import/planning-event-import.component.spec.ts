@@ -68,12 +68,13 @@ describe('PlanningEventImportComponent', () => {
     return comp;
   }
 
-  it('only checks the remembered sheet when asked, then ticks everything it recognised', () => {
+  it('starts with an empty link, checks the remembered sheet only when asked, then ticks everything it recognised', () => {
     const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    expect(comp.sheetUrl).toBe('');
     expect(service.previewImport).not.toHaveBeenCalled();
     expect(comp.items.length).toBe(0);
     comp.check();
-    expect(service.previewImport).toHaveBeenCalledWith({eventId: 5, sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit'});
+    expect(service.previewImport).toHaveBeenCalledWith({eventId: 5, sheetUrl: ''});
     expect(comp.items.length).toBe(3);
     expect([...comp.chosen]).toEqual(['IGRF', 'Officials responses', 'Team Rosters']);
     expect(pageState.data.title).toBe('Spring: import');
@@ -92,7 +93,8 @@ describe('PlanningEventImportComponent', () => {
   });
 
   it('selects the whole link when the field gets focus, so a new link replaces it', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
+    comp.sheetUrl = 'https://docs.google.com/spreadsheets/d/abc/edit';
     const input = document.createElement('input');
     input.value = comp.sheetUrl;
     comp.selectAll({target: input} as unknown as Event);

@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-21
+
+### Planning: IGRF import matches charters fuzzily
+
+- A team cell like "League / team name", "team name (League)" or a slightly misspelled name now matches the existing charter of the event instead of creating a duplicate. New charters from such a cell get the league and team split correctly.
+
 ## 2026-12-20
 
 ### Planning: sheet import no longer checks by itself, and reads uploaded Excel sheets

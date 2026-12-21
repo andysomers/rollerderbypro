@@ -368,6 +368,31 @@ class IgrfImportTest(ImportTestCase):
         self.assertEqual(sorted(CharterSkater.objects.filter(charter__team_name='One Love').values_list('derby_name', flat=True)), ['Alpha', 'Beta', 'Gamma'])
         self.assertEqual(PlannedGame.objects.count(), 2)
 
+    def test_a_team_cell_holding_league_and_team_name_matches_the_existing_charter(self):
+        event = self.make_event()
+        second = igrf_rows(home=('Alpha', 'Gamma'), away=('Zulu',))
+        second[0][11] = '2 GAME # '
+        second[5][1] = 'Antwerp Roller Derby / One Love'
+        second[4][8], second[5][8] = 'Other Rollers', 'Other / Team'
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        with fake_sheets({'2': second}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        self.assertEqual(sorted(Charter.objects.values_list('team_name', 'league_name')),
+                         [('Crime City', 'Crime City Rollers'), ('One Love', 'Antwerp Roller Derby'), ('Team', 'Other')])
+
+    def test_near_identical_and_bracketed_team_names_match_the_existing_charter(self):
+        event = self.make_event()
+        second = igrf_rows(home=('Alpha', 'Gamma'), away=('Zulu',))
+        second[0][11] = '2 GAME # '
+        second[5][1] = 'One Love (Antwerp Roller Derby)'
+        second[4][8], second[5][8] = 'Crime City Rollers', 'Crime Cty'  # a typo
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+        with fake_sheets({'2': second}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        self.assertEqual(sorted(Charter.objects.values_list('team_name', flat=True)), ['Crime City', 'One Love'])
+
     def test_when_the_csv_export_fails_the_page_of_the_tab_is_read_and_shows_the_struck_through_skater(self):
         event = self.make_event()
         rows = igrf_rows()

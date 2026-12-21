@@ -42,6 +42,7 @@ describe('PlanningEventImportComponent', () => {
           skatersAdded: 4,
           gameCreated: true,
           rosterSkaters: 4,
+          rosterTeams: 2,
           conflicts:
             kind === 'officials'
               ? [{applicationId: 8, official: 'Quagga', current: {positions: ['HR']}, incoming: {positions: ['JT']}}]
@@ -108,7 +109,7 @@ describe('PlanningEventImportComponent', () => {
     comp.importChosen();
     expect(service.importSheet.mock.calls.map((c: any[]) => c[0])).toEqual(['officials', 'igrf']);
     expect(service.importSheet.mock.calls[1][1]).toMatchObject({eventId: 5, tab: 'IGRF'});
-    expect(comp.lines.some(l => l.includes('game created with 4 skaters on the roster'))).toBe(true);
+    expect(comp.lines.some(l => l.includes('game created with 4 skaters on the rosters'))).toBe(true);
     expect(comp.lines.some(l => l.includes('2 new officials'))).toBe(true);
     expect(comp.conflicts.length).toBe(1);
   });

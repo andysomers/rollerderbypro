@@ -185,7 +185,8 @@ def import_igrf(event, parsed, timezone_name='UTC'):
         event.venue = parsed['venue']
         event.save(update_fields=['venue'])
     summary['notSkating'] = [f'{c["team_name"]}: {s["derby_name"]}' for c in parsed['charters'] for s in c['skaters'] if not s.get('skating', True)]
-    summary.update({'gameId': game.id, 'rosterSkaters': RosterEntry.objects.filter(game=game).count()})
+    summary.update({'gameId': game.id, 'rosterSkaters': RosterEntry.objects.filter(game=game).count(),
+                    'rosterTeams': RosterEntry.objects.filter(game=game).values('side').distinct().count()})
     return summary
 
 

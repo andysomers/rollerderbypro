@@ -157,5 +157,6 @@ export interface SheetImportResult {
   skatersSkipped?: string[];
   gameCreated?: boolean;
   rosterSkaters?: number;
+  rosterTeams?: number;
   rosterKept?: boolean;
 }

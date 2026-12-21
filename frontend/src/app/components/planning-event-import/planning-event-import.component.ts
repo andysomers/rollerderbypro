@@ -214,7 +214,8 @@ export class PlanningEventImportComponent implements OnInit {
     } else if (item.kind === 'igrf') {
       lines = [
         `${item.tab}: ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added, game ${result.gameCreated ? 'created' : 'updated'} ` +
-          `with ${result.rosterSkaters} skaters on the roster.`
+          `with ${result.rosterSkaters} ${result.rosterSkaters === 1 ? 'skater' : 'skaters'} on the ` +
+          `${(result.rosterTeams ?? 1) > 1 ? 'rosters' : 'roster'}.`
       ];
     } else {
       lines = [`${item.tab}: ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added.`];

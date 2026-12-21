@@ -100,7 +100,6 @@ describe('PlanningEventComponent', () => {
       endDate: '2026-10-03',
       venue: '',
       notes: '',
-      sheetUrl: '',
       contactRetentionWeeks: 2
     });
     expect(router.navigate).toHaveBeenCalledWith(['/planning', 77]);

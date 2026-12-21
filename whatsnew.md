@@ -4,6 +4,10 @@
 
 ## 2026-12-21
 
+### Planning: the import sheet link is no longer saved
+
+- The link to the sheet is only used for the import you are doing; it is not stored on the event any more. Enter the link each time you check or import a sheet.
+
 ### Planning: IGRF import matches charters fuzzily
 
 - A team cell like "League / team name", "team name (League)" or a slightly misspelled name now matches the existing charter of the event instead of creating a duplicate. New charters from such a cell get the league and team split correctly.

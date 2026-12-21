@@ -15,7 +15,6 @@ const event = {
   venue: '',
   notes: '',
   contactRetentionWeeks: 2,
-  sheetUrl: ''
 };
 const items = [
   {tab: 'IGRF', kind: 'igrf', summary: 'One Love vs Crime City, game 1', warnings: []},
@@ -26,9 +25,9 @@ const items = [
 describe('PlanningEventImportComponent', () => {
   let service: any, router: any, pageState: PageState;
 
-  function configure(sheetUrl = '', eventId: string | null = '5') {
+  function configure(eventId: string | null = '5') {
     service = {
-      getEvent: vi.fn().mockReturnValue(of({...event, sheetUrl})),
+      getEvent: vi.fn().mockReturnValue(of(event)),
       previewImport: vi.fn().mockReturnValue(of({status: 'ok', items})),
       importSheet: vi.fn().mockImplementation((kind: string) =>
         of({
@@ -70,7 +69,7 @@ describe('PlanningEventImportComponent', () => {
   }
 
   it('starts with an empty link, checks the remembered sheet only when asked, then ticks everything it recognised', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
     expect(comp.sheetUrl).toBe('');
     expect(service.previewImport).not.toHaveBeenCalled();
     expect(comp.items.length).toBe(0);
@@ -82,7 +81,7 @@ describe('PlanningEventImportComponent', () => {
   });
 
   it('is busy while the sheet is being checked, and ignores a second click', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
     const pending = new Subject<any>();
     service.previewImport.mockReturnValue(pending);
     comp.check();
@@ -103,7 +102,7 @@ describe('PlanningEventImportComponent', () => {
   });
 
   it('imports the ticked tabs officials first, then rosters and the game, and shows what happened', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
     comp.check();
     comp.toggle('Team Rosters', false);
     comp.importChosen();
@@ -138,7 +137,7 @@ describe('PlanningEventImportComponent', () => {
   });
 
   it('starts a new event from the sheet: venue and dates are proposed, the name is typed, and the event is created before importing', () => {
-    const comp = configure('', null);
+    const comp = configure(null);
     expect(pageState.data.title).toBe('New event from a sheet');
     service.previewImport.mockReturnValue(
       of({

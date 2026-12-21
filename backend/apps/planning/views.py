@@ -444,7 +444,7 @@ def import_sheet(request, kind):
         event = scoped_events(user).get(id=event_id)
     except (Event.DoesNotExist, ValueError, TypeError):
         return not_found()
-    url, tab = request.data.get('sheetUrl') or event.sheet_url or '', request.data.get('tab') or ''
+    url, tab = request.data.get('sheetUrl') or '', request.data.get('tab') or ''
     if not isinstance(url, str) or not isinstance(tab, str):
         return Response({'error': 'sheetUrl and tab must be text'}, status=status.HTTP_400_BAD_REQUEST)
     url, tab = url.strip(), tab.strip() or None
@@ -466,9 +466,6 @@ def import_sheet(request, kind):
     except sheets.SheetProblem as problem:
         return Response({'status': 'needs-review', 'message': str(problem)})
 
-    if url != event.sheet_url:
-        event.sheet_url = url
-        event.save(update_fields=['sheet_url'])
     if kind == 'officials':
         summary = importer.import_officials(user.current_tenant, event, parsed, apply_for)
     elif kind == 'igrf':
@@ -484,19 +481,18 @@ def import_sheet(request, kind):
 def import_preview(request):
     """What the event's public sheet holds that can be imported: one line per recognised tab, nothing is written.
 
-    Body: {'eventId' (optional: without it nothing is remembered, for starting a new event), 'sheetUrl'}. Each item: {tab, kind (officials|rosters|igrf), summary, warnings}; 'proposal' is the venue and dates the IGRF tabs suggest for an event.
+    Body: {'eventId' (optional, for an existing event; the link is never stored), 'sheetUrl'}. Each item: {tab, kind (officials|rosters|igrf), summary, warnings}; 'proposal' is the venue and dates the IGRF tabs suggest for an event.
     """
     user = request.user
     if not can(user, Scope.PLANNING_WRITE):
         return forbidden()
     event_id = request.data.get('eventId') if isinstance(request.data, dict) else None
-    event = None
     if event_id is not None:
         try:
-            event = scoped_events(user).get(id=event_id)
+            scoped_events(user).get(id=event_id)
         except (Event.DoesNotExist, ValueError, TypeError):
             return not_found()
-    url = request.data.get('sheetUrl') or (event.sheet_url if event else '') or ''
+    url = request.data.get('sheetUrl') or ''
     if not isinstance(url, str):
         return Response({'error': 'sheetUrl must be text'}, status=status.HTTP_400_BAD_REQUEST)
     try:
@@ -505,9 +501,6 @@ def import_preview(request):
         items = importer.preview_tabs(user.current_tenant, sheet_id, facts)
     except sheets.SheetProblem as problem:
         return Response({'status': 'needs-review', 'message': str(problem)})
-    if event and url.strip() != event.sheet_url:
-        event.sheet_url = url.strip()
-        event.save(update_fields=['sheet_url'])
     if not items:
         return Response({'status': 'needs-review', 'message': 'No tab with officials, team rosters or an IGRF was recognised in this sheet.'})
     proposal, warnings = importer.propose_event(facts)

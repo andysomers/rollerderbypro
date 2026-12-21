@@ -162,13 +162,13 @@ export class PlanningService {
     return this.http.get<CrewChange[]>(`${this.base}/crew/changes/?gameId=${gameId}${after === undefined ? '' : `&after=${after}`}`);
   }
 
-  public previewImport(body: {eventId?: number; sheetUrl?: string}): Observable<ImportPreview> {
+  public previewImport(body: {eventId?: number; sheetUrl: string}): Observable<ImportPreview> {
     return this.http.post<ImportPreview>(`${this.base}/import/preview/`, body);
   }
 
   public importSheet(
     kind: ImportKind,
-    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]; timeZone?: string}
+    body: {eventId: number; sheetUrl: string; tab?: string; applyFor?: number[]; timeZone?: string}
   ): Observable<SheetImportResult> {
     return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }

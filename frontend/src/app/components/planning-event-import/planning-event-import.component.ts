@@ -157,7 +157,6 @@ export class PlanningEventImportComponent implements OnInit {
       endDate: this.endDate,
       venue: this.venue,
       notes: '',
-      sheetUrl: this.sheetUrl.trim(),
       contactRetentionWeeks: 2
     };
     this.planningService.createEvent(body).subscribe({

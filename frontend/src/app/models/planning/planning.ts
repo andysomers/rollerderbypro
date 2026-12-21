@@ -5,7 +5,6 @@ export interface PlanningEvent {
   endDate: string;
   venue: string;
   notes: string;
-  sheetUrl: string;
   contactRetentionWeeks: number;
 }
 

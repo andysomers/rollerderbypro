@@ -42,7 +42,6 @@ export class PlanningEventComponent implements OnInit {
   venue = '';
   notes = '';
   retentionWeeks = 2;
-  sheetUrl = '';
   errors: Record<string, string> = {};
 
   ngOnInit(): void {
@@ -77,7 +76,6 @@ export class PlanningEventComponent implements OnInit {
           this.venue = event.venue;
           this.notes = event.notes;
           this.retentionWeeks = event.contactRetentionWeeks;
-          this.sheetUrl = event.sheetUrl ?? '';
         }
         this.loading = false;
         this.updatePage();
@@ -111,7 +109,6 @@ export class PlanningEventComponent implements OnInit {
       endDate: this.endDate,
       venue: this.venue,
       notes: this.notes,
-      sheetUrl: this.sheetUrl.trim(),
       contactRetentionWeeks: this.retentionWeeks
     };
     const request = this.event ? this.planningService.updateEvent(this.event.id, body) : this.planningService.createEvent(body);

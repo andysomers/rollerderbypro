@@ -83,8 +83,10 @@ class DailySchedulerTest(PurgeTest):
         class StopLoop(Exception):
             pass
 
-        with mock.patch('apps.planning.purge.time.sleep', side_effect=[None, StopLoop]), self.assertRaises(StopLoop):
+        with mock.patch('apps.planning.purge.time.sleep', side_effect=[None, StopLoop]), mock.patch('apps.planning.purge.close_old_connections') as close, \
+                self.assertRaises(StopLoop):
             purge.daily_loop()
+        self.assertEqual(close.call_count, 2)  # a connection the database server closed during the sleep is not reused
         application.refresh_from_db()
         self.assertEqual(application.email, '')
         self.assertFalse(planning_apps.serves_requests())  # the test runner is not a web server

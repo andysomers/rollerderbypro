@@ -90,6 +90,7 @@ def check_in_scope(serializer, user):
 SCOPED_IDS = [
     ('eventId', scoped_events), ('charterId', scoped_charters), ('homeCharterId', scoped_charters), ('awayCharterId', scoped_charters),
     ('officialId', scoped_officials), ('gameId', scoped_games),
+    ('teamId', scoped_teams), ('homeTeamId', scoped_teams), ('awayTeamId', scoped_teams), ('skaterId', scoped_skaters),
 ]
 
 
@@ -118,7 +119,7 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         if object_id:
             try:
                 return Response(serializer_class(model_qs.get(id=object_id)).data)
-            except (model_qs.model.DoesNotExist, ValueError):
+            except (model_qs.model.DoesNotExist, ValueError, OverflowError):
                 return not_found()
         qs = list_filter(model_qs, request.query_params) if list_filter else model_qs
         return Response(serializer_class(qs, many=True).data)
@@ -142,7 +143,7 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
     try:
         instance = model_qs.get(id=object_id)
-    except (model_qs.model.DoesNotExist, ValueError):
+    except (model_qs.model.DoesNotExist, ValueError, OverflowError):
         return not_found()
 
     if request.method == 'PUT':
@@ -256,7 +257,7 @@ def crew(request):
         if object_id:
             try:
                 return Response(CrewAssignmentSerializer(entries.get(id=object_id)).data)
-            except (CrewAssignment.DoesNotExist, ValueError):
+            except (CrewAssignment.DoesNotExist, ValueError, OverflowError):
                 return not_found()
         game_id = int_param(request.query_params, 'gameId')
         return Response(CrewAssignmentSerializer(entries if game_id is None else entries.filter(game_id=game_id), many=True).data)
@@ -291,7 +292,7 @@ def crew(request):
         return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
     try:
         entry = entries.get(id=object_id)
-    except (CrewAssignment.DoesNotExist, ValueError):
+    except (CrewAssignment.DoesNotExist, ValueError, OverflowError):
         return not_found()
 
     if request.method == 'PUT':
@@ -335,7 +336,7 @@ def crew(request):
 
     version = request.query_params.get('version')
     with transaction.atomic():
-        if version is not None and not version.isdigit():
+        if version is not None and not (version.isascii() and version.isdigit()):
             return Response({'version': 'The version must be a number'}, status=status.HTTP_400_BAD_REQUEST)
         # The version is checked by the delete itself, so an edit that lands in between cannot be removed unseen.
         matching = CrewAssignment.objects.filter(pk=entry.pk)
@@ -352,7 +353,7 @@ def crew(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def crew_changes(request):
-    """The latest changes to a game's crew (newest 50), optionally only those after a change id."""
+    """The latest changes to a game's crew (newest 50), or with `after` the next 50 after that change id (oldest first)."""
     if not can(request.user, Scope.PLANNING_READ):
         return forbidden()
     game_id = int_param(request.query_params, 'gameId')
@@ -362,7 +363,10 @@ def crew_changes(request):
     after = int_param(request.query_params, 'after')
     if after is not None:
         changes = changes.filter(id__gt=after)
-    rows = list(changes.order_by('-id')[:50])[::-1]
+    if after is not None:
+        rows = list(changes.order_by('id')[:50])  # the oldest ones after the client's last change: a long gap is caught up over several polls
+    else:
+        rows = list(changes.order_by('-id')[:50])[::-1]
     return Response([{'id': c.id, 'by': c.by_name, 'text': c.text, 'at': c.at} for c in rows])
 
 
@@ -399,7 +403,7 @@ def rosters(request):
         return forbidden()
     try:
         game = scoped_games(user).get(id=request.query_params.get('gameId'))
-    except (PlannedGame.DoesNotExist, ValueError, TypeError):
+    except (PlannedGame.DoesNotExist, ValueError, TypeError, OverflowError):
         return not_found()
 
     if request.method == 'PUT':
@@ -431,7 +435,7 @@ def rosters(request):
 def import_sheet(request, kind):
     """Import officials (`kind` = officials), charters (`kind` = rosters) or a game with both charters and its roster (`kind` = igrf) from the event's public master sheet.
 
-    Body: {'eventId', 'sheetUrl' (optional, remembered on the event), 'tab' (optional)}. A sheet that can't be read or recognised
+    Body: {'eventId', 'sheetUrl' (required on every import, it is not stored), 'tab' (optional)}. A sheet that can't be read or recognised
     answers 200 with status 'needs-review' and a message; nothing is changed then.
     """
     user = request.user
@@ -439,10 +443,12 @@ def import_sheet(request, kind):
         return not_found()
     if not can(user, Scope.PLANNING_WRITE):
         return forbidden()
-    event_id = request.data.get('eventId') if isinstance(request.data, dict) else None
+    if not isinstance(request.data, dict):
+        return Response({'error': 'The body must be an object'}, status=status.HTTP_400_BAD_REQUEST)
+    event_id = request.data.get('eventId')
     try:
         event = scoped_events(user).get(id=event_id)
-    except (Event.DoesNotExist, ValueError, TypeError):
+    except (Event.DoesNotExist, ValueError, TypeError, OverflowError):
         return not_found()
     url, tab = request.data.get('sheetUrl') or '', request.data.get('tab') or ''
     if not isinstance(url, str) or not isinstance(tab, str):
@@ -466,13 +472,16 @@ def import_sheet(request, kind):
     except sheets.SheetProblem as problem:
         return Response({'status': 'needs-review', 'message': str(problem)})
 
-    if kind == 'officials':
-        summary = importer.import_officials(user.current_tenant, event, parsed, apply_for)
-    elif kind == 'igrf':
-        zone = request.data.get('timeZone')
-        summary = importer.import_igrf(event, parsed, zone if isinstance(zone, str) else 'UTC')
-    else:
-        summary = importer.import_rosters(event, parsed)
+    try:
+        if kind == 'officials':
+            summary = importer.import_officials(user.current_tenant, event, parsed, apply_for)
+        elif kind == 'igrf':
+            zone = request.data.get('timeZone')
+            summary = importer.import_igrf(event, parsed, zone if isinstance(zone, str) else 'UTC')
+        else:
+            summary = importer.import_rosters(event, parsed)
+    except sheets.SheetProblem as problem:
+        return Response({'status': 'needs-review', 'message': str(problem)})
     return Response({'status': 'ok', 'tab': name, 'warnings': warnings, **summary})
 
 
@@ -486,11 +495,13 @@ def import_preview(request):
     user = request.user
     if not can(user, Scope.PLANNING_WRITE):
         return forbidden()
-    event_id = request.data.get('eventId') if isinstance(request.data, dict) else None
+    if not isinstance(request.data, dict):
+        return Response({'error': 'The body must be an object'}, status=status.HTTP_400_BAD_REQUEST)
+    event_id = request.data.get('eventId')
     if event_id is not None:
         try:
             scoped_events(user).get(id=event_id)
-        except (Event.DoesNotExist, ValueError, TypeError):
+        except (Event.DoesNotExist, ValueError, TypeError, OverflowError):
             return not_found()
     url = request.data.get('sheetUrl') or ''
     if not isinstance(url, str):

@@ -253,7 +253,7 @@ export class PlanningGameComponent implements OnInit {
       next: () => {
         this.crewError = '';
         this.crewPosition = undefined;
-        this.refresh();
+        this.pollCrew(); // only the crew and its changes: a full refresh would drop unsaved edits of the game form and roster
       },
       error: error => {
         const message = error?.error?.message ?? error?.error?.position ?? error?.error?.officialId;
@@ -267,7 +267,7 @@ export class PlanningGameComponent implements OnInit {
 
   public removeCrew(assignment: CrewAssignment): void {
     this.planningService.deleteCrew(assignment.id, assignment.version).subscribe({
-      next: () => this.refresh(),
+      next: () => this.pollCrew(),
       error: error => {
         this.notificationService.show(Message.error(error?.error?.message ?? 'Failed to remove from the crew'));
         this.pollCrew();

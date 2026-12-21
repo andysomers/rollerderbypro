@@ -2,6 +2,7 @@
 import datetime
 import difflib
 import re
+import time
 import zoneinfo
 
 from django.db import transaction
@@ -20,6 +21,8 @@ def _team_key(name):
 
 _TEAM_SEPARATORS = re.compile(r'\s*(?:[/|:()\[\]]|\s[-\u2013\u2014]\s)\s*')
 FUZZY_RATIO = 0.88
+MAX_PREVIEW_TABS = 15  # one preview request holds a web worker: read only this many tabs, and stop after PREVIEW_SECONDS
+PREVIEW_SECONDS = 45
 
 
 def split_team(team_name, league_name=''):
@@ -40,11 +43,21 @@ def _team_parts(team_name, league_name):
     return {p for p in parts if len(p) >= 3}
 
 
+def _distinct_suffix(x, y):
+    """True when two names differ only by a trailing letter or number ("Crime City A" and "Crime City B"): different teams, not a typo."""
+    xs, ys = x.split(), y.split()
+    return len(xs) == len(ys) > 1 and xs[:-1] == ys[:-1] and xs[-1] != ys[-1] and (len(xs[-1]) <= 2 or len(ys[-1]) <= 2 or xs[-1].isdigit() or ys[-1].isdigit())
+
+
 def _same_team(a_name, a_league, b_name, b_league):
-    """Fuzzy: the same once the league is split off, or nearly the same spelling (typos, a missing letter)."""
+    """Fuzzy: the same once the league is split off, or nearly the same spelling (typos, a missing letter).
+
+    Names that differ only by a last letter or number ("A" / "B") are different teams (a team name is unique within an event)."""
     a_parts, b_parts = _team_parts(a_name, a_league), _team_parts(b_name, b_league)
     if a_parts & b_parts:
         return True
+    if any(_distinct_suffix(x, y) for x in a_parts for y in b_parts):
+        return False
     return any(difflib.SequenceMatcher(None, x, y).ratio() >= FUZZY_RATIO for x in a_parts for y in b_parts)
 
 
@@ -121,13 +134,20 @@ def import_officials(tenant, event, parsed, apply_for=()):
 @transaction.atomic
 def import_rosters(event, parsed):
     """Add the sheet's teams as charters and their new skaters (up to 20); existing charters and skaters are left as they are."""
+    return _import_rosters(event, parsed)[0]
+
+
+def _import_rosters(event, parsed):
+    """`import_rosters` and the charter of every item, in order."""
     summary = {'chartersCreated': 0, 'skatersAdded': 0, 'skatersSkipped': []}
+    charters = []
     for item in parsed:
         charter = find_charter(event, item['team_name'], item['league_name'])
         if charter is None:
             league, team = split_team(item['team_name'], item['league_name'])
             charter = Charter.objects.create(event=event, team_name=team[:100], league_name=league[:100])
             summary['chartersCreated'] += 1
+        charters.append(charter)
         known = {s.derby_name.lower() for s in charter.skaters.all()}
         count = charter.skaters.count()
         for skater in item['skaters']:
@@ -140,7 +160,7 @@ def import_rosters(event, parsed):
             known.add(skater['derby_name'].lower())
             count += 1
             summary['skatersAdded'] += 1
-    return summary
+    return summary, charters
 
 
 @transaction.atomic
@@ -149,8 +169,9 @@ def import_igrf(event, parsed, timezone_name='UTC'):
 
     Charters and skaters follow `import_rosters`; the game is the one between these two charters (or a new one) and a side that already has a roster is left alone, so hand edits survive importing again.
     """
-    summary = import_rosters(event, parsed['charters'])
-    charters = [find_charter(event, c['team_name'], c['league_name']) for c in parsed['charters']]
+    summary, charters = _import_rosters(event, parsed['charters'])
+    if charters[0].pk == charters[1].pk:
+        raise sheets.SheetProblem(f'Both teams of this game report ({parsed["charters"][0]["team_name"]} and {parsed["charters"][1]["team_name"]}) match the same charter of the event. Nothing was imported; rename one of the charters.')
     games = PlannedGame.objects.filter(event=event, home_charter=charters[0], away_charter=charters[1])
     if parsed['game_number']:
         games = games.filter(sequence=parsed['game_number'])  # the same two teams can meet twice in one event
@@ -193,7 +214,15 @@ def import_igrf(event, parsed, timezone_name='UTC'):
 def preview_tabs(tenant, sheet_id, facts=None):
     """Recognise what each tab of the sheet is (an IGRF, the officials form answers or team rosters) and say what importing it would do."""
     items, problems = [], []
-    for name, gid in sheets.fetch_tabs(sheet_id):
+    tabs = sheets.fetch_tabs(sheet_id)
+    deadline = time.monotonic() + PREVIEW_SECONDS
+    if len(tabs) > MAX_PREVIEW_TABS:
+        problems.append(f'only the first {MAX_PREVIEW_TABS} of {len(tabs)} tabs were read')
+        tabs = tabs[:MAX_PREVIEW_TABS]
+    for name, gid in tabs:
+        if time.monotonic() > deadline:
+            problems.append('Google answered slowly, the remaining tabs were not read')
+            break
         try:
             rows = sheets.fetch_rows(sheet_id, gid)
         except sheets.SheetProblem as problem:

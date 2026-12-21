@@ -86,6 +86,16 @@ class TwoCrewHeadsTest(OfficialsTestCase):
         later = self.client.get(f'{BASE}/crew/changes/?gameId={self.game["id"]}&after={changes[1]["id"]}').data
         self.assertEqual(len(later), 1)
 
+    def test_a_long_gap_is_caught_up_from_the_oldest_change_and_odd_ids_are_not_found(self):
+        from .models import CrewChange, PlannedGame
+        game = PlannedGame.objects.get(id=self.game['id'])
+        ids = [CrewChange.objects.create(game=game, by_name='Trainer', text=f'change {n}').id for n in range(60)]
+        first = self.client.get(f'{BASE}/crew/changes/?gameId={game.id}&after={ids[4]}').data
+        self.assertEqual([c['id'] for c in first], ids[5:55])
+        entry = self.add(self.client, self.ann, 'HR').data
+        self.assertEqual(self.client.delete(f'{BASE}/crew/?id={entry["id"]}&version=\u00b2').status_code, 400)
+        self.assertEqual(self.client.get(f'{BASE}/crew/?id={10**30}').status_code, 404)
+
 
 class ApplicationStatusTest(OfficialsTestCase):
     def setUp(self):

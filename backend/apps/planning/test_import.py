@@ -475,3 +475,36 @@ class ImportPreviewForNewEventTest(ImportTestCase):
         self.assertEqual(response.data['proposal'], {'venue': 'Sporthal Kiel', 'startDate': '2026-03-13', 'endDate': '2026-03-15'})
         self.assertTrue(any('Other Rink' in w for w in response.data['warnings']))
         self.assertFalse(Event.objects.exists())
+
+
+class CharterMatchingTest(ImportTestCase):
+    TABS = IgrfImportTest.TABS
+
+    def import_igrf(self, event, rows):
+        with fake_sheets({'2': rows}, tabs=self.TABS):
+            return self.post_import('igrf', event['id'])
+
+    def with_away(self, team, league='Crime City Rollers'):
+        rows = igrf_rows()
+        rows[4][8], rows[5][8] = league, team
+        return rows
+
+    def test_teams_that_differ_by_a_last_letter_are_not_merged(self):
+        event = self.make_event()
+        Charter.objects.create(event_id=event['id'], team_name='Crime City A', league_name='Crime City Rollers')
+        response = self.import_igrf(event, self.with_away('Crime City B'))
+        self.assertEqual((response.data['status'], response.data['chartersCreated']), ('ok', 2))
+        self.assertEqual(Charter.objects.get(team_name='Crime City A').skaters.count(), 0)
+
+    def test_a_game_between_two_teams_that_resolve_to_one_charter_is_refused_and_changes_nothing(self):
+        event = self.make_event()
+        rows = self.with_away('One Love', league='Antwerp Roller Derby')
+        response = self.import_igrf(event, rows)
+        self.assertEqual(response.data['status'], 'needs-review')
+        self.assertFalse(Charter.objects.exists() or PlannedGame.objects.exists())
+
+
+class ImportBodyTest(ImportTestCase):
+    def test_a_body_that_is_not_an_object_is_refused(self):
+        for url in (f'{BASE}/import/officials/', f'{BASE}/import/preview/'):
+            self.assertEqual(self.client.post(url, [], format='json').status_code, status.HTTP_400_BAD_REQUEST, url)

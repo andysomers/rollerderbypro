@@ -4,6 +4,14 @@
 
 ## 2026-12-21
 
+### Planning: fixes after review
+
+- Adding or removing a crew member no longer wipes unsaved changes to the game's time, venue, charters or roster.
+- Importing a game report no longer merges teams that differ only by a last letter or number (Crime City A and B), and refuses a report whose two teams resolve to the same charter.
+- A long gap in the crew changes feed is caught up in order instead of skipping the oldest changes.
+- Emails of officials are removed on schedule on MySQL as well (the daily clean-up kept using a connection the server had closed).
+- Checking a sheet reads at most 15 tabs and stops after 45 seconds, so a slow sheet can't block the app.
+
 ### Planning: the import sheet link is no longer saved
 
 - The link to the sheet is only used for the import you are doing; it is not stored on the event any more. Enter the link each time you check or import a sheet.

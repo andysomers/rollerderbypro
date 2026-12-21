@@ -144,6 +144,17 @@ describe('PlanningGameComponent', () => {
     expect(service.deleteCrew).toHaveBeenCalledWith(4, 2);
   });
 
+  it('adding or removing a crew member keeps unsaved edits of the game form and roster', () => {
+    const comp = configure(9);
+    comp.venue = 'Edited venue';
+    comp.crewPosition = 'JT';
+    comp.crewOfficialId = 2;
+    comp.addCrew();
+    comp.removeCrew({id: 4, version: 2} as any);
+    expect(comp.venue).toBe('Edited venue');
+    expect(service.getGame).toHaveBeenCalledTimes(1);
+  });
+
   it('does not offer officials who withdrew, and shows what the other crew heads changed', () => {
     const comp = configure(9);
     expect(comp.officialIds).toEqual([1]);

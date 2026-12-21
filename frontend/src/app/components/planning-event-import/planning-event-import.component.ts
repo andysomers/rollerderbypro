@@ -62,9 +62,6 @@ export class PlanningEventImportComponent implements OnInit {
         this.sheetUrl = event.sheetUrl ?? '';
         this.loading = false;
         this.updatePage();
-        if (this.sheetUrl) {
-          this.check();
-        }
       },
       error: () => {
         this.notificationService.show(Message.error('Failed to load event'));

@@ -4,6 +4,11 @@
 
 ## 2026-12-20
 
+### Planning: sheet import no longer checks by itself, and reads uploaded Excel sheets
+
+- Opening the import page no longer checks the remembered sheet; it only looks at the sheet when you click "Check the sheet".
+- A sheet that is an uploaded Excel file in Google Drive (which Google answered with an error 500) can be imported now.
+
 ### Planning: game reports with struck-through skaters, one charter per team in an event
 
 - A skater whose derby name or number is struck through in the game report (IGRF) is not skating that game: they stay on the team's charter but are left off the game's roster, and the import result lists them.

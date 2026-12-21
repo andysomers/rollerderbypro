@@ -68,8 +68,11 @@ describe('PlanningEventImportComponent', () => {
     return comp;
   }
 
-  it('checks the remembered sheet by itself and ticks everything it recognised', () => {
+  it('only checks the remembered sheet when asked, then ticks everything it recognised', () => {
     const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    expect(service.previewImport).not.toHaveBeenCalled();
+    expect(comp.items.length).toBe(0);
+    comp.check();
     expect(service.previewImport).toHaveBeenCalledWith({eventId: 5, sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit'});
     expect(comp.items.length).toBe(3);
     expect([...comp.chosen]).toEqual(['IGRF', 'Officials responses', 'Team Rosters']);
@@ -86,6 +89,7 @@ describe('PlanningEventImportComponent', () => {
 
   it('imports the ticked tabs officials first, then rosters and the game, and shows what happened', () => {
     const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    comp.check();
     comp.toggle('Team Rosters', false);
     comp.importChosen();
     expect(service.importSheet.mock.calls.map((c: any[]) => c[0])).toEqual(['officials', 'igrf']);
@@ -97,6 +101,7 @@ describe('PlanningEventImportComponent', () => {
 
   it('updates only the ticked applications of officials who are already in a crew', () => {
     const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    comp.check();
     comp.importChosen();
     comp.toggleConflict(8, true);
     comp.applyChosenConflicts();

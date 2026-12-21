@@ -224,6 +224,17 @@ class ImportRobustnessTest(ImportTestCase):
         with mock.patch('apps.planning.sheets._get', return_value=html):
             self.assertEqual(sheets.fetch_tabs('x' * 25), [('Team Rosters & Staff', '42'), ('A/B', '7')])
 
+    def test_tabs_of_an_uploaded_xlsx_are_read_from_the_editor_page_when_htmlview_fails(self):
+        edit = 'x [0,0,\\"11\\",[{\\"1\\":[[0,0,\\"Read Me\\"],[{}]]}]] [1,0,\\"22\\",[{\\"1\\":[[0,0,\\"Team \\u0026 Staff\\"],[{}]]}]]'
+
+        def get(url):
+            if url.endswith('/edit'):
+                return edit
+            raise sheets.SheetProblem('Google answered with an error (500). Try again later.')
+
+        with mock.patch('apps.planning.sheets._get', side_effect=get):
+            self.assertEqual(sheets.fetch_tabs('x' * 25), [('Read Me', '11'), ('Team & Staff', '22')])
+
 
 class CrewedApplicationImportTest(ImportTestCase):
     def setUp(self):

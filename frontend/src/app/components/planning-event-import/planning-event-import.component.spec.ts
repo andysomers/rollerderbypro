@@ -116,7 +116,8 @@ describe('PlanningEventImportComponent', () => {
   });
 
   it('updates only the ticked applications of officials who are already in a crew', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
+    comp.sheetUrl = 'https://docs.google.com/spreadsheets/d/abc/edit';
     comp.check();
     comp.importChosen();
     comp.toggleConflict(8, true);

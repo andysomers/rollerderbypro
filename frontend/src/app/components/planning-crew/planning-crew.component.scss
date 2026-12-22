@@ -1,0 +1,256 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.toggle {
+  display: inline-flex;
+}
+
+.toggle-button,
+.tabs-row .toggle-button {
+  padding: 6px 12px;
+  border: 1px solid var(--secondary-1000, #888);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &.active {
+    background: var(--primary-600, #3a7bd5);
+    color: #fff;
+  }
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+}
+
+.choice-first {
+  background-color: #b7e4c7;
+}
+
+.choice-applied {
+  background-color: #d8f3dc;
+}
+
+.choice-second {
+  background-color: #ffe8a3;
+}
+
+.choice-not-applied {
+  background-color: #f5b5b5;
+}
+
+.notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: #fff3cd;
+  color: #4a3b00;
+}
+
+.layout {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.grid-scroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: auto;
+  max-height: 80vh;
+}
+
+.side {
+  flex: 0 0 340px;
+  max-height: 80vh;
+  overflow: auto;
+}
+
+.tabs-row {
+  display: flex;
+  margin-bottom: 8px;
+}
+
+.grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+
+  th,
+  td {
+    border-right: 1px solid rgba(128, 128, 128, 0.35);
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+    padding: 0;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--secondary-300, #eee);
+  }
+
+  .day {
+    padding: 4px 8px;
+    text-align: left;
+  }
+
+  .game {
+    min-width: 140px;
+    padding: 4px 8px;
+    font-weight: normal;
+    top: 28px;
+  }
+
+  .game-time {
+    font-weight: bold;
+  }
+
+  .crew-select {
+    width: 100%;
+    margin-top: 4px;
+  }
+
+  .corner,
+  .row-label {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    min-width: 70px;
+    padding: 4px 8px;
+    text-align: left;
+    background: var(--secondary-300, #eee);
+  }
+
+  .section th {
+    position: static;
+    padding: 6px 8px;
+    text-align: left;
+    background: var(--secondary-500, #ddd);
+  }
+
+  .position-start > * {
+    border-top: 2px solid rgba(128, 128, 128, 0.5);
+  }
+}
+
+.cell {
+  position: relative;
+  height: 28px;
+
+  &.choice-first {
+    background-color: #b7e4c7;
+  }
+
+  &.choice-applied {
+    background-color: #d8f3dc;
+  }
+
+  &.choice-second {
+    background-color: #ffe8a3;
+  }
+
+  &.choice-not-applied {
+    background-color: #f5b5b5;
+  }
+
+  &.highlight {
+    outline: 3px solid #1d4ed8;
+    outline-offset: -3px;
+  }
+
+  &.touched {
+    animation: flash 1s ease-in-out 4;
+  }
+
+  &.editing {
+    outline: 2px solid var(--primary-600, #3a7bd5);
+    outline-offset: -2px;
+  }
+}
+
+@keyframes flash {
+  50% {
+    box-shadow: inset 0 0 0 100px rgba(59, 130, 246, 0.35);
+  }
+}
+
+.cell-button {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #1b1b1b;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.editor {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 5;
+  width: 240px;
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--secondary-100, #fff);
+  color: var(--text, #1b1b1b);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  white-space: normal;
+}
+
+.suggestions {
+  display: flex;
+  flex-direction: column;
+  max-height: 220px;
+  margin: 6px 0;
+  overflow: auto;
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(128, 128, 128, 0.2);
+  }
+}
+
+.editor-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}

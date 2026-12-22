@@ -1,0 +1,23 @@
+<div class="list" data-testid="crew-history">
+  @for (change of newestFirst; track change.id) {
+    <div class="list-item-secondary" data-testid="crew-history-row" [class.list-item-disabled]="change.reverted">
+      <div class="list-text-secondary">
+        <div>{{ change.by }} {{ change.text }}</div>
+        <div class="list-text-faded">
+          {{ time(change) }}
+          @if (change.reverted) {
+            (undone)
+          }
+        </div>
+      </div>
+      @if (canEdit && change.revertible) {
+        <div class="list-icons">
+          <button type="button" class="button-secondary" data-testid="revert-change" (click)="revert(change)">Undo</button>
+        </div>
+      }
+    </div>
+  }
+  @if (changes.length === 0) {
+    <div class="list-item-secondary"><div class="list-text-message">No changes yet</div></div>
+  }
+</div>

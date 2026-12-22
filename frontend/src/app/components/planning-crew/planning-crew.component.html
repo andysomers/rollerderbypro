@@ -1,0 +1,257 @@
+<div class="page">
+  @if (loading) {
+    <app-loading></app-loading>
+  } @else if (narrow) {
+    <div class="card" data-testid="crew-narrow">
+      <div class="card-header">
+        <div class="subtitle"><app-icon name="groups"></app-icon> Crew planning</div>
+      </div>
+      <p class="list-text-message">
+        The crew grid needs a wider screen. Open this page on a computer or a tablet held sideways; a view per game for phones is coming.
+      </p>
+    </div>
+  } @else {
+    <div class="toolbar">
+      <div class="toggle" role="group" aria-label="Officials shown">
+        <button
+          type="button"
+          class="toggle-button"
+          data-testid="view-so"
+          [class.active]="!view.all && view.kind === 'so'"
+          (click)="setView({all: false, kind: 'so'})"
+        >
+          Skating
+        </button>
+        <button
+          type="button"
+          class="toggle-button"
+          data-testid="view-nso"
+          [class.active]="!view.all && view.kind === 'nso'"
+          (click)="setView({all: false, kind: 'nso'})"
+        >
+          Non-skating
+        </button>
+        <button type="button" class="toggle-button" data-testid="view-all" [class.active]="view.all" (click)="setView({all: true})">
+          Show all
+        </button>
+      </div>
+      <div class="legend">
+        <span class="swatch choice-first"></span> first choice <span class="swatch choice-second"></span> second choice
+        <span class="swatch choice-not-applied"></span> did not apply
+      </div>
+      @if (!canEdit) {
+        <div class="list-text-faded" data-testid="crew-view-only">View only</div>
+      }
+    </div>
+    @if (notices.length) {
+      <div class="notice" data-testid="crew-notice">
+        <div class="notice-lines">
+          @for (notice of notices; track $index) {
+            <div>{{ notice }}</div>
+          }
+        </div>
+        <button type="button" class="button-secondary" (click)="dismissNotices()">OK</button>
+      </div>
+    }
+    <app-planning-crew-roles
+      [eventId]="eventId"
+      [roles]="roles"
+      [officials]="officials"
+      [canEdit]="canEdit"
+      (changed)="load()"
+    ></app-planning-crew-roles>
+    <div class="layout">
+      <div class="grid-scroll">
+        @if (games.length === 0) {
+          <div class="list-text-message">No games planned yet. Add games to the event first.</div>
+        } @else {
+          <table class="grid" data-testid="crew-grid">
+            <thead>
+              <tr>
+                <th class="corner" rowspan="2"></th>
+                @for (day of days; track day.date) {
+                  <th class="day" [attr.colspan]="day.games.length" data-testid="crew-day">{{ day.date }}</th>
+                }
+              </tr>
+              <tr>
+                @for (day of days; track day.date) {
+                  @for (game of day.games; track game.id) {
+                    <th class="game" data-testid="crew-game">
+                      <div class="game-time">{{ gameTime(game) }}</div>
+                      <div class="game-title">{{ gameTitle(game) }}</div>
+                      @if (canEdit) {
+                        <select
+                          class="field-text crew-select"
+                          data-testid="game-crew"
+                          title="Crew of this game"
+                          (change)="setGameCrew(game, $event)"
+                        >
+                          <option value="" [selected]="!crewOfGame(game.id)">No crew</option>
+                          @for (crew of crews; track crew.id) {
+                            <option [value]="crew.id" [selected]="crewOfGame(game.id) === crew.id">{{ crew.name }}</option>
+                          }
+                        </select>
+                      } @else if (crewName(game.id)) {
+                        <div class="list-text-faded">{{ crewName(game.id) }}</div>
+                      }
+                    </th>
+                  }
+                }
+              </tr>
+            </thead>
+            @for (section of sections; track section.kind) {
+              <tbody [attr.data-testid]="'crew-section-' + section.kind">
+                <tr class="section">
+                  <th [attr.colspan]="games.length + 1">{{ section.title }}</th>
+                </tr>
+                @for (row of section.rows; track row.label) {
+                  <tr [class.position-start]="row.first">
+                    <th class="row-label">{{ row.label }}</th>
+                    @for (game of games; track game.id) {
+                      <td class="cell" [class]="cellClass(game.id, row)" (mouseenter)="setHover(game.id, row)" (mouseleave)="setHover()">
+                        @if (canEdit) {
+                          <button
+                            type="button"
+                            class="cell-button"
+                            data-testid="crew-cell"
+                            [attr.data-cell]="game.id + '|' + row.label"
+                            [title]="entry(game.id, row)?.warnings?.join('. ') ?? ''"
+                            (click)="openEditor(game.id, row)"
+                          >
+                            {{ entry(game.id, row)?.officialName }}
+                          </button>
+                        } @else {
+                          <div class="cell-button" data-testid="crew-cell" [attr.data-cell]="game.id + '|' + row.label">
+                            {{ entry(game.id, row)?.officialName }}
+                          </div>
+                        }
+                        @if (editor && editor.key === game.id + '|' + row.position + '|' + row.slot) {
+                          <div class="editor" data-testid="cell-editor">
+                            @if (editor.conflict) {
+                              <div class="field-error" data-testid="cell-conflict">{{ editor.conflict.message }}</div>
+                              <div class="editor-actions">
+                                <button type="button" class="button-secondary" data-testid="keep-theirs" (click)="keepTheirs()">
+                                  Keep theirs
+                                </button>
+                                <button type="button" class="button-secondary" data-testid="apply-mine" (click)="applyMine()">
+                                  Apply mine
+                                </button>
+                              </div>
+                            } @else {
+                              @if (editor.changedBy) {
+                                <div class="field-error" data-testid="cell-changed">
+                                  {{ editor.changedBy }} changed this cell while you were editing.
+                                </div>
+                              }
+                              <input
+                                type="text"
+                                class="field-text"
+                                data-testid="cell-search"
+                                placeholder="Search an official"
+                                [value]="editor.query"
+                                (input)="onQuery($event)"
+                                (keydown.enter)="pickFirst()"
+                                (keydown.escape)="closeEditor()"
+                              />
+                              @if (editor.error) {
+                                <div class="field-error" data-testid="cell-error">{{ editor.error }}</div>
+                              }
+                              <div class="suggestions">
+                                @for (suggestion of suggestions; track suggestion.official.id) {
+                                  <button
+                                    type="button"
+                                    class="suggestion"
+                                    data-testid="cell-suggestion"
+                                    (click)="pick(suggestion.official)"
+                                  >
+                                    <span class="swatch" [class]="'choice-' + (suggestion.choice ?? 'none')"></span>
+                                    {{ suggestion.official.derbyName }}
+                                  </button>
+                                }
+                              </div>
+                              <div class="editor-actions">
+                                @if (editor.entry) {
+                                  <button type="button" class="button-secondary" data-testid="cell-clear" (click)="clear()">Clear</button>
+                                }
+                                <button type="button" class="button-secondary" data-testid="cell-close" (click)="closeEditor()">
+                                  Close
+                                </button>
+                              </div>
+                            }
+                          </div>
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            }
+          </table>
+        }
+      </div>
+      <div class="side">
+        <div class="tabs-row" role="tablist">
+          <button
+            type="button"
+            class="toggle-button"
+            data-testid="panel-totals"
+            [class.active]="panel === 'totals'"
+            (click)="showPanel('totals')"
+          >
+            Totals
+          </button>
+          <button
+            type="button"
+            class="toggle-button"
+            data-testid="panel-history"
+            [class.active]="panel === 'history'"
+            (click)="showPanel('history')"
+          >
+            History
+          </button>
+          <button
+            type="button"
+            class="toggle-button"
+            data-testid="panel-crews"
+            [class.active]="panel === 'crews'"
+            (click)="showPanel('crews')"
+          >
+            Crews
+          </button>
+          @if (canEdit) {
+            <button
+              type="button"
+              class="toggle-button"
+              data-testid="panel-proposal"
+              [class.active]="panel === 'proposal'"
+              (click)="showPanel('proposal')"
+            >
+              Proposal
+            </button>
+          }
+        </div>
+        @switch (panel) {
+          @case ('totals') {
+            <app-planning-crew-totals [totals]="totals" [hover]="hover" (hoverChange)="hoverOfficial($event)"></app-planning-crew-totals>
+          }
+          @case ('history') {
+            <app-planning-crew-history [changes]="changes" [canEdit]="canEdit" (changed)="load()"></app-planning-crew-history>
+          }
+          @case ('crews') {
+            <app-planning-crew-crews
+              [eventId]="eventId"
+              [crews]="crews"
+              [officials]="officials"
+              [positions]="positions"
+              [canEdit]="canEdit"
+              (changed)="load()"
+            ></app-planning-crew-crews>
+          }
+          @case ('proposal') {
+            <app-planning-crew-proposal [eventId]="eventId" [games]="games" (changed)="load()"></app-planning-crew-proposal>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>

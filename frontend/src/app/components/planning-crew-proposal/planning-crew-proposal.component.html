@@ -1,0 +1,47 @@
+<div class="proposal" data-testid="crew-proposal">
+  <label
+    ><input type="checkbox" data-testid="proposal-assign" [checked]="!!options.assignCrews" (change)="toggle('assignCrews')" /> Suggest a
+    crew for games without one</label
+  >
+  <label
+    ><input type="checkbox" data-testid="proposal-replace" [checked]="!!options.replace" (change)="toggle('replace')" /> Also replace places
+    that are filled</label
+  >
+  <button type="button" class="button-secondary" data-testid="make-proposal" (click)="propose()">Make a proposal</button>
+  @if (proposal) {
+    @if (proposal.length === 0) {
+      <div class="list-text-message" data-testid="proposal-empty">Nothing to propose. Put games in a crew with members first.</div>
+    } @else {
+      <button type="button" class="button-secondary" data-testid="accept-all" (click)="acceptAll()">Accept all</button>
+      <div class="list">
+        @for (game of proposal; track game.gameId) {
+          <div class="list-item-secondary" data-testid="proposal-game">
+            <div class="list-text-secondary">
+              <div>
+                {{ gameName(game.gameId) }} ({{ game.crewName }}
+                @if (game.crewSuggested) {
+                  , suggested
+                }
+                )
+              </div>
+              @for (place of game.places; track place.position + place.slot) {
+                <div class="list-text-faded" data-testid="proposal-place">
+                  {{ place.position }} {{ place.slot }}: {{ place.officialName }}
+                  @if (place.action === 'replace') {
+                    (replaces {{ place.current?.officialName }})
+                  }
+                </div>
+              }
+            </div>
+            <div class="list-icons">
+              <button type="button" class="button-secondary" data-testid="accept-game" (click)="accept([game.gameId])">Accept</button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+  @for (line of skipped; track $index) {
+    <div class="field-error" data-testid="proposal-skipped">{{ line }}</div>
+  }
+</div>

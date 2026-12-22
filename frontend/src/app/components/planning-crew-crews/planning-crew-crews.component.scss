@@ -1,0 +1,27 @@
+.crews {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.crew-header,
+.crew-add,
+.member-add,
+.member {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.member-name {
+  flex: 1 1 90px;
+}
+
+.member-position {
+  font-weight: bold;
+}
+
+.member-pin {
+  width: 80px;
+}

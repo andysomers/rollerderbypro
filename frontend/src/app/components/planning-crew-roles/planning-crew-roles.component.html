@@ -1,0 +1,28 @@
+<div class="roles" data-testid="crew-roles">
+  @for (definition of definitions; track definition.code) {
+    <div class="role" [attr.data-testid]="'role-' + definition.code">
+      <span class="role-name" [title]="definition.name">{{ definition.code }}</span>
+      @for (role of ofRole(definition.code); track role.id) {
+        <span class="role-person" data-testid="role-person">
+          {{ role.officialName }}
+          @if (canEdit) {
+            <button type="button" class="role-remove" title="Remove" data-testid="role-remove" (click)="remove(role)">×</button>
+          }
+        </span>
+      }
+      @if (canEdit) {
+        <select
+          class="field-text role-add"
+          data-testid="role-add"
+          [attr.aria-label]="'Add ' + definition.name"
+          (change)="add(definition.code, $event)"
+        >
+          <option value="">+</option>
+          @for (official of officials; track official.id) {
+            <option [value]="official.id">{{ official.derbyName }}</option>
+          }
+        </select>
+      }
+    </div>
+  }
+</div>

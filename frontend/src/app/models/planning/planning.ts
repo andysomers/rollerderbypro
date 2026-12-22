@@ -70,6 +70,8 @@ export interface OfficialApplication {
   appliesSo: boolean;
   appliesNso: boolean;
   positions: string[];
+  /** 1 for the first choice and 2 for the second choice, per position code. */
+  positionLevels?: Record<string, number>;
   remarks: string;
   email: string;
   status: ApplicationStatus;
@@ -99,19 +101,139 @@ export interface CrewAssignment {
   version: number;
   updatedBy: string;
   updatedAt: string;
+  choice?: CrewChoice;
+  warnings?: string[];
 }
+
+/** How a planned position matches the official's application; null/undefined when there is no application. */
+export type CrewChoice = 'first' | 'second' | 'applied' | 'not-applied' | null;
 
 export interface CrewChange {
   id: number;
+  gameId?: number | null;
+  eventId?: number;
   by: string;
   text: string;
   at: string;
+  action?: string;
+  before?: CrewSnapshot | null;
+  after?: CrewSnapshot | null;
+  revertsId?: number | null;
+  /** False for lines about crews and roles, lines that were undone already and old lines. */
+  revertible?: boolean;
+  reverted?: boolean;
+}
+
+/** A crew place as the history keeps it. */
+export interface CrewSnapshot {
+  officialId?: number | null;
+  officialName: string;
+  pronouns: string;
+  position: string;
+  slot: number;
+}
+
+export interface CrewFeed {
+  changes: CrewChange[];
+  cursor: number;
 }
 
 export interface PlanningPosition {
   code: string;
   name: string;
   kind: 'so' | 'nso';
+  /** How many people fill this position in one game. */
+  slots: number;
+}
+
+export interface CrewTotal {
+  officialId?: number | null;
+  name: string;
+  pronouns: string;
+  gamesWorked: number;
+  distinctPositions: number;
+  positions: string[];
+  gamesPerDay: Record<string, number>;
+  applied: {position: string; choice: CrewChoice}[];
+  status?: ApplicationStatus | null;
+  kinds: ('so' | 'nso')[];
+}
+
+export interface EventCrewMember {
+  id: number;
+  crewId: number;
+  officialId: number;
+  officialName: string;
+  pronouns: string;
+  position: string;
+  positionName: string;
+  isHead: boolean;
+  pinSlot?: number | null;
+  choice?: CrewChoice;
+}
+
+export interface EventCrew {
+  id: number;
+  eventId: number;
+  name: string;
+  sortOrder: number;
+  members: EventCrewMember[];
+  gameIds: number[];
+}
+
+export type EventRoleCode = 'THREF' | 'THNSO' | 'STATS';
+
+export const EVENT_ROLES: {code: EventRoleCode; name: string}[] = [
+  {code: 'THREF', name: 'Tournament head referee'},
+  {code: 'THNSO', name: 'Tournament head NSO'},
+  {code: 'STATS', name: 'Stats'}
+];
+
+export interface EventRole {
+  id: number;
+  eventId: number;
+  role: EventRoleCode;
+  roleName: string;
+  slot: number;
+  officialId: number;
+  officialName: string;
+  pronouns: string;
+}
+
+export interface GameCrewLink {
+  gameId: number;
+  crewId: number | null;
+  pins: {position: string; slot: number; officialId: number | null}[];
+}
+
+export interface ProposalPlace {
+  position: string;
+  slot: number;
+  officialId: number;
+  officialName: string;
+  pronouns: string;
+  choice: CrewChoice;
+  source: 'pin' | 'rotation';
+  action: 'add' | 'replace';
+  current: {id: number; version: number; officialName?: string} | null;
+}
+
+export interface ProposalGame {
+  gameId: number;
+  crewId: number;
+  crewName: string;
+  crewSuggested: boolean;
+  places: ProposalPlace[];
+}
+
+export interface ProposalOptions {
+  replace?: boolean;
+  assignCrews?: boolean;
+}
+
+export interface ProposalResult {
+  applied: number;
+  skipped: {gameId: number; position: string | null; slot: number | null; reason: string}[];
 }
 
 export interface ImportConflict {

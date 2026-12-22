@@ -48,6 +48,10 @@ export class RouterTools {
     router.navigate(['/planning', eventId, 'officials']);
   }
 
+  public static goToPlanningCrew(router: Router, eventId: number): void {
+    router.navigate(['/planning', eventId, 'crew']);
+  }
+
   /** `date` (YYYY-MM-DD) pre-fills the day of a new game. */
   public static goToPlanningGame(router: Router, eventId: number, gameId: number | 'new', date?: string): void {
     if (date) {

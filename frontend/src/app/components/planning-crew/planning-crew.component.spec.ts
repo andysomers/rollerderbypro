@@ -1,0 +1,291 @@
+import {TestBed} from '@angular/core/testing';
+import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
+import {of, throwError} from 'rxjs';
+import {PlanningCrewComponent} from './planning-crew.component';
+import {PlanningService} from '../../services/planning.service';
+import {NotificationService} from '../../services/notification.service';
+import {PageService} from '../../services/page.service';
+import {ScreenService} from '../../services/screen.service';
+import {UserStorageService} from '../../services/user-storage.service';
+import {PageState} from '../../models/page.state';
+import {ScreenSize} from '../../models/screen-size';
+import {Action} from '../../models/action';
+
+const event = {id: 5, name: 'Spring', startDate: '2026-04-11', endDate: '2026-04-12', venue: 'Kiel', notes: '', contactRetentionWeeks: 2};
+const game = (id: number, startTime: string) => ({
+  id,
+  eventId: 5,
+  sequence: id,
+  startTime,
+  venue: '',
+  homeTeamName: `H${id}`,
+  awayTeamName: `A${id}`
+});
+const games = [game(1, '2026-04-11T10:00:00'), game(2, '2026-04-11T12:00:00'), game(3, '2026-04-12T10:00:00')];
+const positions = [
+  {code: 'HR', name: 'Head Referee', kind: 'so', slots: 1},
+  {code: 'OPR', name: 'Outside Pack Referee', kind: 'so', slots: 3},
+  {code: 'HNSO', name: 'Head NSO', kind: 'nso', slots: 1}
+];
+const officials = [
+  {id: 1, derbyName: 'Quagga'},
+  {id: 2, derbyName: 'Denial'},
+  {id: 3, derbyName: 'Zebra'},
+  {id: 4, derbyName: 'Gone'}
+];
+const application = (officialId: number, positions: string[], levels: Record<string, number> = {}, status = 'active') => ({
+  id: officialId,
+  eventId: 5,
+  officialId,
+  positions,
+  positionLevels: levels,
+  status
+});
+const applications = [
+  application(1, ['HR', 'OPR'], {HR: 2, OPR: 1}),
+  application(2, ['HR'], {HR: 1}),
+  application(4, ['HR'], {HR: 1}, 'withdrawn')
+];
+const entry = (
+  id: number,
+  gameId: number,
+  position: string,
+  slot: number,
+  officialId: number,
+  name: string,
+  choice: string,
+  version = 1
+) => ({
+  id,
+  gameId,
+  position,
+  slot,
+  officialId,
+  officialName: name,
+  version,
+  choice
+});
+
+describe('PlanningCrewComponent', () => {
+  let service: any, notificationService: any, storage: any, comp: PlanningCrewComponent, pageState: PageState;
+  let entries: any[];
+
+  function configure(actions: Action[] = [Action.EDIT], stored?: unknown, screen = ScreenSize.XXL_MAX) {
+    entries = [
+      entry(10, 1, 'HR', 1, 1, 'Quagga', 'second'),
+      entry(11, 2, 'HR', 1, 1, 'Quagga', 'second'),
+      entry(12, 3, 'HR', 1, 3, 'Zebra', 'not-applied')
+    ];
+    service = {
+      getEvent: vi.fn().mockReturnValue(of(event)),
+      getEventActions: vi.fn().mockReturnValue(of(actions)),
+      getGames: vi.fn().mockReturnValue(of(games)),
+      getPositions: vi.fn().mockReturnValue(of(positions)),
+      getOfficials: vi.fn().mockReturnValue(of(officials)),
+      getApplications: vi.fn().mockReturnValue(of(applications)),
+      getEventCrew: vi.fn().mockImplementation(() => of(entries)),
+      getEventChanges: vi.fn().mockReturnValue(of({changes: [], cursor: 7})),
+      getCrewTotals: vi.fn().mockReturnValue(of([])),
+      getEventCrews: vi.fn().mockReturnValue(of([{id: 1, eventId: 5, name: 'Blue', sortOrder: 0, members: [], gameIds: [1]}])),
+      getEventRoles: vi.fn().mockReturnValue(of([])),
+      getGameCrews: vi.fn().mockReturnValue(of([{gameId: 1, crewId: 1, pins: []}])),
+      createCrew: vi.fn().mockReturnValue(of({})),
+      updateCrew: vi.fn().mockReturnValue(of({})),
+      deleteCrew: vi.fn().mockReturnValue(of(undefined)),
+      setGameCrew: vi.fn().mockReturnValue(of({}))
+    };
+    notificationService = {show: vi.fn()};
+    storage = {get: vi.fn().mockReturnValue(stored), set: vi.fn()};
+    pageState = PageState.create({} as Router);
+    const params = convertToParamMap({eventId: '5'});
+    TestBed.configureTestingModule({
+      providers: [
+        PlanningCrewComponent,
+        {provide: PlanningService, useValue: service},
+        {provide: NotificationService, useValue: notificationService},
+        {provide: PageService, useValue: {invoke: (fn: (p: PageState) => PageState) => (pageState = fn(pageState))}},
+        {provide: ScreenService, useValue: {size$: of(screen)}},
+        {provide: UserStorageService, useValue: storage},
+        {provide: ActivatedRoute, useValue: {paramMap: of(params), snapshot: {paramMap: params}}},
+        {provide: Router, useValue: {navigate: vi.fn()}}
+      ]
+    });
+    comp = TestBed.inject(PlanningCrewComponent);
+    comp.ngOnInit();
+    return comp;
+  }
+
+  const row = (position: string, slot = 1) => comp.sections.flatMap(s => s.rows).find(r => r.position === position && r.slot === slot)!;
+
+  afterEach(() => comp.ngOnDestroy());
+
+  it('shows the games in columns grouped by day and the skating places as rows', () => {
+    configure();
+    expect(pageState.data.title).toBe('Spring: crew planning');
+    expect(comp.days.map(d => [d.date, d.games.length])).toEqual([
+      ['2026-04-11', 2],
+      ['2026-04-12', 1]
+    ]);
+    expect(comp.sections.map(s => s.kind)).toEqual(['so']);
+    expect(comp.sections[0].rows.map(r => r.label)).toEqual(['HR', 'OPR 1', 'OPR 2', 'OPR 3']);
+    expect(comp.entry(1, row('HR'))?.officialName).toBe('Quagga');
+  });
+
+  it('shows skating and non-skating officials one at a time, or both on one page, and remembers the choice per user', () => {
+    configure();
+    comp.setView({kind: 'nso'});
+    expect(comp.sections.map(s => s.kind)).toEqual(['nso']);
+    comp.setView({all: true});
+    expect(comp.sections.map(s => s.kind)).toEqual(['so', 'nso']);
+    expect(storage.set).toHaveBeenLastCalledWith('planning.crewView', {all: true, kind: 'nso'});
+  });
+
+  it('starts with the view the user chose last time', () => {
+    configure([Action.EDIT], {all: true, kind: 'so'});
+    expect(comp.sections.map(s => s.kind)).toEqual(['so', 'nso']);
+  });
+
+  it('colours a cell by how the position matches what the official applied for', () => {
+    configure();
+    expect(comp.cellClass(1, row('HR'))['choice-second']).toBe(true);
+    expect(comp.cellClass(3, row('HR'))['choice-not-applied']).toBe(true);
+    expect(comp.cellClass(1, row('OPR'))['filled']).toBe(false);
+  });
+
+  it('highlights every cell of the official the mouse is over', () => {
+    configure();
+    comp.setHover(1, row('HR'));
+    expect(comp.cellClass(2, row('HR'))['highlight']).toBe(true);
+    expect(comp.cellClass(3, row('HR'))['highlight']).toBe(false);
+    comp.setHover();
+    expect(comp.cellClass(2, row('HR'))['highlight']).toBe(false);
+  });
+
+  it('suggests applicants for the position first, first choice before second, and leaves out those who withdrew', () => {
+    configure();
+    comp.openEditor(1, row('OPR'));
+    expect(comp.suggestions.map(s => [s.official.derbyName, s.choice])).toEqual([
+      ['Quagga', 'first'],
+      ['Denial', 'not-applied'],
+      ['Zebra', null]
+    ]);
+    comp.openEditor(2, row('HR'));
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial', 'Quagga', 'Zebra']);
+    comp.onQuery({target: {value: 'zeb'}} as unknown as Event);
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Zebra']);
+  });
+
+  it('puts an official in an empty place and loads the grid again', () => {
+    configure();
+    comp.openEditor(1, row('OPR', 2));
+    comp.pick(officials[0] as never);
+    expect(service.createCrew).toHaveBeenCalledWith({gameId: 1, position: 'OPR', slot: 2, officialId: 1});
+    expect(comp.editor).toBeUndefined();
+    expect(service.getEventCrew).toHaveBeenCalledTimes(2);
+  });
+
+  it('changes and clears a filled place using the version that was on screen', () => {
+    configure();
+    comp.openEditor(1, row('HR'));
+    comp.pick(officials[1] as never);
+    expect(service.updateCrew).toHaveBeenCalledWith(10, {officialId: 2, version: 1});
+    comp.openEditor(2, row('HR'));
+    comp.clear();
+    expect(service.deleteCrew).toHaveBeenCalledWith(11, 1);
+  });
+
+  it('shows a conflict when someone changed the cell meanwhile, and applies your change on top when asked', () => {
+    configure();
+    const theirs = entry(10, 1, 'HR', 1, 3, 'Zebra', 'not-applied', 2);
+    service.updateCrew.mockReturnValueOnce(throwError(() => ({status: 409, error: {message: 'Changed by Ann', current: theirs}})));
+    comp.openEditor(1, row('HR'));
+    comp.pick(officials[1] as never);
+    expect(comp.editor?.conflict?.message).toBe('Changed by Ann');
+    expect(comp.editor?.conflict?.current?.officialName).toBe('Zebra');
+    comp.applyMine();
+    expect(service.updateCrew).toHaveBeenLastCalledWith(10, {officialId: 2, version: 2});
+    expect(comp.editor).toBeUndefined();
+  });
+
+  it('keeps their change when you choose to', () => {
+    configure();
+    service.updateCrew.mockReturnValueOnce(throwError(() => ({status: 409, error: {message: 'Changed by Ann', current: null}})));
+    comp.openEditor(1, row('HR'));
+    comp.pick(officials[1] as never);
+    comp.keepTheirs();
+    expect(comp.editor).toBeUndefined();
+    expect(service.updateCrew).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows what the server refused in the editor', () => {
+    configure();
+    service.createCrew.mockReturnValueOnce(throwError(() => ({status: 400, error: {officialId: 'Gone has withdrawn'}})));
+    comp.openEditor(1, row('OPR'));
+    comp.pick(officials[3] as never);
+    expect(comp.editor?.error).toBe('Gone has withdrawn');
+  });
+
+  it('polls every few seconds and tells you when others changed cells, also the one you are editing', () => {
+    configure();
+    comp.openEditor(1, row('HR'));
+    expect(service.getEventChanges).toHaveBeenLastCalledWith(5);
+    service.getEventChanges.mockReturnValueOnce(
+      of({
+        changes: [
+          {
+            id: 8,
+            gameId: 1,
+            by: 'Ann',
+            text: 'changed Quagga to Denial as HR 1',
+            at: '',
+            after: {position: 'HR', slot: 1, officialName: 'Denial'}
+          }
+        ],
+        cursor: 8
+      })
+    );
+    service.getEventChanges.mockReturnValueOnce(of({changes: [], cursor: 8})); // the reload after the change
+    comp.poll();
+    expect(service.getEventChanges).toHaveBeenCalledWith(5, 7);
+    expect(comp.notices).toEqual(['Ann changed Quagga to Denial as HR 1']);
+    expect(comp.cellClass(1, row('HR'))['touched']).toBe(true);
+    expect(comp.editor?.changedBy).toBe('Ann');
+    expect(service.getEventCrew).toHaveBeenCalledTimes(2);
+    comp.poll();
+    expect(service.getEventChanges).toHaveBeenLastCalledWith(5, 8);
+    comp.dismissNotices();
+    expect(comp.notices).toEqual([]);
+  });
+
+  it('does not reload when nobody changed anything', () => {
+    configure();
+    comp.poll();
+    expect(service.getEventCrew).toHaveBeenCalledTimes(1);
+    expect(comp.notices).toEqual([]);
+  });
+
+  it('is view only without the edit action', () => {
+    configure([]);
+    comp.openEditor(1, row('OPR'));
+    expect(comp.editor).toBeUndefined();
+  });
+
+  it('sets the crew of a game', () => {
+    configure();
+    comp.setGameCrew(games[1], {target: {value: '1'}} as unknown as Event);
+    expect(service.setGameCrew).toHaveBeenCalledWith(2, 1);
+    comp.setGameCrew(games[1], {target: {value: ''}} as unknown as Event);
+    expect(service.setGameCrew).toHaveBeenLastCalledWith(2, null);
+    expect(comp.crewName(1)).toBe('Blue');
+  });
+
+  it('does not show the grid on a narrow screen', () => {
+    configure([Action.EDIT], undefined, ScreenSize.M_876);
+    expect(comp.narrow).toBe(true);
+  });
+
+  it('shows the grid on a screen as wide as a tablet held sideways', () => {
+    configure([Action.EDIT], undefined, ScreenSize.L_1200);
+    expect(comp.narrow).toBe(false);
+  });
+});

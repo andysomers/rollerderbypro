@@ -1,7 +1,7 @@
 """Builds the members of the event crews from the officials' applications (rule-based, no AI, only ever a suggestion).
 
 The heads (HR and HNSO) are never suggested: they are chosen by hand per crew and only passed on. Everyone else is placed per position from
-the officials who applied for it, so each crew gets as many people per position as a game has places (plus `extra` people to rotate):
+the officials who applied for it, so each crew gets as many people per position as a game has places (plus `extra` OPRs to rotate):
 1. Existing members stay (unless `replace`, which rebuilds everything but the heads).
 2. Within a pass, people with experience in the position go first, then unknown, then no experience (see experience.py).
    First choices (and applications without a level) fill the places before second choices do, so someone's second choice only fills a gap
@@ -77,7 +77,7 @@ def build_lineup(event, count, share=False, extra=0, replace=False, heads=None):
         return [crew.id for crew in crews if any(m['official_id'] == official_id for m in members[crew.id])]
 
     positions = [code for code, _, _ in POSITIONS if code not in HEAD_POSITIONS]
-    wanted = {code: SLOTS[code] + max(0, extra) for code in positions}
+    wanted = {code: SLOTS[code] + (max(0, extra) if code == 'OPR' else 0) for code in positions}  # only OPRs rotate
     applicants = {code: [o for o in pool if usable(o) and choice_of(applications[o], code) not in ('not-applied', None)] for code in positions}
     order = sorted(positions, key=lambda code: len(applicants[code]) / wanted[code])
     for second in (False, True):

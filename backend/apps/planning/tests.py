@@ -16,6 +16,7 @@ class PlanningTestCase(StatsAPITestCase):
         response = self.client.post(f'{BASE}/events/', {
             'name': name, 'startDate': today, 'endDate': today, 'venue': 'Sporthal Kiel'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.last_event_id = response.data['id']
         return response.data
 
     def make_charter(self, event_id, team_name):

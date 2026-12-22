@@ -52,7 +52,7 @@ test('planning: crew grid', async ({page}) => {
   await page.getByTestId('revert-change').first().click();
   await expect(cell(2, 'OPR 1')).toHaveText('');
 
-  // Someone who is not in the pool is added by hand from the cell: they are put in the place and show as "did not apply".
+  // Someone who has no application is added by hand from the cell: they are put in the place and show as "did not apply".
   await cell(2, 'OPR 1').click();
   await page.getByTestId('cell-hand').click();
   await page.getByTestId('cell-hand-name').fill(`Handmade ${s}`);

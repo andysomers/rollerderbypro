@@ -186,7 +186,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       this.planningService.getEventActions(),
       this.planningService.getGames(id),
       this.planningService.getPositions(),
-      this.planningService.getOfficials(),
+      this.planningService.getOfficials(id),
       this.planningService.getApplications(id),
       this.planningService.getEventCrew(id),
       this.planningService.getEventChanges(id),
@@ -411,7 +411,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Adds the typed derby name to the pool (they did not apply) and puts them in the place. */
+  /** Adds the typed derby name as an official of this event (they did not apply) and puts them in the place. */
   public addByHand(): void {
     const editor = this.editor;
     const name = editor?.hand?.trim();
@@ -422,7 +422,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       this.save(editor.handCreated.id);
       return;
     }
-    this.planningService.createOfficial(name).subscribe({
+    this.planningService.createOfficial(this.eventId, name).subscribe({
       next: official => {
         editor.handCreated = {name, id: official.id};
         this.save(official.id);

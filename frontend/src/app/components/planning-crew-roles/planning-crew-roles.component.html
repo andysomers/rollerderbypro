@@ -13,6 +13,7 @@
       @if (canEdit) {
         <app-planning-official-picker
           data-testid="role-add"
+          [eventId]="eventId"
           [officials]="officials"
           [title]="'Add ' + definition.name"
           (picked)="add(definition.code, $event)"

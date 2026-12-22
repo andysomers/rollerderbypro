@@ -161,13 +161,13 @@ describe('PlanningCrewComponent', () => {
     expect(comp.cellClass(1, row('OPR'))['choice-not-applied']).toBe(true);
   });
 
-  it('adds an official by hand to a cell: created in the pool and put in the place', () => {
+  it('adds an official by hand to a cell: created for the event and put in the place', () => {
     configure();
     comp.openEditor(1, row('OPR'));
     comp.startHand();
     comp.onHandName({target: {value: ' Newbie '}} as unknown as Event);
     comp.addByHand();
-    expect(service.createOfficial).toHaveBeenCalledWith('Newbie');
+    expect(service.createOfficial).toHaveBeenCalledWith(5, 'Newbie');
     expect(service.createCrew).toHaveBeenCalledWith({gameId: 1, position: 'OPR', slot: 1, officialId: 9});
   });
 

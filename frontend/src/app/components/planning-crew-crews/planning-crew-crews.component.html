@@ -62,6 +62,7 @@
             data-testid="member-official"
             placeholder="Official…"
             title="Choose an official"
+            [eventId]="eventId"
             [officials]="officials"
             [selection]="draftOfficial(crew)"
             (picked)="setOfficial(crew, $event)"

@@ -1,4 +1,4 @@
-"""Planning: the official pool, applications and game crews (skating and non-skating officials are never mixed)."""
+"""Planning: the officials of an event, applications and game crews (skating and non-skating officials are never mixed)."""
 from unittest import mock
 
 from rest_framework import status
@@ -11,7 +11,9 @@ from .tests import BASE, PlanningTestCase
 
 class OfficialsTestCase(PlanningTestCase):
     def make_official(self, name, **extra):
-        response = self.client.post(f'{BASE}/officials/', {'derbyName': name, **extra}, format='json')
+        """An official of the given event (eventId), else of the event made last (one is made when there is none yet)."""
+        event_id = extra.pop('eventId', None) or getattr(self, 'last_event_id', None) or self.make_event()['id']
+        response = self.client.post(f'{BASE}/officials/', {'derbyName': name, 'eventId': event_id, **extra}, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         return response.data
 
@@ -24,17 +26,35 @@ class OfficialsTestCase(PlanningTestCase):
         return self.client.post(f'{BASE}/crew/', {'gameId': game_id, 'officialId': official_id, 'position': position, **extra}, format='json')
 
 
-class OfficialPoolTest(OfficialsTestCase):
-    def test_officials_are_per_league_and_derby_names_are_unique_ignoring_case(self):
-        official = self.make_official('Danio  Rerio', pronouns='They/them', cvUrl='https://example.com/cv')
+class EventOfficialsTest(OfficialsTestCase):
+    def test_officials_belong_to_one_event_and_derby_names_are_unique_per_event_ignoring_case(self):
+        spring, autumn = self.make_event('Spring'), self.make_event('Autumn')
+        official = self.make_official('Danio  Rerio', eventId=spring['id'], pronouns='They/them', cvUrl='https://example.com/cv')
         self.assertEqual(official['derbyName'], 'Danio Rerio')
-        duplicate = self.client.post(f'{BASE}/officials/', {'derbyName': 'danio rerio'}, format='json')
+        duplicate = self.client.post(f'{BASE}/officials/', {'derbyName': 'danio rerio', 'eventId': spring['id']}, format='json')
         self.assertEqual(duplicate.status_code, status.HTTP_400_BAD_REQUEST)
+
+        # The same person in another event is a separate record, and each event lists only its own officials.
+        other = self.make_official('Danio Rerio', eventId=autumn['id'])
+        self.assertNotEqual(other['id'], official['id'])
+        self.assertEqual([o['id'] for o in self.client.get(f'{BASE}/officials/?eventId={spring["id"]}').data], [official['id']])
+        self.assertEqual([o['id'] for o in self.client.get(f'{BASE}/officials/?eventId={autumn["id"]}').data], [other['id']])
+        moved = self.client.put(f'{BASE}/officials/?id={official["id"]}', {'eventId': autumn['id']}, format='json')
+        self.assertEqual(moved.status_code, status.HTTP_400_BAD_REQUEST)
 
         self.user.current_tenant = self.tenant_away
         self.user.save()
         self.assertEqual(self.client.get(f'{BASE}/officials/').data, [])
-        self.make_official('Danio Rerio')
+
+    def test_an_official_of_another_event_cannot_be_put_in_a_crew_or_role_or_application(self):
+        spring, autumn = self.make_event('Spring'), self.make_event('Autumn')
+        game = self.client.post(f'{BASE}/games/', {'eventId': spring['id'], 'startTime': '2026-04-12T10:00:00Z'}, format='json').data
+        stranger = self.make_official('Quagga', eventId=autumn['id'])
+        self.assertEqual(self.assign(game['id'], stranger['id'], 'HR').status_code, status.HTTP_400_BAD_REQUEST)
+        application = {'eventId': spring['id'], 'officialId': stranger['id'], 'appliesSo': True}
+        self.assertEqual(self.client.post(f'{BASE}/applications/', application, format='json').status_code, status.HTTP_400_BAD_REQUEST)
+        role = {'eventId': spring['id'], 'role': 'THREF', 'officialId': stranger['id']}
+        self.assertEqual(self.client.post(f'{BASE}/event-roles/', role, format='json').status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_hand_edits_are_remembered_so_that_imports_leave_them_alone(self):
         official = self.make_official('Quagga')

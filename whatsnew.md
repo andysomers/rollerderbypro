@@ -4,6 +4,10 @@
 
 ## 2026-12-22
 
+### Planning: officials belong to one event
+
+There is no shared pool of officials any more. Every official belongs to a single event, so someone who applies to several events has a separate record in each (their derby name only has to be unique within an event). Importing the officials sheet matches only against this event, and "Add by hand…" in the crew grid adds the official to this event only. Existing officials were split per event, with their applications, crews, roles and pins moved along.
+
 ### Planning: notes on officials
 
 Every official who applied for an event can now have notes. Click the official's name to add, edit or remove them, also for active officials. Choosing Withdrawn or Not considered opens a small overlay with an optional note instead of leaving a reason field on the page. The status is no longer repeated in brackets behind the name, the status dropdown already shows it.

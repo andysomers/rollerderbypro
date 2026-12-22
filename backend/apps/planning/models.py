@@ -118,8 +118,11 @@ class RosterEntry(models.Model):
 
 
 class Official(models.Model):
-    """A referee or non-skating official in a league's pool (no legal name or phone number is stored)."""
-    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name='planning_officials', db_column='tenantId')
+    """A referee or non-skating official of one event (no legal name or phone number is stored).
+
+    There is no pool: someone who applies to several events has a separate record in each of them.
+    """
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='officials', db_column='eventId')
     derby_name = models.CharField(max_length=100, db_column='derbyName')
     pronouns = models.CharField(max_length=50, blank=True, default='')
     league_name = models.CharField(max_length=100, blank=True, default='', db_column='leagueName')
@@ -134,6 +137,7 @@ class Official(models.Model):
     class Meta:
         db_table = 'planningOfficial'
         ordering = ['derby_name']
+        unique_together = ['event', 'derby_name']
 
     def __str__(self):
         return self.derby_name

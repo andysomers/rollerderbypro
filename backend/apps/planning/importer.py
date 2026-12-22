@@ -102,6 +102,7 @@ def import_officials(tenant, event, parsed, apply_for=()):
             summary['cvTextOnly'].append(item['derby_name'])
         incoming = {
             'applies_so': item['applies_so'], 'applies_nso': item['applies_nso'], 'positions': item['positions'],
+            'position_levels': item['position_levels'],
             'remarks': item['remarks'], 'email': item['email'] if keep_email else '',
         }
         application = OfficialApplication.objects.filter(event=event, official=official).first()

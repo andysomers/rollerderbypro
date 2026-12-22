@@ -16,5 +16,8 @@ urlpatterns = [
     path('import/preview/', views.import_preview, name='planning-import-preview'),
     path('import/<kind>/', views.import_sheet, name='planning-import'),
     path('crew/changes/', views.crew_changes, name='planning-crew-changes'),
+    path('changes/', views.event_changes, name='planning-changes'),
+    path('crew/revert/', views.crew_revert, name='planning-crew-revert'),
+    path('crew/totals/', views.crew_totals, name='planning-crew-totals'),
     path('rosters/', views.rosters, name='planning-rosters'),
 ]

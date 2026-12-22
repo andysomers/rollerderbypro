@@ -5,7 +5,7 @@ Same conventions as the stats app: query parameters (`?id=`, `?eventId=`), scope
 everything limited to the active tenant.
 """
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import Exists, F, Max, OuterRef
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -18,7 +18,7 @@ from apps.users.scopes import Scope, get_scopes_for_user
 from . import importer, sheets
 from .purge import purge_if_due
 from .models import Charter, CharterSkater, CrewAssignment, CrewChange, Event, Official, OfficialApplication, PlannedGame, RosterEntry
-from .positions import POSITIONS, SLOTS
+from .positions import KIND, POSITIONS, SLOTS
 from .serializers import (
     CharterSerializer, CharterSkaterSerializer, CrewAssignmentSerializer, EventSerializer, OfficialApplicationSerializer,
     OfficialSerializer, PlannedGameSerializer,
@@ -223,8 +223,16 @@ def actor_name(user):
     return (user.display_name or user.username)[:150]
 
 
-def log_change(game, user, text):
-    CrewChange.objects.create(game=game, by_name=actor_name(user), text=text[:300])
+def snapshot(entry):
+    """A place as the change history keeps it, enough to put the same official back in the same place."""
+    return {'officialId': entry.official_id, 'officialName': entry.official_name, 'pronouns': entry.pronouns, 'position': entry.position, 'slot': entry.slot}
+
+
+def log_change(game, user, text, action='', before=None, after=None, entry=None, reverts=None):
+    """One line of the history. `entry` is the cell after the change (its version is what a revert checks); None when it was removed."""
+    return CrewChange.objects.create(
+        game=game, by_name=actor_name(user), text=text[:300], action=action, before=before, after=after,
+        entry_id=entry.id if entry is not None else None, version_after=entry.version if entry is not None else None, reverts=reverts)
 
 
 def crew_conflict(message, current=None):
@@ -259,8 +267,12 @@ def crew(request):
                 return Response(CrewAssignmentSerializer(entries.get(id=object_id)).data)
             except (CrewAssignment.DoesNotExist, ValueError, OverflowError):
                 return not_found()
-        game_id = int_param(request.query_params, 'gameId')
-        return Response(CrewAssignmentSerializer(entries if game_id is None else entries.filter(game_id=game_id), many=True).data)
+        game_id, event_id = int_param(request.query_params, 'gameId'), int_param(request.query_params, 'eventId')
+        if game_id is not None:
+            entries = entries.filter(game_id=game_id)
+        if event_id is not None:
+            entries = entries.filter(game__event_id=event_id)
+        return Response(CrewAssignmentSerializer(entries.select_related('game'), many=True).data)
 
     if request.method == 'POST':
         error = foreign_id_error(request.data, user)
@@ -283,7 +295,7 @@ def crew(request):
                 if slot in taken:
                     return crew_conflict(f'{position} {slot} was just filled by someone else.')
                 entry = serializer.save(slot=slot, updated_by_name=actor_name(user))
-                log_change(game, user, f'added {describe_entry(entry)}')
+                log_change(game, user, f'added {describe_entry(entry)}', CrewChange.ADD, None, snapshot(entry), entry)
         except IntegrityError:
             return crew_conflict(f'{position} was just changed by someone else. Reload and try again.')
         return Response(CrewAssignmentSerializer(entry).data, status=status.HTTP_201_CREATED)
@@ -308,7 +320,7 @@ def crew(request):
         error = check_in_scope(serializer, user)
         if error:
             return error
-        before = describe_entry(entry)
+        before, before_snapshot = describe_entry(entry), snapshot(entry)
         try:
             with transaction.atomic():
                 bumped = CrewAssignment.objects.filter(pk=entry.pk, version=version).update(
@@ -329,7 +341,8 @@ def crew(request):
                         return Response({'position': f'All {SLOTS[new_position]} place(s) for {new_position} are filled'}, status=status.HTTP_400_BAD_REQUEST)
                     extra['slot'] = free
                 entry = serializer.save(**extra)
-                log_change(entry.game, user, f'changed {before} to {describe_entry(entry)}')
+                entry.refresh_from_db()
+                log_change(entry.game, user, f'changed {before} to {describe_entry(entry)}', CrewChange.CHANGE, before_snapshot, snapshot(entry), entry)
         except IntegrityError:
             return crew_conflict('That place was just filled by someone else.', CrewAssignment.objects.filter(pk=entry.pk).first())
         return Response(CrewAssignmentSerializer(entry).data)
@@ -346,28 +359,166 @@ def crew(request):
             current = CrewAssignment.objects.filter(pk=entry.pk).first()
             who = f' by {current.updated_by_name}' if current and current.updated_by_name else ''
             return crew_conflict(f'This entry was changed{who} while you were looking at it. It was not removed.', current)
-        log_change(entry.game, user, f'removed {describe_entry(entry)}')
+        log_change(entry.game, user, f'removed {describe_entry(entry)}', CrewChange.REMOVE, snapshot(entry), None)
     return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def change_data(change):
+    return {
+        'id': change.id, 'gameId': change.game_id, 'by': change.by_name, 'text': change.text, 'at': change.at, 'action': change.action,
+        'before': change.before, 'after': change.after, 'revertsId': change.reverts_id,
+        # Lines from before the structured history cannot be put back.
+        'revertible': bool(change.action) and not getattr(change, 'is_reverted', False),
+        'reverted': getattr(change, 'is_reverted', False),
+    }
+
+
+def changes_with_state(qs):
+    return qs.annotate(is_reverted=Exists(CrewChange.objects.filter(reverts_id=OuterRef('pk'))))
+
+
+def change_rows(request):
+    """The changes asked for with ?gameId= and/or ?eventId=: the latest 50 (oldest first), or with `after` the next 50 after that id."""
+    game_id, event_id = int_param(request.query_params, 'gameId'), int_param(request.query_params, 'eventId')
+    changes = CrewChange.objects.filter(game__in=scoped_games(request.user))
+    if game_id is not None:
+        changes = changes.filter(game_id=game_id)
+    if event_id is not None:
+        changes = changes.filter(game__event_id=event_id)
+    after = int_param(request.query_params, 'after')
+    if after is None:
+        return changes, list(changes_with_state(changes).order_by('-id')[:50])[::-1], None
+    changes = changes.filter(id__gt=after)
+    return changes, list(changes_with_state(changes).order_by('id')[:50]), after  # the oldest ones after the client's last change
 
 
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def crew_changes(request):
-    """The latest changes to a game's crew (newest 50), or with `after` the next 50 after that change id (oldest first)."""
+    """The change history of a game (`gameId`), or of an event (`eventId`): a list, oldest first (see change_rows)."""
     if not can(request.user, Scope.PLANNING_READ):
         return forbidden()
-    game_id = int_param(request.query_params, 'gameId')
-    changes = CrewChange.objects.filter(game__in=scoped_games(request.user))
-    if game_id is not None:
-        changes = changes.filter(game_id=game_id)
-    after = int_param(request.query_params, 'after')
-    if after is not None:
-        changes = changes.filter(id__gt=after)
-    if after is not None:
-        rows = list(changes.order_by('id')[:50])  # the oldest ones after the client's last change: a long gap is caught up over several polls
-    else:
-        rows = list(changes.order_by('-id')[:50])[::-1]
-    return Response([{'id': c.id, 'by': c.by_name, 'text': c.text, 'at': c.at} for c in rows])
+    return Response([change_data(c) for c in change_rows(request)[1]])
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def event_changes(request):
+    """The event-wide change feed for polling every few seconds: {'changes': [...], 'cursor': id}.
+
+    Send the cursor back as `after`; the changes name the games (and places) to reload. Without `after` the latest 50 come first, so a
+    client starts with the cursor from its first answer. A long gap is caught up over several polls.
+    """
+    if not can(request.user, Scope.PLANNING_READ):
+        return forbidden()
+    if int_param(request.query_params, 'eventId') is None:
+        return Response({'eventId': 'Send the event to follow'}, status=status.HTTP_400_BAD_REQUEST)
+    changes, rows, after = change_rows(request)
+    cursor = rows[-1].id if rows else (after if after is not None and after >= 0 else changes.aggregate(Max('id'))['id__max'] or 0)
+    return Response({'changes': [change_data(c) for c in rows], 'cursor': cursor})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def crew_revert(request):
+    """Undo one change of the history. The undo is itself a change in the history (and can be undone again).
+
+    Body: {'changeId'}. Refused with 409 when the cell was changed since (its version moved on), when the place is taken or when the
+    change was already undone, and with 400 for a line from before the structured history.
+    """
+    user = request.user
+    if not can(user, Scope.PLANNING_WRITE):
+        return forbidden()
+    change_id = request.data.get('changeId') if isinstance(request.data, dict) else None
+    if not isinstance(change_id, int) or isinstance(change_id, bool):
+        return Response({'changeId': 'Send the id of the change to undo'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        with transaction.atomic():
+            try:
+                change = CrewChange.objects.select_related('game').select_for_update().get(id=change_id, game__in=scoped_games(user))
+            except CrewChange.DoesNotExist:
+                return not_found()
+            if not change.action:
+                return Response({'error': 'This line is from before the history could be undone'}, status=status.HTTP_400_BAD_REQUEST)
+            if CrewChange.objects.filter(reverts=change).exists():
+                return crew_conflict('This change was already undone.')
+            game, before, after = change.game, change.before, change.after
+            current = CrewAssignment.objects.filter(pk=change.entry_id).first() if after is not None else None
+            if after is not None and (current is None or current.version != change.version_after):
+                who = f' by {current.updated_by_name}' if current and current.updated_by_name else ''
+                return crew_conflict(f'This place was changed{who} after this change, so it was not undone.', current)
+            if before is None:  # an addition: take the entry out again
+                text, restored = f'undid: removed {describe_entry(current)}', None
+                current.delete()
+            else:  # a removal or a change: put the old official back in the old place
+                taken = CrewAssignment.objects.filter(game=game, position=before['position'], slot=before['slot']).exclude(pk=getattr(current, 'pk', None)).first()
+                if taken is not None:
+                    return crew_conflict(f'{before["position"]} {before["slot"]} is filled by {taken.official_name or "someone"} now, so it was not restored.', taken)
+                official = scoped_officials(user).filter(pk=before['officialId']).first() if before['officialId'] else None
+                values = {'official': official, 'official_name': before['officialName'], 'pronouns': before['pronouns'],
+                          'position': before['position'], 'slot': before['slot']}
+                same_person = CrewAssignment.objects.filter(game=game, official=official, position=before['position']).exclude(pk=getattr(current, 'pk', None))
+                if official is not None and same_person.exists():
+                    return crew_conflict(f'{official.derby_name} already has {before["position"]} in this game, so it was not restored.')
+                if current is None:
+                    restored = CrewAssignment.objects.create(game=game, updated_by_name=actor_name(user), **values)
+                else:
+                    for field, value in values.items():
+                        setattr(current, field, value)
+                    current.version += 1
+                    current.updated_by_name = actor_name(user)
+                    current.save()
+                    restored = current
+                text = f'undid: {"put back" if current is None else "changed back to"} {describe_entry(restored)}'
+            reverted = log_change(game, user, text, CrewChange.ADD if before is not None and after is None else CrewChange.REMOVE if before is None else CrewChange.CHANGE,
+                                  after, before, restored, reverts=change)
+    except IntegrityError:
+        return crew_conflict('That place was just changed by someone else. Reload and try again.')
+    return Response(change_data(changes_with_state(CrewChange.objects.filter(pk=reverted.pk)).get()))
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def crew_totals(request):
+    """Running totals per official for an event (`eventId`): games worked (alternates count), distinct positions (OPR 1 and OPR 2 are one),
+    games per day, and the positions the official applied for with their choice level. Applicants who are not planned yet show with zeros."""
+    if not can(request.user, Scope.PLANNING_READ):
+        return forbidden()
+    try:
+        event = scoped_events(request.user).get(id=request.query_params.get('eventId'))
+    except (Event.DoesNotExist, ValueError, TypeError, OverflowError):
+        return not_found()
+    rows = {}
+
+    def row_for(key, official_id, name, pronouns):
+        return rows.setdefault(key, {
+            'officialId': official_id, 'name': name, 'pronouns': pronouns, 'gamesWorked': 0, 'distinctPositions': 0, 'positions': [],
+            'gamesPerDay': {}, 'applied': [], 'status': None, 'kinds': []})
+
+    for application in OfficialApplication.objects.filter(event=event).select_related('official'):
+        official = application.official
+        row = row_for(('official', official.id), official.id, official.derby_name, official.pronouns)
+        row['status'] = application.status
+        row['applied'] = [{'position': code, 'choice': {1: 'first', 2: 'second'}.get(application.position_levels.get(code), 'applied')} for code in application.positions]
+    played = {}
+    for entry in CrewAssignment.objects.filter(game__event=event).select_related('game'):
+        key = ('official', entry.official_id) if entry.official_id else ('name', entry.official_name.casefold())
+        row = row_for(key, entry.official_id, entry.official_name, entry.pronouns)
+        if entry.official_id and not row['name']:
+            row['name'] = entry.official_name
+        games = played.setdefault(key, {})
+        games[entry.game_id] = timezone.localtime(entry.game.start_time).date().isoformat()
+        if entry.position not in row['positions']:
+            row['positions'].append(entry.position)
+    for key, games in played.items():
+        row = rows[key]
+        row['gamesWorked'] = len(games)
+        row['distinctPositions'] = len(row['positions'])
+        for day in games.values():
+            row['gamesPerDay'][day] = row['gamesPerDay'].get(day, 0) + 1
+        row['kinds'] = sorted({KIND[code] for code in row['positions']})
+        row['positions'].sort(key=list(KIND).index)
+    return Response(sorted(rows.values(), key=lambda r: (-r['gamesWorked'], r['name'].casefold())))
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])

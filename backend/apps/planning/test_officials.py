@@ -41,7 +41,8 @@ class OfficialPoolTest(OfficialsTestCase):
 
     def test_positions_list_has_skating_and_non_skating_kinds(self):
         kinds = {p['code']: p['kind'] for p in self.client.get(f'{BASE}/positions/').data}
-        self.assertEqual((kinds['HR'], kinds['JT'], kinds['ALT'], kinds['ALTN']), ('so', 'nso', 'so', 'nso'))
+        self.assertEqual((kinds['HR'], kinds['JT'], kinds['ALT'], kinds['ALTNSO']), ('so', 'nso', 'so', 'nso'))
+        self.assertNotIn('STATS', kinds)  # an event role, not a place on a game crew
 
     def test_application_keeps_positions_and_rejects_unknown_ones_and_double_applications(self):
         event = self.make_event()
@@ -133,13 +134,14 @@ class CrewTest(OfficialsTestCase):
         self.assertEqual(self.client.post(f'{BASE}/crew/', body, format='json').status_code, status.HTTP_201_CREATED)
         self.assertEqual(self.client.post(f'{BASE}/crew/', body, format='json').status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_application_positions_must_match_what_was_ticked(self):
+    def test_an_application_for_the_other_kind_of_position_is_kept_with_a_warning_and_counts_for_both(self):
         event = self.make_event()
         official = self.make_official('Quagga')
         body = {'eventId': event['id'], 'officialId': official['id'], 'appliesNso': True, 'positions': ['HR', 'JT']}
-        self.assertEqual(self.client.post(f'{BASE}/applications/', body, format='json').status_code, status.HTTP_400_BAD_REQUEST)
-        body['appliesSo'] = True
-        self.assertEqual(self.client.post(f'{BASE}/applications/', body, format='json').status_code, status.HTTP_201_CREATED)
+        response = self.client.post(f'{BASE}/applications/', body, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertTrue(response.data['appliesSo'] and response.data['appliesNso'])
+        self.assertIn('skating', response.data['warnings'][0])
 
     def test_saving_an_official_unchanged_does_not_count_as_a_hand_edit(self):
         official = self.make_official('Quagga', pronouns='He/him')

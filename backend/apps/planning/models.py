@@ -139,6 +139,9 @@ class OfficialApplication(models.Model):
     applies_so = models.BooleanField(default=False, db_column='appliesSo')
     applies_nso = models.BooleanField(default=False, db_column='appliesNso')
     positions = models.JSONField(default=list, blank=True)
+    # {position code: 1 or 2}: 1 = "I apply", 2 = "I apply, but prefer another position". Empty for applications made before the
+    # choice levels existed (and for hand-made ones): those positions just count as applied.
+    position_levels = models.JSONField(default=dict, blank=True, db_column='positionLevels')
     remarks = models.TextField(blank=True, default='')
     # A withdrawn or excluded application stays in the list but cannot be used for the crew, and an import never reactivates it.
     status = models.CharField(max_length=20, choices=STATUSES, default=ACTIVE)
@@ -174,11 +177,24 @@ class CrewAssignment(models.Model):
 
 
 class CrewChange(models.Model):
-    """A line in the "who changed what" feed of a game's crew (it survives deleted entries)."""
+    """A line in the "who changed what" feed of a game's crew (it survives deleted entries).
+
+    `before` / `after` hold the place as it was and became ({officialId, officialName, pronouns, position, slot}, None for an
+    empty place), which is what a revert needs. `entry_id` and `version_after` identify the cell, so a revert can refuse when
+    the cell changed since. Lines from before this existed have neither and cannot be reverted.
+    """
+    ADD, CHANGE, REMOVE = 'add', 'change', 'remove'
     game = models.ForeignKey(PlannedGame, on_delete=models.CASCADE, related_name='crew_changes', db_column='gameId')
     by_name = models.CharField(max_length=150, db_column='byName')
     text = models.CharField(max_length=300)
     at = models.DateTimeField(auto_now_add=True)
+    action = models.CharField(max_length=10, blank=True, default='')
+    before = models.JSONField(null=True, blank=True)
+    after = models.JSONField(null=True, blank=True)
+    entry_id = models.PositiveIntegerField(null=True, blank=True, db_column='entryId')
+    version_after = models.PositiveIntegerField(null=True, blank=True, db_column='versionAfter')
+    # Set on a change that undoes another one.
+    reverts = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='reverted_by', db_column='revertsId')
 
     class Meta:
         db_table = 'planningCrewChange'

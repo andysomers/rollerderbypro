@@ -19,7 +19,7 @@ test('planning: officials crew and withdrawn applications', async ({page}) => {
   // Both applications are listed with the positions they asked for.
   await page.goto(`/#/planning/${event.id}/officials`);
   await expect(page.getByTestId('planning-application-row')).toHaveCount(2);
-  await expect(applicationRow(names[0])).toContainText('Head Referee');
+  await expect(applicationRow(names[0])).toContainText('HR, IPR');
 
   // Plan both officials in the game's crew.
   await page.goto(`/#/planning/${event.id}/games/${game.id}`);
@@ -32,8 +32,8 @@ test('planning: officials crew and withdrawn applications', async ({page}) => {
     await expect(crewRow(name)).toContainText(position);
   }
 
-  // The same official cannot take a second place in this game.
-  await pickInSelect(page, crewSelects.nth(0), 'Jammer Referee');
+  // The same official cannot be both a skating and a non-skating official in this game.
+  await pickInSelect(page, crewSelects.nth(0), 'Jam Timer');
   await pickInSelect(page, crewSelects.nth(1), names[0]);
   await page.getByTestId('add-crew').click();
   await expect(page.getByTestId('crew-error')).toBeVisible();
@@ -46,13 +46,11 @@ test('planning: officials crew and withdrawn applications', async ({page}) => {
   await expect(applicationRow(names[1]).getByTestId('application-crew-warning')).toContainText('1 crew place');
   await expect(applicationRow(names[0]).getByTestId('application-status')).toHaveCount(0);
 
-  // They are removed from the crew, after which a withdrawn official can no longer be added.
+  // They are removed from the crew, after which the withdrawn official is no longer offered for the game.
   await page.goto(`/#/planning/${event.id}/games/${game.id}`);
   await crewRow(names[1]).getByTestId('remove-crew').click();
   await expect(page.getByTestId('crew-row')).toHaveCount(1);
-  await pickInSelect(page, crewSelects.nth(0), 'Inside Pack Referee');
-  await pickInSelect(page, crewSelects.nth(1), names[1]);
-  await page.getByTestId('add-crew').click();
-  await expect(page.getByTestId('crew-error')).toContainText('withdrew the application');
-  await expect(page.getByTestId('crew-row')).toHaveCount(1);
+  await crewSelects.nth(1).click();
+  await expect(page.locator('.dialog')).toContainText(names[0]);
+  await expect(page.locator('.dialog')).not.toContainText(names[1]);
 });

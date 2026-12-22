@@ -1,4 +1,6 @@
 """Serializers for planning models (camelCase, like the stats app)."""
+import zoneinfo
+
 from rest_framework import serializers
 
 from apps.stats.models import Team, Skater
@@ -26,10 +28,19 @@ class EventSerializer(serializers.ModelSerializer):
     endDate = serializers.DateField(source='end_date')
     contactRetentionWeeks = serializers.IntegerField(
         source='contact_retention_weeks', min_value=0, max_value=52, required=False)
+    timeZone = serializers.CharField(source='time_zone', required=False, allow_blank=True, max_length=64)
+
+    def validate_timeZone(self, value):
+        if value:
+            try:
+                zoneinfo.ZoneInfo(value)
+            except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+                raise serializers.ValidationError('Unknown time zone') from None
+        return value
 
     class Meta:
         model = Event
-        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'contactRetentionWeeks']
+        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'contactRetentionWeeks', 'timeZone']
 
     def validate(self, attrs):
         start = attrs.get('start_date', getattr(self.instance, 'start_date', None))
@@ -488,8 +499,8 @@ class EventRoleSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({'eventId': 'A role cannot be moved to another event'})
         if attrs.get('slot', 0) > EVENT_ROLE_SLOTS[role]:
             raise serializers.ValidationError({'slot': f'{role} has {EVENT_ROLE_SLOTS[role]} place(s) in an event'})
-        if instance is None and 'slot' not in attrs:  # the lowest free place
-            taken = set(EventRole.objects.filter(event=event, role=role).values_list('slot', flat=True))
+        if 'slot' not in attrs and (instance is None or role != instance.role):  # the lowest free place (also when the role changes)
+            taken = set(EventRole.objects.filter(event=event, role=role).exclude(pk=getattr(instance, 'pk', None)).values_list('slot', flat=True))
             slot = next((n for n in range(1, EVENT_ROLE_SLOTS[role] + 1) if n not in taken), None)
             if slot is None:
                 raise serializers.ValidationError({'role': f'All {EVENT_ROLE_SLOTS[role]} place(s) for {role} are filled'})

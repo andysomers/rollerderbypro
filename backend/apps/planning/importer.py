@@ -185,6 +185,9 @@ def import_igrf(event, parsed, timezone_name='UTC'):
         zone = zoneinfo.ZoneInfo(timezone_name)
     except (zoneinfo.ZoneInfoNotFoundError, ValueError):
         zone = zoneinfo.ZoneInfo('UTC')
+    if not event.time_zone and timezone_name != 'UTC' and zone.key == timezone_name:
+        event.time_zone = timezone_name  # the days of this event's games are counted in the zone the sheet's times are in
+        event.save(update_fields=['time_zone'])
     start = parsed['start'] and parsed['start'].replace(tzinfo=zone).astimezone(datetime.timezone.utc)
     if game is None:
         game = PlannedGame(event=event, home_charter=charters[0], away_charter=charters[1])

@@ -530,7 +530,7 @@ def crew_totals(request):
         if entry.official_id and not row['name']:
             row['name'] = entry.official_name
         games = played.setdefault(key, {})
-        games[entry.game_id] = timezone.localtime(entry.game.start_time).date().isoformat()
+        games[entry.game_id] = event.local_day(entry.game.start_time).isoformat()
         if entry.position not in row['positions']:
             row['positions'].append(entry.position)
     for key, games in played.items():

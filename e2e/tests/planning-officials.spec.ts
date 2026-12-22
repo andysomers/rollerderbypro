@@ -10,7 +10,7 @@ test('planning: withdrawn applications warn about crew places', async ({page}) =
   const names = [`Ref One ${s}`, `Ref Two ${s}`];
   const officialIds: Record<string, number> = {};
   for (const derbyName of names) {
-    const official = await api.post('planning/officials/', {derbyName});
+    const official = await api.post('planning/officials/', {eventId: event.id, derbyName});
     officialIds[derbyName] = official.id;
     await api.post('planning/applications/', {eventId: event.id, officialId: official.id, appliesSo: true, positions: ['HR', 'IPR']});
   }

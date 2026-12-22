@@ -13,7 +13,7 @@ test('planning: crew grid', async ({page}) => {
   }
   const names = [`Quagga ${s}`, `Denial ${s}`];
   for (const [index, derbyName] of names.entries()) {
-    const official = await api.post('planning/officials/', {derbyName});
+    const official = await api.post('planning/officials/', {eventId: event.id, derbyName});
     await api.post('planning/applications/', {eventId: event.id, officialId: official.id, appliesSo: true, positions: ['HR', 'OPR'], positionLevels: {HR: index + 1}});
   }
   const cell = (gameIndex: number, label: string) => page.locator(`[data-cell="${games[gameIndex].id}|${label}"]`);
@@ -52,7 +52,7 @@ test('planning: crew grid', async ({page}) => {
   await page.getByTestId('revert-change').first().click();
   await expect(cell(2, 'OPR 1')).toHaveText('');
 
-  // Someone who is not in the pool is added by hand from the cell: they are put in the place and show as "did not apply".
+  // Someone who has no application is added by hand from the cell: they are put in the place and show as "did not apply".
   await cell(2, 'OPR 1').click();
   await page.getByTestId('cell-hand').click();
   await page.getByTestId('cell-hand-name').fill(`Handmade ${s}`);

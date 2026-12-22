@@ -14,7 +14,7 @@ from .tests import BASE
 
 class PurgeTest(OfficialsTestCase):
     def apply(self, event, name, email='x@example.com'):
-        official = Official.objects.filter(derby_name=name).first() or Official.objects.create(tenant=self.tenant_home, derby_name=name)
+        official = Official.objects.filter(event=event, derby_name=name).first() or Official.objects.create(event=event, derby_name=name)
         return OfficialApplication.objects.create(event=event, official=official, email=email, positions=['HR'], applies_so=True)
 
     def make_event_model(self, end, weeks=2, name='E'):
@@ -69,7 +69,7 @@ class PurgeTest(OfficialsTestCase):
     def test_no_email_is_stored_for_an_event_past_its_retention(self):
         from .models import Event
         old = Event.objects.create(tenant=self.tenant_home, name='Old', start_date=datetime.date(2020, 1, 1), end_date=datetime.date(2020, 1, 1))
-        official = Official.objects.create(tenant=self.tenant_home, derby_name='Ann')
+        official = Official.objects.create(event=old, derby_name='Ann')
         response = self.client.post(f'{BASE}/applications/', {'eventId': old.id, 'officialId': official.id, 'email': 'a@b.c'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         self.assertEqual(response.data['email'], '')

@@ -69,8 +69,8 @@ def find_charter(event, team_name, league_name=''):
 
 
 @transaction.atomic
-def import_officials(tenant, event, parsed, apply_for=()):
-    """Add new officials, update existing ones (matched by derby name) without touching hand-edited fields, and record applications.
+def import_officials(event, parsed, apply_for=()):
+    """Add new officials, update existing ones of this event (matched by derby name) without touching hand-edited fields, and record applications.
 
     An application of an official who is already planned in a crew of the event is not changed; the difference is returned in
     `conflicts` and applied only when its id is in `apply_for` (the user chose to).
@@ -78,14 +78,14 @@ def import_officials(tenant, event, parsed, apply_for=()):
     keep_email = not contacts_expired(event)
     summary = {'officialsCreated': 0, 'officialsUpdated': 0, 'applicationsCreated': 0, 'applicationsUpdated': 0, 'cvTextOnly': [], 'conflicts': [], 'applicationsKept': []}
     for item in parsed:
-        pool = Official.objects.filter(tenant=tenant)
+        pool = Official.objects.filter(event=event)
         official = pool.filter(sheet_name__iexact=item['derby_name']).first() or pool.filter(derby_name__iexact=item['derby_name']).first()
         if official is not None and not official.sheet_name:
             official.sheet_name = item['derby_name']
             official.save(update_fields=['sheet_name'])
         if official is None:
             official = Official.objects.create(
-                tenant=tenant, derby_name=item['derby_name'], sheet_name=item['derby_name'], pronouns=item['pronouns'], league_name=item['league_name'], cv_url=item['cv_url'])
+                event=event, derby_name=item['derby_name'], sheet_name=item['derby_name'], pronouns=item['pronouns'], league_name=item['league_name'], cv_url=item['cv_url'])
             summary['officialsCreated'] += 1
         else:
             changed = []
@@ -221,7 +221,7 @@ def import_igrf(event, parsed, timezone_name='UTC'):
     return summary
 
 
-def preview_tabs(tenant, sheet_id, facts=None):
+def preview_tabs(event, sheet_id, facts=None):
     """Recognise what each tab of the sheet is (an IGRF, the officials form answers or team rosters) and say what importing it would do."""
     items, problems = [], []
     tabs = sheets.fetch_tabs(sheet_id)
@@ -257,8 +257,9 @@ def preview_tabs(tenant, sheet_id, facts=None):
                 when = parsed['start'].strftime('%Y-%m-%d %H:%M') if parsed['start'] else 'no date'
                 summary = f'{home["team_name"]} vs {away["team_name"]}, game {parsed["game_number"] or 1}, {when}, {skating} skaters' + (f', {len(home["skaters"]) + len(away["skaters"]) - skating} not skating' if skating != len(home['skaters']) + len(away['skaters']) else '')
             elif kind == 'officials':
-                known = sum(1 for p in parsed if Official.objects.filter(tenant=tenant, derby_name__iexact=p['derby_name']).exists()
-                            or Official.objects.filter(tenant=tenant, sheet_name__iexact=p['derby_name']).exists())
+                known = 0 if event is None else sum(
+                    1 for p in parsed if Official.objects.filter(event=event, derby_name__iexact=p['derby_name']).exists()
+                    or Official.objects.filter(event=event, sheet_name__iexact=p['derby_name']).exists())
                 summary = f'{len(parsed)} applicants, {len(parsed) - known} new officials'
             else:
                 if not parsed:

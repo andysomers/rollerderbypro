@@ -15,6 +15,7 @@ describe('PlanningOfficialPickerComponent', () => {
         {provide: ElementRef, useValue: new ElementRef(document.createElement('div'))}
       ]});
     comp = TestBed.inject(PlanningOfficialPickerComponent);
+    comp.eventId = 5;
     comp.officials = [{id: 1, derbyName: 'Quagga'} as never];
     picked = vi.fn();
     comp.picked.subscribe(picked);
@@ -31,7 +32,7 @@ describe('PlanningOfficialPickerComponent', () => {
     comp.startAdding();
     comp.onName({target: {value: ' Newbie '}} as unknown as Event);
     comp.add();
-    expect(service.createOfficial).toHaveBeenCalledWith('Newbie');
+    expect(service.createOfficial).toHaveBeenCalledWith(5, 'Newbie');
     expect(picked).toHaveBeenCalledWith(9);
     expect(comp.adding).toBe(false);
   });

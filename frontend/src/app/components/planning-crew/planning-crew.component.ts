@@ -76,6 +76,7 @@ export interface Suggestion {
 type SidePanel = 'totals' | 'history' | 'crews' | 'proposal';
 
 const POLL_SECONDS = 5;
+const NOTICE_SECONDS = 3;
 const VIEW_KEY = 'planning.crewView';
 const POPUP_WIDTH = 260;
 const POPUP_HEIGHT = 340;
@@ -141,8 +142,8 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   editor?: CellEditor;
   /** The notes dialog of an official. */
   notesDialog?: {application: OfficialApplication; name: string; notes: string};
-  /** What others changed since you looked: shown above the grid until dismissed. */
-  notices: string[] = [];
+  /** Shows a small "someone else has made edits" note for a few seconds. */
+  othersEdited = false;
   /** Cells that changed under you, shown highlighted for a few seconds. */
   touched = new Set<string>();
 
@@ -151,6 +152,11 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   private poller?: Subscription;
   private screenSubscription?: Subscription;
   private pollBusy = false;
+  /** True while the grid is being loaded again: a poll then would see your own change as someone else's. */
+  private reloading = false;
+  /** Saves of yours that are on their way: a poll meanwhile could see them as someone else's changes. */
+  private saving = 0;
+  private noticeTimer?: ReturnType<typeof setTimeout>;
   private loadSubscription?: Subscription;
   /** Counts the loads: an answer to a poll that started before a load is out of date (the load sets the cursor again). */
   private generation = 0;
@@ -175,12 +181,14 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     this.screenSubscription?.unsubscribe();
     this.loadSubscription?.unsubscribe();
     this.timers.forEach(clearTimeout);
+    clearTimeout(this.noticeTimer);
   }
 
   /** Loads everything the grid shows. Used at the start and again after every change (yours or someone else's). */
   public load(): void {
     const id = this.eventId;
     this.generation++;
+    this.reloading = true;
     // A newer load replaces an older one that is still on its way, so a slow answer can never put old data back.
     this.loadSubscription?.unsubscribe();
     this.loadSubscription = forkJoin([
@@ -188,7 +196,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       this.planningService.getEventActions(),
       this.planningService.getGames(id),
       this.planningService.getPositions(),
-      this.planningService.getOfficials(),
+      this.planningService.getOfficials(id),
       this.planningService.getApplications(id),
       this.planningService.getEventCrew(id),
       this.planningService.getEventChanges(id),
@@ -212,18 +220,20 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
         this.roles = roles;
         this.links = links;
         this.loading = false;
+        this.reloading = false;
         this.updatePage();
       },
       error: () => {
         this.notificationService.show(Message.error('Failed to load the crew planning'));
         this.loading = false;
+        this.reloading = false;
       }
     });
   }
 
   /** Looks for changes by others; when there are any, the grid is loaded again and the cells that changed show it. */
   public poll(): void {
-    if (this.loading || this.pollBusy) {
+    if (this.loading || this.reloading || this.saving > 0 || this.pollBusy) {
       return;
     }
     this.pollBusy = true;
@@ -248,7 +258,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       const place = change.after ?? change.before;
       return place && change.gameId ? [{change, key: cellKey(change.gameId, place.position, place.slot)}] : [];
     });
-    this.notices = [...this.notices, ...changes.map(c => `${c.by} ${c.text}`)].slice(-5);
+    this.showNotice();
     touched.forEach(t => this.touched.add(t.key));
     const underEditor = this.editor && touched.find(t => t.key === this.editor!.key);
     if (this.editor && underEditor) {
@@ -258,8 +268,10 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     this.timers.push(setTimeout(() => touched.forEach(t => this.touched.delete(t.key)), 8000));
   }
 
-  public dismissNotices(): void {
-    this.notices = [];
+  private showNotice(): void {
+    this.othersEdited = true;
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => (this.othersEdited = false), NOTICE_SECONDS * 1000);
   }
 
   private setEntries(entries: CrewAssignment[]): void {
@@ -413,7 +425,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Adds the typed derby name to the pool (they did not apply) and puts them in the place. */
+  /** Adds the typed derby name as an official of this event (they did not apply) and puts them in the place. */
   public addByHand(): void {
     const editor = this.editor;
     const name = editor?.hand?.trim();
@@ -424,7 +436,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       this.save(editor.handCreated.id);
       return;
     }
-    this.planningService.createOfficial(name).subscribe({
+    this.planningService.createOfficial(this.eventId, name).subscribe({
       next: official => {
         editor.handCreated = {name, id: official.id};
         this.save(official.id);
@@ -504,11 +516,15 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       return;
     }
     const entry = editor.entry;
+    this.saving++;
+    this.generation++; // a poll already on its way may see this save: its answer is out of date
     const done = () => {
+      this.saving--;
       this.editor = undefined;
       this.load();
     };
     const failed = (error: {status?: number; error?: {message?: string; current?: CrewAssignment | null} & Record<string, unknown>}) => {
+      this.saving--;
       if (error?.status === 409) {
         editor.conflict = {
           message: error.error?.message ?? 'Someone else just changed this cell.',
@@ -598,10 +614,6 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       this.notesDialog = {application, name: this.officials.find(o => o.id === officialId)?.derbyName ?? '?', notes: application.statusNote};
       setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=status-note]')?.focus());
     }
-  }
-
-  public hasApplication(officialId?: number | null): boolean {
-    return !!officialId && this.applications.some(a => a.officialId === officialId);
   }
 
   public onNotesInput(event: Event): void {

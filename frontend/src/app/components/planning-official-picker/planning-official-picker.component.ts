@@ -4,7 +4,7 @@ import {SelectInfo} from '../../models/select-info';
 import {Official} from '../../models/planning/planning';
 import {SelectComponent} from '../select/select.component';
 
-/** Picks an official from the pool (with search), or adds one by hand: a derby name is typed and the official is created and picked. */
+/** Picks an official of the event (with search), or adds one by hand: a derby name is typed and the official is created and picked. */
 @Component({
   selector: 'app-planning-official-picker',
   templateUrl: './planning-official-picker.component.html',
@@ -16,6 +16,8 @@ export class PlanningOfficialPickerComponent {
   private planningService = inject(PlanningService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  /** The event whose officials these are: someone added by hand becomes an official of this event. */
+  @Input() eventId!: number;
   @Input() officials: Official[] = [];
   @Input() placeholder = 'Add official…';
   @Input() title = 'Choose an official';
@@ -56,7 +58,7 @@ export class PlanningOfficialPickerComponent {
     if (!name) {
       return;
     }
-    this.planningService.createOfficial(name).subscribe({
+    this.planningService.createOfficial(this.eventId, name).subscribe({
       next: official => {
         this.adding = false;
         this.picked.emit(official.id);

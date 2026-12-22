@@ -57,9 +57,7 @@ def scoped_charter_skaters(user):
 
 
 def scoped_officials(user):
-    if not user.current_tenant_id:
-        return Official.objects.none()
-    return Official.objects.filter(tenant_id=user.current_tenant_id)
+    return Official.objects.filter(event__in=scoped_events(user))
 
 
 def scoped_applications(user):
@@ -219,9 +217,7 @@ def officials(request):
         fields = {f for f in ('derby_name', 'pronouns', 'league_name', 'cv_url') if f in data and data[f] != getattr(instance, f)}
         return {'manual_fields': sorted(set(instance.manual_fields) | fields)}
 
-    return crud(
-        request, scoped_officials(request.user), OfficialSerializer,
-        on_create=lambda user, serializer: {'tenant_id': user.current_tenant_id}, on_update=on_update)
+    return crud(request, scoped_officials(request.user), OfficialSerializer, list_filter=by_event, on_update=on_update)
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])
@@ -473,9 +469,9 @@ def crew_revert(request):
                 taken = CrewAssignment.objects.filter(game=game, position=before['position'], slot=before['slot']).exclude(pk=getattr(current, 'pk', None)).first()
                 if taken is not None:
                     return crew_conflict(f'{before["position"]} {before["slot"]} is filled by {taken.official_name or "someone"} now, so it was not restored.', taken)
-                official = scoped_officials(user).filter(pk=before['officialId']).first() if before['officialId'] else None
+                official = scoped_officials(user).filter(pk=before['officialId'], event_id=game.event_id).first() if before['officialId'] else None
                 if before['officialId'] and official is None:
-                    return crew_conflict(f'{before["officialName"] or "This official"} is no longer in the pool, so it was not restored.')
+                    return crew_conflict(f'{before["officialName"] or "This official"} is no longer in this event, so it was not restored.')
                 values = {'official': official, 'official_name': before['officialName'], 'pronouns': before['pronouns'],
                           'position': before['position'], 'slot': before['slot']}
                 same_person = CrewAssignment.objects.filter(game=game, official=official, position=before['position']).exclude(pk=getattr(current, 'pk', None))
@@ -648,7 +644,7 @@ def import_sheet(request, kind):
 
     try:
         if kind == 'officials':
-            summary = importer.import_officials(user.current_tenant, event, parsed, apply_for)
+            summary = importer.import_officials(event, parsed, apply_for)
         elif kind == 'igrf':
             zone = request.data.get('timeZone')
             summary = importer.import_igrf(event, parsed, zone if isinstance(zone, str) else 'UTC')
@@ -672,9 +668,10 @@ def import_preview(request):
     if not isinstance(request.data, dict):
         return Response({'error': 'The body must be an object'}, status=status.HTTP_400_BAD_REQUEST)
     event_id = request.data.get('eventId')
+    event = None
     if event_id is not None:
         try:
-            scoped_events(user).get(id=event_id)
+            event = scoped_events(user).get(id=event_id)
         except (Event.DoesNotExist, ValueError, TypeError, OverflowError):
             return not_found()
     url = request.data.get('sheetUrl') or ''
@@ -683,7 +680,7 @@ def import_preview(request):
     try:
         sheet_id = sheets.sheet_id_from_url(url.strip())
         facts = {}
-        items = importer.preview_tabs(user.current_tenant, sheet_id, facts)
+        items = importer.preview_tabs(event, sheet_id, facts)
     except sheets.SheetProblem as problem:
         return Response({'status': 'needs-review', 'message': str(problem)})
     if not items:

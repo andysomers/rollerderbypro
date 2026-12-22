@@ -123,17 +123,17 @@ export class PlanningService {
     return this.http.get<PlanningPosition[]>(`${this.base}/positions/`);
   }
 
-  public getOfficials(): Observable<Official[]> {
-    return this.http.get<Official[]>(`${this.base}/officials/`);
+  public getOfficials(eventId: number): Observable<Official[]> {
+    return this.http.get<Official[]>(`${this.base}/officials/?eventId=${eventId}`);
   }
 
   public getOfficial(id: number): Observable<Official> {
     return this.http.get<Official>(`${this.base}/officials/?id=${id}`);
   }
 
-  /** Adds someone to the pool by hand (a derby name is all it takes); they have no application, so they show as "did not apply". */
-  public createOfficial(derbyName: string): Observable<Official> {
-    return this.http.post<Official>(`${this.base}/officials/`, {derbyName});
+  /** Adds someone to the event by hand (a derby name is all it takes); they have no application, so they show as "did not apply". */
+  public createOfficial(eventId: number, derbyName: string): Observable<Official> {
+    return this.http.post<Official>(`${this.base}/officials/`, {eventId, derbyName});
   }
 
   public updateOfficial(id: number, official: Partial<Official>): Observable<Official> {

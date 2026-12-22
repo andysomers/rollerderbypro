@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 from apps.users.scopes import Scope
 
-from .models import CrewAssignment, CrewChange, EventCrew, EventCrewMember, EventRole, GameCrew
+from .models import CrewAssignment, CrewChange, EventCrew, EventCrewMember, EventRole, GameCrew, Official
 from .positions import KIND, SLOTS
 from .proposal import build_proposal
 from .serializers import EventCrewMemberSerializer, EventCrewSerializer, EventRoleSerializer
@@ -101,7 +101,7 @@ def game_crew_data(link):
     return {'gameId': link.game_id, 'crewId': link.crew_id, 'pins': link.pins}
 
 
-def valid_pins(pins, user):
+def valid_pins(pins, event):
     """The cleaned list of game pins, or an error message."""
     if not isinstance(pins, list):
         return None, 'pins must be a list'
@@ -113,8 +113,8 @@ def valid_pins(pins, user):
         if not isinstance(slot, int) or isinstance(slot, bool) or not 1 <= slot <= SLOTS[pin['position']]:
             return None, f'{pin["position"]} has {SLOTS[pin["position"]]} place(s) in a game'
         if official_id is not None and (not isinstance(official_id, int) or isinstance(official_id, bool)
-                                        or not scoped_officials(user).filter(pk=official_id).exists()):
-            return None, 'Official not found in the active tenant'
+                                        or not Official.objects.filter(pk=official_id, event=event).exists()):
+            return None, 'Official not found in this event'
         cleaned[(pin['position'], slot)] = {'position': pin['position'], 'slot': slot, 'officialId': official_id}
     return list(cleaned.values()), None
 
@@ -154,7 +154,7 @@ def game_crews(request):
             if crew is None:
                 return Response({'crewId': 'Not found in this event'}, status=status.HTTP_400_BAD_REQUEST)
     if 'pins' in data:
-        pins, error = valid_pins(data['pins'], user)
+        pins, error = valid_pins(data['pins'], game.event)
         if error:
             return Response({'pins': error}, status=status.HTTP_400_BAD_REQUEST)
     before = link.crew if link else None
@@ -289,9 +289,9 @@ def free_moving_officials(game, places):
 
 def apply_place(game, user, place):
     """Put the proposed official in the place through the normal history. Returns why it was not done, or None."""
-    official = scoped_officials(user).filter(pk=place['officialId']).first()
+    official = scoped_officials(user).filter(pk=place['officialId'], event_id=game.event_id).first()
     if official is None:
-        return 'The official is no longer in the pool'
+        return 'The official is no longer in this event'
     try:
         with transaction.atomic():
             existing = place['current']

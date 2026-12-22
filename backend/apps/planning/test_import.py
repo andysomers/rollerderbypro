@@ -97,6 +97,15 @@ class OfficialsImportTest(ImportTestCase):
         application = OfficialApplication.objects.get(official=ann)
         self.assertEqual((application.positions, application.applies_nso), (['HR'], False))
 
+    def test_the_same_applicant_in_another_event_becomes_a_separate_official(self):
+        spring, autumn = self.make_event('Spring'), self.make_event('Autumn')
+        with fake_sheets({'2': OFFICIAL_ROWS}):
+            self.post_import('officials', spring['id'])
+            response = self.post_import('officials', autumn['id'])
+        self.assertEqual((response.data['officialsCreated'], response.data['applicationsCreated']), (2, 2))
+        self.assertEqual(Official.objects.filter(derby_name='Ann Onymous').count(), 2)
+        self.assertEqual(Official.objects.get(event_id=spring['id'], derby_name='Ann Onymous').applications.get().event_id, spring['id'])
+
     def test_pronouns_column_is_found_by_header_wherever_it_is(self):
         rows = [['Pronouns (not obligatory)'] + OFFICIAL_HEADER, ['they/them'] + OFFICIAL_ROWS[1]]
         event = self.make_event()

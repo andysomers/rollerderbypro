@@ -61,7 +61,7 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
         members[member.crew_id].append(member)
     links = {link.game_id: link for link in GameCrew.objects.filter(game__event=event)}
     applications = {a.official_id: a for a in OfficialApplication.objects.filter(event=event)}
-    pool = {o.id: o for o in Official.objects.filter(tenant_id=event.tenant_id)}
+    pool = {o.id: o for o in Official.objects.filter(event=event)}
 
     # The crew of each game: the chosen one, or (when asked) a suggestion for the games that have none.
     crew_of, suggested = {}, set()

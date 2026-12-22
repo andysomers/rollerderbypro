@@ -56,6 +56,7 @@ export const MAX_CHARTER_SKATERS = 20;
 
 export interface Official {
   id: number;
+  eventId: number;
   derbyName: string;
   pronouns: string;
   leagueName: string;

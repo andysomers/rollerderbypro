@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of, throwError} from 'rxjs';
+import {NEVER, of, throwError} from 'rxjs';
 import {PlanningCrewComponent} from './planning-crew.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -162,13 +162,13 @@ describe('PlanningCrewComponent', () => {
     expect(comp.cellClass(1, row('OPR'))['choice-not-applied']).toBe(true);
   });
 
-  it('adds an official by hand to a cell: created in the pool and put in the place', () => {
+  it('adds an official by hand to a cell: created for the event and put in the place', () => {
     configure();
     comp.openEditor(1, row('OPR'));
     comp.startHand();
     comp.onHandName({target: {value: ' Newbie '}} as unknown as Event);
     comp.addByHand();
-    expect(service.createOfficial).toHaveBeenCalledWith('Newbie');
+    expect(service.createOfficial).toHaveBeenCalledWith(5, 'Newbie');
     expect(service.createCrew).toHaveBeenCalledWith({gameId: 1, position: 'OPR', slot: 1, officialId: 9});
   });
 
@@ -255,7 +255,28 @@ describe('PlanningCrewComponent', () => {
     comp.poll();
     comp.load();
     answer({changes: [{id: 9, gameId: 1, by: 'Me', text: 'added Quagga as HR 1', at: '', after: {position: 'HR', slot: 1}}], cursor: 9});
-    expect(comp.notices).toEqual([]);
+    expect(comp.othersEdited).toBe(false);
+  });
+
+  it('does not poll while the grid reloads after your own change', () => {
+    configure();
+    service.getEventCrew.mockReturnValueOnce(NEVER);
+    comp.load();
+    service.getEventChanges.mockClear();
+    comp.poll();
+    expect(service.getEventChanges).not.toHaveBeenCalled();
+    expect(comp.othersEdited).toBe(false);
+  });
+
+  it('does not take your own save for someone else\'s change when a poll is on its way', () => {
+    configure();
+    let answer: (feed: unknown) => void = () => undefined;
+    service.getEventChanges.mockReturnValueOnce({subscribe: (observer: {next: (feed: unknown) => void}) => (answer = observer.next)});
+    comp.poll();
+    comp.openEditor(1, row('OPR'));
+    comp.pick(officials[1] as never);
+    answer({changes: [{id: 9, gameId: 1, by: 'Me', text: 'added Zebra as OPR 1', at: '', after: {position: 'OPR', slot: 1}}], cursor: 9});
+    expect(comp.othersEdited).toBe(false);
   });
 
   it('keeps their change when you choose to', () => {
@@ -296,23 +317,27 @@ describe('PlanningCrewComponent', () => {
       })
     );
     service.getEventChanges.mockReturnValueOnce(of({changes: [], cursor: 8})); // the reload after the change
+    vi.useFakeTimers();
     comp.poll();
     expect(service.getEventChanges).toHaveBeenCalledWith(5, 7);
-    expect(comp.notices).toEqual(['Ann changed Quagga to Denial as HR 1']);
+    expect(comp.othersEdited).toBe(true);
     expect(comp.cellClass(1, row('HR'))['touched']).toBe(true);
     expect(comp.editor?.changedBy).toBe('Ann');
     expect(service.getEventCrew).toHaveBeenCalledTimes(2);
     comp.poll();
     expect(service.getEventChanges).toHaveBeenLastCalledWith(5, 8);
-    comp.dismissNotices();
-    expect(comp.notices).toEqual([]);
+    vi.advanceTimersByTime(2900);
+    expect(comp.othersEdited).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(comp.othersEdited).toBe(false);
+    vi.useRealTimers();
   });
 
   it('does not reload when nobody changed anything', () => {
     configure();
     comp.poll();
     expect(service.getEventCrew).toHaveBeenCalledTimes(1);
-    expect(comp.notices).toEqual([]);
+    expect(comp.othersEdited).toBe(false);
   });
 
   it('is view only without the edit action', () => {

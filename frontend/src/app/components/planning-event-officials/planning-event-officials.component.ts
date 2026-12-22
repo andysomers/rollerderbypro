@@ -47,7 +47,7 @@ export class PlanningEventOfficialsComponent implements OnInit {
     forkJoin([
       this.planningService.getEvent(this.eventId),
       this.planningService.getEventActions(),
-      this.planningService.getOfficials(),
+      this.planningService.getOfficials(this.eventId),
       this.planningService.getApplications(this.eventId)
     ]).subscribe({
       next: ([event, actions, officials, applications]) => {

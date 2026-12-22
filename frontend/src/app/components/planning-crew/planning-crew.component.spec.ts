@@ -208,16 +208,17 @@ describe('PlanningCrewComponent', () => {
     expect(comp.cellClass(2, row('HR'))['highlight']).toBe(false);
   });
 
-  it('suggests only applicants of the event: for the position first, first choice before second, and not those who withdrew or never applied', () => {
+  it('suggests the applicants of the event and those added by hand: for the position first, first choice before second, and not those who withdrew', () => {
     configure();
     comp.openEditor(1, row('OPR'));
     expect(comp.suggestions.map(s => [s.official.derbyName, s.choice])).toEqual([
       ['Quagga', 'first'],
-      ['Denial', 'not-applied']
+      ['Denial', 'not-applied'],
+      ['Zebra', null]
     ]);
     comp.openEditor(2, row('HR'));
-    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial', 'Quagga']);
-    comp.onQuery({target: {value: 'zeb'}} as unknown as Event);
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial', 'Quagga', 'Zebra']);
+    comp.onQuery({target: {value: 'gon'}} as unknown as Event);
     expect(comp.suggestions).toEqual([]);
   });
 
@@ -227,13 +228,13 @@ describe('PlanningCrewComponent', () => {
     comp.load();
     // Quagga is HR + OPR (a head and one more), Denial is OPR only: neither can take a third place or a second place of the same kind
     comp.openEditor(1, row('OPR', 3));
-    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual([]);
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Zebra']);
     // the cell being edited does not count against its own official
     comp.openEditor(1, row('OPR', 2));
-    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial']);
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial', 'Zebra']);
     // in game 2 Quagga is only HR, so a head may still take one other position
     comp.openEditor(2, row('OPR', 1));
-    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Quagga', 'Denial']);
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Quagga', 'Denial', 'Zebra']);
   });
 
   it('puts an official in an empty place and loads the grid again', () => {

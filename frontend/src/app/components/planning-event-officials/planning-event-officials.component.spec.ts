@@ -62,6 +62,11 @@ describe('PlanningEventOfficialsComponent', () => {
     expect(pageState.data.title).toBe('Spring: officials');
   });
 
+  it('lists officials added by hand, who have no application, apart from the applicants', () => {
+    const comp = configure();
+    expect(comp.addedByHand.map(o => o.derbyName)).toEqual(['Denial']);
+  });
+
   it('lists the officials who applied', () => {
     const comp = configure();
     expect(comp.officialName(1)).toBe('Quagga');

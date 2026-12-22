@@ -65,6 +65,12 @@ export class PlanningEventOfficialsComponent implements OnInit {
     });
   }
 
+  /** Officials added by hand while planning the crew: they have no application. */
+  get addedByHand(): Official[] {
+    const applied = new Set(this.applications.map(a => a.officialId));
+    return this.officials.filter(o => !applied.has(o.id));
+  }
+
   public officialName(id: number): string {
     return this.officials.find(o => o.id === id)?.derbyName ?? '?';
   }

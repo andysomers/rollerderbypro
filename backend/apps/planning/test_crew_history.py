@@ -188,7 +188,9 @@ class EventFeedAndTotalsTest(OfficialsTestCase):
                                                    'positionLevels': {'OPR': 1, 'HR': 2}}, format='json')
         idle = self.make_official('Cy')
         self.client.post(f'{BASE}/applications/', {'eventId': self.event['id'], 'officialId': idle['id'], 'appliesNso': True, 'positions': ['SK']}, format='json')
+        self.make_official('Hand')  # added by hand: no application, still in the totals
         totals = {t['name']: t for t in self.client.get(f'{BASE}/crew/totals/?eventId={self.event["id"]}').data}
+        self.assertEqual((totals['Hand']['gamesWorked'], totals['Hand']['applied'], totals['Hand']['status']), (0, [], None))
         ann = totals['Ann']
         self.assertEqual((ann['gamesWorked'], ann['distinctPositions'], ann['positions']), (3, 2, ['OPR', 'ALT']))
         self.assertEqual(ann['gamesPerDay'], {'2026-04-11': 2, '2026-04-12': 1})

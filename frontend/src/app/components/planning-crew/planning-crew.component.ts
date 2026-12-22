@@ -465,6 +465,8 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     this.planningService.createOfficial(this.eventId, name).subscribe({
       next: official => {
         editor.handCreated = {name, id: official.id};
+        this.officials = [...this.officials, official];
+        this.planningService.getCrewTotals(this.eventId).subscribe(totals => (this.totals = totals));
         this.save(official.id);
       },
       error: error => (editor.error = errorText(error))
@@ -483,10 +485,11 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** The officials with an active application for this event: the only ones the pickers offer (anyone else is added by hand). */
+  /** The officials the pickers offer: those with an active application, and those added by hand (no application at all). */
   get applicants(): Official[] {
     const active = new Set(this.applications.filter(a => a.status === 'active').map(a => a.officialId));
-    return this.officials.filter(o => active.has(o.id));
+    const applied = new Set(this.applications.map(a => a.officialId));
+    return this.officials.filter(o => active.has(o.id) || !applied.has(o.id));
   }
 
   /** Officials matching what was typed. Applicants for the position come first (first choice, then second, then the rest), non-applicants after. */

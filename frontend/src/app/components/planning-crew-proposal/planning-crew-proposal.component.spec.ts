@@ -69,6 +69,15 @@ describe('PlanningCrewProposalComponent', () => {
     expect(service.acceptCrewProposal).not.toHaveBeenCalled();
   });
 
+  it('leaves out the days that are unticked', () => {
+    comp.games = [game(1, '10:00'), game(2, '12:00'), {id: 3, startTime: '2026-04-12T14:00:00'} as never, game(4, '16:00')];
+    expect(comp.days).toEqual(['2026-04-11', '2026-04-12']);
+    comp.toggleDay('2026-04-12');
+    comp.next();
+    expect(comp.proposal.map(g => g.gameId)).toEqual([1, 2, 4]);
+    expect([...comp.selected]).toEqual([1, 2]);
+  });
+
   it('shows the places as columns in position order and ticks the games that have something to accept', () => {
     comp.next();
     expect(comp.columns.map(c => c.label)).toEqual(['HR', 'OPR 1']);

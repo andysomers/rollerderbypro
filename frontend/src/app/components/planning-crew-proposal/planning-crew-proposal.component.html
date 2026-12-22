@@ -36,6 +36,13 @@
             />
             <label for="opt-replace">Also replace places that are filled</label>
           </div>
+          <div class="days" data-testid="proposal-days">
+            <div class="days-title">Days</div>
+            @for (day of days; track day) {
+              <input type="checkbox" [id]="'day-' + day" data-testid="proposal-day" [checked]="!skippedDays.has(day)" (change)="toggleDay(day)" />
+              <label [for]="'day-' + day">{{ day }}</label>
+            }
+          </div>
         }
         @case ('preview') {
           @if (proposal.length === 0) {

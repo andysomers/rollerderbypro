@@ -104,6 +104,8 @@ test('planning: crew proposal wizard', async ({page}) => {
   await page.goto(`/#/planning/${event.id}/crew`);
   await page.getByTestId('open-proposal').click();
   await page.getByTestId('proposal-assign').check();
+  await expect(page.getByTestId('proposal-day')).toHaveCount(1);
+  await expect(page.getByTestId('proposal-day')).toBeChecked();
   await page.getByTestId('wizard-next').click();
 
   // Preview: one row per game, all ticked; leave the last game out.

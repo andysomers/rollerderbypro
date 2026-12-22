@@ -59,12 +59,34 @@ export class PlanningCrewProposalComponent {
   proposal: ProposalGame[] = [];
   /** The games (ids) of the proposal that will be accepted. */
   selected = new Set<number>();
+  /** The days left out of the proposal (all days are included by default). */
+  skippedDays = new Set<string>();
   busy = false;
   private snapshot: CrewAssignment[] = [];
   private proposedWith?: string;
 
   get stepIndex(): number {
     return this.steps.findIndex(s => s.step === this.step);
+  }
+
+  /** The days with games, in date order. */
+  get days(): string[] {
+    return [...new Set(this.games.map(g => g.startTime.substring(0, 10)))].sort();
+  }
+
+  public toggleDay(day: string): void {
+    const skipped = new Set(this.skippedDays);
+    if (skipped.has(day)) skipped.delete(day);
+    else skipped.add(day);
+    this.skippedDays = skipped;
+  }
+
+  private dayOf(gameId: number): string {
+    return this.games.find(g => g.id === gameId)?.startTime.substring(0, 10) ?? '';
+  }
+
+  private get choiceKey(): string {
+    return JSON.stringify([this.options, [...this.skippedDays].sort()]);
   }
 
   public toggle(option: keyof ProposalOptions): void {
@@ -224,7 +246,7 @@ export class PlanningCrewProposalComponent {
   public next(): void {
     if (this.step === 'options') {
       // Going back to the options and on again keeps the ticks, unless the options changed.
-      if (this.proposedWith === JSON.stringify(this.options)) this.step = 'preview';
+      if (this.proposedWith === this.choiceKey) this.step = 'preview';
       else this.propose();
     } else this.step = this.steps[this.stepIndex + 1].step;
   }
@@ -238,10 +260,10 @@ export class PlanningCrewProposalComponent {
     this.planningService.getCrewProposal(this.eventId, this.options).subscribe({
       next: proposal => {
         this.busy = false;
-        this.proposal = proposal;
+        this.proposal = proposal.filter(g => !this.skippedDays.has(this.dayOf(g.gameId)));
         this.snapshot = this.entries;
-        this.proposedWith = JSON.stringify(this.options);
-        this.selected = new Set(proposal.filter(g => this.hasChanges(g)).map(g => g.gameId));
+        this.proposedWith = this.choiceKey;
+        this.selected = new Set(this.proposal.filter(g => this.hasChanges(g)).map(g => g.gameId));
         this.step = 'preview';
       },
       error: () => {

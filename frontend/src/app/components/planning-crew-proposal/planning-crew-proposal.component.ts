@@ -221,6 +221,11 @@ export class PlanningCrewProposalComponent implements OnInit {
     return `32px 110px minmax(140px, 1.5fr) minmax(90px, 1fr) repeat(${this.columns.length}, minmax(110px, 1fr))`;
   }
 
+  /** Sum of the column minimums and gaps: every row is at least this wide, so headers and separators span the scrolled width. */
+  get rowMinWidth(): string {
+    return `${32 + 110 + 140 + 90 + 110 * this.columns.length + 8 * (4 + this.columns.length)}px`;
+  }
+
   get chosen(): ProposalGame[] {
     return this.proposal.filter(g => this.selected.has(g.gameId));
   }

@@ -140,7 +140,7 @@
             </div>
           } @else {
             <div class="preview-scroll">
-              <div class="preview-row head" [style.grid-template-columns]="gridColumns">
+              <div class="preview-row head" [style.grid-template-columns]="gridColumns" [style.min-width]="rowMinWidth">
                 <input
                   type="checkbox"
                   aria-label="Select all games"
@@ -161,6 +161,7 @@
                   data-testid="proposal-game"
                   [class.off]="!isSelected(game.gameId)"
                   [style.grid-template-columns]="gridColumns"
+                  [style.min-width]="rowMinWidth"
                 >
                   <input
                     type="checkbox"

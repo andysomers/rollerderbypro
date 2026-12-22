@@ -102,6 +102,7 @@ def import_officials(tenant, event, parsed, apply_for=()):
             summary['cvTextOnly'].append(item['derby_name'])
         incoming = {
             'applies_so': item['applies_so'], 'applies_nso': item['applies_nso'], 'positions': item['positions'],
+            'position_levels': item['position_levels'],
             'remarks': item['remarks'], 'email': item['email'] if keep_email else '',
         }
         application = OfficialApplication.objects.filter(event=event, official=official).first()
@@ -113,6 +114,10 @@ def import_officials(tenant, event, parsed, apply_for=()):
             # Withdrawn or not considered by the crew: the sheet never brings the application back.
             summary['applicationsKept'].append(official.derby_name)
             continue
+        if not application.position_levels and incoming['positions'] == application.positions and incoming['position_levels']:
+            # Applications from before choice levels existed get them without it counting as a change of the application.
+            application.position_levels = incoming['position_levels']
+            application.save(update_fields=['position_levels'])
         changes = {field: value for field, value in incoming.items() if getattr(application, field) != value}
         if not changes:
             continue
@@ -187,12 +192,14 @@ def import_igrf(event, parsed, timezone_name='UTC'):
     else:
         summary['gameCreated'] = False
     game.home_team_name, game.away_team_name = charters[0].team_name, charters[1].team_name
-    game.venue = parsed['venue'] or game.venue
-    game.sequence = parsed['game_number'] or game.sequence or 1
-    if start:
-        game.start_time = start
-    elif not game.start_time:
-        game.start_time = datetime.datetime.combine(event.start_date, datetime.time(0, 0), tzinfo=datetime.timezone.utc)
+    if summary['gameCreated']:
+        game.venue = parsed['venue'] or game.venue
+        game.sequence = parsed['game_number'] or 1
+        game.start_time = start or datetime.datetime.combine(event.start_date, datetime.time(0, 0), tzinfo=datetime.timezone.utc)
+    else:  # an existing game keeps what was edited by hand: an import only fills what is empty
+        game.venue = game.venue or parsed['venue']
+        game.sequence = game.sequence or parsed['game_number'] or 1
+        game.start_time = game.start_time or start
     game.save()
     for side, charter, item in zip((RosterEntry.HOME, RosterEntry.AWAY), charters, parsed['charters'], strict=True):
         if RosterEntry.objects.filter(game=game, side=side).exists():

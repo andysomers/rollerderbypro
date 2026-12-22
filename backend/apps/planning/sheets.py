@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from .positions import KIND
+from .positions import KIND, LEGACY_POSITIONS, POSITIONS
 
 TIMEOUT = 30
 SHEET_ID = re.compile(r'docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]{20,})')
@@ -199,6 +199,9 @@ OFFICIAL_COLUMNS = {
     'nso_positions': lambda h: 'non skating official' in h and 'position' in h,
     'pronouns': lambda h: h.startswith('pronoun'),
     'remarks': lambda h: h.startswith('anything you would like to add') or h in ('remarks', 'comments'),
+    # Wishes about positions and anything else: both are free text for the crew organisers.
+    'wishes': lambda h: h.startswith('if there are positions you prefer'),
+    'more_remarks': lambda h: h.startswith('is there anything else'),
 }
 REQUIRED_OFFICIAL_COLUMNS = ['derby_name']
 
@@ -208,9 +211,9 @@ POSITION_WORDS = {
     'opr': 'OPR', 'outside pack referee': 'OPR', 'alt': 'ALT', 'alternate': 'ALT', 'ref alternate': 'ALT',
     'head nso': 'HNSO', 'hnso': 'HNSO', 'head non skating official': 'HNSO', 'penalty wrangler': 'PW', 'pw': 'PW',
     'jam timer': 'JT', 'jt': 'JT', 'penalty lineup tracker': 'PLT', 'penalty lineup tracker (on paper)': 'PLT',
-    'penalty line-up tracker': 'PLT', 'plt': 'PLT', 'scoreboard operator': 'SBO', 'sbo': 'SBO', 'scorekeeper': 'SK', 'sk': 'SK',
+    'penalty line-up tracker': 'PLT', 'plt': 'PLT', 'eplt': 'PLT', 'e plt': 'PLT', 'electronic plt': 'PLT', 'scoreboard operator': 'SBO', 'sbo': 'SBO', 'scorekeeper': 'SK', 'sk': 'SK',
     'penalty box manager': 'PBM', 'pbm': 'PBM', 'penalty box timer': 'PBT', 'pbt': 'PBT', 'stats': 'STATS',
-    'alternate nso': 'ALTN', 'altn': 'ALTN', 'alternate non skating official': 'ALTN',
+    'alternate nso': 'ALTN', 'altnso': 'ALTN', 'alt nso': 'ALTN', 'altn': 'ALTN', 'alternate non skating official': 'ALTN',
 }
 NOT_APPLYING = ('i am not applying',)
 NOT_APPLYING_EXACT = ('not applying', 'n/a', 'none', 'no', '-')
@@ -237,6 +240,33 @@ def clip(value, length, what, warnings):
     return value
 
 
+def position_columns(header):
+    """{column index: position code} for a form that asks one question per position (a grid: "Which positions? [HR]").
+
+    The position is the text in square brackets, or the whole header when that is a position name. Matched by name, never by place."""
+    columns = {}
+    for index, cell in enumerate(header):
+        text = normalise(cell).replace('-', ' ')
+        bracket = re.findall(r'\[([^\]]+)\]\s*$', text)
+        word = normalise(re.sub(r'\s*\((?:c|paper|on paper|e|electronic)\)\s*', '', bracket[-1] if bracket else text))  # "(C)HR", "PLT (paper)"
+        code = POSITION_WORDS.get(word)
+        if code == 'ALT' and 'non skating' in text:
+            code = 'ALTN'  # both alternates are called [ALT]: the question says which one it is
+        if code and code not in columns.values():
+            columns[index] = code
+    return columns
+
+
+def parse_choice(text):
+    """1 for "I apply", 2 for "I apply, but prefer another position", None for "not applying" or an empty or unknown answer."""
+    answer = normalise(text).replace('-', ' ')
+    if not answer or 'not apply' in answer or "don't apply" in answer or 'do not apply' in answer:
+        return None
+    if 'prefer another' in answer or 'but prefer' in answer:
+        return 2
+    return 1 if answer.startswith('i apply') or answer in ('apply', 'yes') else None
+
+
 def parse_positions(text, kind):
     """(codes, unknown names) from a comma-separated list of position names or codes of one kind."""
     codes, unknown = [], []
@@ -259,26 +289,40 @@ def parse_officials(rows):
     if not rows:
         raise SheetProblem('The tab is empty.')
     columns = find_columns(rows[0], OFFICIAL_COLUMNS)
+    per_position = position_columns(rows[0])
     missing = [field for field in REQUIRED_OFFICIAL_COLUMNS if field not in columns]
     if missing:
         raise SheetProblem('This does not look like the officials form responses: no "Derby Name" column was found.')
 
+    def cell_at(row, index):
+        return row[index].strip() if index < len(row) else ''
+
     def cell(row, field):
         index = columns.get(field)
-        return row[index].strip() if index is not None and index < len(row) else ''
+        return cell_at(row, index) if index is not None else ''
 
     officials, warnings = [], []
     for number, row in enumerate(rows[1:], start=2):
         name = ' '.join(cell(row, 'derby_name').split())
         if not name:
             continue
-        if not (cell(row, 'email') or cell(row, 'apply_as') or cell(row, 'cv') or cell(row, 'so_positions') or cell(row, 'nso_positions')):
+        answered = any(cell_at(row, index) for index in per_position)
+        if not (cell(row, 'email') or cell(row, 'apply_as') or cell(row, 'cv') or cell(row, 'so_positions') or cell(row, 'nso_positions') or answered):
             warnings.append(f'Row {number} ({name}): no answers were filled in, skipped.')
             continue
-        so, unknown_so = parse_positions(cell(row, 'so_positions'), 'so')
-        nso, unknown_nso = parse_positions(cell(row, 'nso_positions'), 'nso')
-        for unknown in unknown_so + unknown_nso:
-            warnings.append(f'Row {number} ({name}): unknown position "{unknown}" was skipped.')
+        levels = {}
+        if per_position:
+            for index, code in per_position.items():
+                choice = parse_choice(cell_at(row, index))
+                if choice:
+                    levels[code] = choice
+            so = [code for code, _, kind in POSITIONS if kind == 'so' and code in levels]
+            nso = [code for code, _, kind in POSITIONS + LEGACY_POSITIONS if kind == 'nso' and code in levels]
+        else:
+            so, unknown_so = parse_positions(cell(row, 'so_positions'), 'so')
+            nso, unknown_nso = parse_positions(cell(row, 'nso_positions'), 'nso')
+            for unknown in unknown_so + unknown_nso:
+                warnings.append(f'Row {number} ({name}): unknown position "{unknown}" was skipped.')
         apply_as = normalise(cell(row, 'apply_as'))
         where = f'Row {number} ({name[:30]})'
         officials.append({
@@ -288,10 +332,11 @@ def parse_officials(rows):
             'cv_url': clip(cell(row, 'cv'), 500, f'{where}: CV link', warnings) if re.match(r'https?://\S+$', cell(row, 'cv')) else '',
             'cv_text': cell(row, 'cv') if not re.match(r'https?://\S+$', cell(row, 'cv')) else '',
             'email': clip(cell(row, 'email'), 254, f'{where}: email', warnings),
-            'remarks': cell(row, 'remarks'),
+            'remarks': ' / '.join(t for t in (cell(row, 'remarks'), cell(row, 'wishes'), cell(row, 'more_remarks')) if t),
             'applies_so': bool(so) or '(so)' in apply_as,
             'applies_nso': bool(nso) or '(nso)' in apply_as,
             'positions': so + nso,
+            'position_levels': levels,
         })
     return officials, warnings
 

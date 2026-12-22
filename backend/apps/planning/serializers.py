@@ -6,10 +6,11 @@ from apps.stats.models import Team, Skater
 from .models import (
     MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame,
 )
-from .positions import KIND, NAMES, SLOTS
+from .positions import KIND, LEGACY_POSITIONS, NAMES, SLOTS
 from .purge import contacts_expired
 
 
+LEGACY_CODES = {code for code, _, _ in LEGACY_POSITIONS}
 KIND_WORDS = {'so': 'skating', 'nso': 'non-skating'}
 
 
@@ -176,17 +177,45 @@ class OfficialApplicationSerializer(serializers.ModelSerializer):
     appliesSo = serializers.BooleanField(source='applies_so', required=False)
     appliesNso = serializers.BooleanField(source='applies_nso', required=False)
     positions = serializers.ListField(child=serializers.CharField(), required=False)
+    positionLevels = serializers.DictField(source='position_levels', child=serializers.IntegerField(min_value=1, max_value=2), required=False)
     statusNote = serializers.CharField(source='status_note', required=False, allow_blank=True, max_length=200)
     crewCount = serializers.SerializerMethodField()
+    warnings = serializers.SerializerMethodField()
 
     class Meta:
         model = OfficialApplication
-        fields = ['id', 'eventId', 'officialId', 'appliesSo', 'appliesNso', 'positions', 'remarks', 'email', 'status', 'statusNote', 'crewCount']
+        fields = ['id', 'eventId', 'officialId', 'appliesSo', 'appliesNso', 'positions', 'positionLevels', 'remarks', 'email', 'status', 'statusNote', 'crewCount', 'warnings']
         validators = []  # the duplicate check is in validate()
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if self.context.get('can_write') is False:
+            data['email'] = ''  # the temporary email address is for editors only, not for view-only organisers
+        return data
 
     def get_crewCount(self, obj):
         """In how many crew places the official is planned in this event (a withdrawn applicant must not be forgotten there)."""
         return CrewAssignment.objects.filter(official_id=obj.official_id, game__event_id=obj.event_id).count()
+
+    def get_warnings(self, obj):
+        """Guidelines that were bent by the last save (skating or non-skating is a guideline, not a rule), only on the answer to that save."""
+        return getattr(obj, 'type_warnings', [])
+
+    def create(self, validated_data):
+        application = super().create(validated_data)
+        application.type_warnings = self.type_warnings
+        return application
+
+    def update(self, instance, validated_data):
+        application = super().update(instance, validated_data)
+        application.type_warnings = self.type_warnings
+        return application
+
+    def validate_positionLevels(self, value):
+        unknown = [code for code in value if code not in KIND]
+        if unknown:
+            raise serializers.ValidationError(f'Unknown positions: {", ".join(unknown)}')
+        return value
 
     def validate_positions(self, value):
         unknown = [code for code in value if code not in KIND]
@@ -198,11 +227,20 @@ class OfficialApplicationSerializer(serializers.ModelSerializer):
         if self.instance is not None and (
                 ('event' in attrs and attrs['event'] != self.instance.event) or ('official' in attrs and attrs['official'] != self.instance.official)):
             raise serializers.ValidationError('An application cannot be moved to another event or official')
-        so = attrs.get('applies_so', getattr(self.instance, 'applies_so', False))
-        nso = attrs.get('applies_nso', getattr(self.instance, 'applies_nso', False))
-        for code in attrs.get('positions', getattr(self.instance, 'positions', [])):
-            if (KIND[code] == 'so' and not so) or (KIND[code] == 'nso' and not nso):
-                raise serializers.ValidationError({'positions': f'{code} does not match what the official applied as'})
+        positions = list(attrs.get('positions', getattr(self.instance, 'positions', [])))
+        levels = attrs.get('position_levels', getattr(self.instance, 'position_levels', {}))
+        if 'positions' in attrs and 'position_levels' not in attrs:
+            levels = attrs['position_levels'] = {code: level for code, level in levels.items() if code in positions}  # a removed position loses its level
+        # A position with a choice level is an applied position, whatever the list says.
+        positions += [code for code in levels if code not in positions]
+        if positions != list(attrs.get('positions', getattr(self.instance, 'positions', []))):
+            attrs['positions'] = positions
+        # Skating or non-skating is a guideline: someone who applies for a skating position counts as a skating official, whatever they ticked.
+        self.type_warnings = []
+        for kind, flag in (('so', 'applies_so'), ('nso', 'applies_nso')):
+            if any(KIND[code] == kind for code in positions) and not attrs.get(flag, getattr(self.instance, flag, False)):
+                attrs[flag] = True
+                self.type_warnings.append(f'Applied for {KIND_WORDS[kind]} positions ({", ".join(c for c in positions if KIND[c] == kind)}), so counts as a {KIND_WORDS[kind]} official too')
         event = attrs.get('event', getattr(self.instance, 'event', None))
         if attrs.get('email') and contacts_expired(event):
             attrs['email'] = ''  # past the retention period no email address is kept
@@ -222,18 +260,48 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
     version = serializers.IntegerField(read_only=True)
     updatedBy = serializers.CharField(source='updated_by_name', read_only=True)
     updatedAt = serializers.DateTimeField(source='updated_at', read_only=True)
+    choice = serializers.SerializerMethodField()
+    warnings = serializers.SerializerMethodField()
 
     class Meta:
         model = CrewAssignment
-        fields = ['id', 'gameId', 'position', 'slot', 'positionName', 'officialId', 'officialName', 'pronouns', 'version', 'updatedBy', 'updatedAt']
+        fields = ['id', 'gameId', 'position', 'slot', 'positionName', 'officialId', 'officialName', 'pronouns', 'version', 'updatedBy', 'updatedAt',
+                  'choice', 'warnings']
         validators = []  # duplicates are checked in validate(), as an entry can have no official
 
     def get_positionName(self, obj):
         return NAMES.get(obj.position, obj.position)
 
+    def application_of(self, obj):
+        """The official's application for the game's event (one query per event and serializer, however many places are listed)."""
+        if obj.official_id is None:
+            return None
+        cache = self.root.__dict__.setdefault('_applications', {})
+        if obj.game.event_id not in cache:
+            cache[obj.game.event_id] = {a.official_id: a for a in OfficialApplication.objects.filter(event_id=obj.game.event_id)}
+        return cache[obj.game.event_id].get(obj.official_id)
+
+    def get_choice(self, obj):
+        """How the official's application matches this place: first, second, applied (no choice level known), not-applied, or None without an application."""
+        application = self.application_of(obj)
+        if application is None:
+            return None
+        if obj.position not in application.positions:
+            return 'not-applied'
+        return {1: 'first', 2: 'second'}.get(application.position_levels.get(obj.position), 'applied')
+
+    def get_warnings(self, obj):
+        """Guidelines that are bent (never a refusal): the official did not apply for this position."""
+        application = self.application_of(obj)
+        if application is not None and obj.position not in application.positions:
+            return [f'{obj.official_name or "This official"} did not apply for {obj.position}']
+        return []
+
     def validate_position(self, value):
         if value not in KIND:
             raise serializers.ValidationError('Unknown position')
+        if value in LEGACY_CODES and not (self.instance is not None and self.instance.position == value):
+            raise serializers.ValidationError(f'{value} is not a place on a game crew')
         return value
 
     def validate(self, attrs):

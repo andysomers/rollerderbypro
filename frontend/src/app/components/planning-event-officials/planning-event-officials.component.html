@@ -24,7 +24,7 @@
                     {{ officialName(application.officialId) }}
                   }
                   @if (!canEdit && application.status !== 'active') {
-                    <span data-testid="application-status">({{ statusText(application) }})</span>
+                    <span data-testid="application-status">&nbsp;({{ statusText(application) }})</span>
                   }
                 </div>
                 @if (application.statusNote) {

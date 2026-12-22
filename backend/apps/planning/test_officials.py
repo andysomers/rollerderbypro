@@ -41,7 +41,7 @@ class OfficialPoolTest(OfficialsTestCase):
 
     def test_positions_list_has_skating_and_non_skating_kinds(self):
         kinds = {p['code']: p['kind'] for p in self.client.get(f'{BASE}/positions/').data}
-        self.assertEqual((kinds['HR'], kinds['JT'], kinds['ALT'], kinds['ALTNSO']), ('so', 'nso', 'so', 'nso'))
+        self.assertEqual((kinds['HR'], kinds['JT'], kinds['ALT'], kinds['ALTN']), ('so', 'nso', 'so', 'nso'))
         self.assertNotIn('STATS', kinds)  # an event role, not a place on a game crew
 
     def test_application_keeps_positions_and_rejects_unknown_ones_and_double_applications(self):

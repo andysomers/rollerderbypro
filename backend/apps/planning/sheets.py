@@ -199,6 +199,9 @@ OFFICIAL_COLUMNS = {
     'nso_positions': lambda h: 'non skating official' in h and 'position' in h,
     'pronouns': lambda h: h.startswith('pronoun'),
     'remarks': lambda h: h.startswith('anything you would like to add') or h in ('remarks', 'comments'),
+    # Wishes about positions and anything else: both are free text for the crew organisers.
+    'wishes': lambda h: h.startswith('if there are positions you prefer'),
+    'more_remarks': lambda h: h.startswith('is there anything else'),
 }
 REQUIRED_OFFICIAL_COLUMNS = ['derby_name']
 
@@ -210,7 +213,7 @@ POSITION_WORDS = {
     'jam timer': 'JT', 'jt': 'JT', 'penalty lineup tracker': 'PLT', 'penalty lineup tracker (on paper)': 'PLT',
     'penalty line-up tracker': 'PLT', 'plt': 'PLT', 'scoreboard operator': 'SBO', 'sbo': 'SBO', 'scorekeeper': 'SK', 'sk': 'SK',
     'penalty box manager': 'PBM', 'pbm': 'PBM', 'penalty box timer': 'PBT', 'pbt': 'PBT', 'stats': 'STATS',
-    'alternate nso': 'ALTNSO', 'altnso': 'ALTNSO', 'alt nso': 'ALTNSO', 'altn': 'ALTNSO', 'alternate non skating official': 'ALTNSO',
+    'alternate nso': 'ALTN', 'altnso': 'ALTN', 'alt nso': 'ALTN', 'altn': 'ALTN', 'alternate non skating official': 'ALTN',
 }
 NOT_APPLYING = ('i am not applying',)
 NOT_APPLYING_EXACT = ('not applying', 'n/a', 'none', 'no', '-')
@@ -245,7 +248,10 @@ def position_columns(header):
     for index, cell in enumerate(header):
         text = normalise(cell).replace('-', ' ')
         bracket = re.findall(r'\[([^\]]+)\]\s*$', text)
-        code = POSITION_WORDS.get(normalise(bracket[-1]) if bracket else text)
+        word = normalise(re.sub(r'\s*\((?:c|paper|on paper)\)\s*', '', bracket[-1] if bracket else text))  # "(C)HR", "PLT (paper)"
+        code = POSITION_WORDS.get(word)
+        if code == 'ALT' and 'non skating' in text:
+            code = 'ALTN'  # both alternates are called [ALT]: the question says which one it is
         if code and code not in columns.values():
             columns[index] = code
     return columns
@@ -254,7 +260,7 @@ def position_columns(header):
 def parse_choice(text):
     """1 for "I apply", 2 for "I apply, but prefer another position", None for "not applying" or an empty or unknown answer."""
     answer = normalise(text).replace('-', ' ')
-    if not answer or 'not apply' in answer:
+    if not answer or 'not apply' in answer or "don't apply" in answer or 'do not apply' in answer:
         return None
     if 'prefer another' in answer or 'but prefer' in answer:
         return 2
@@ -326,7 +332,7 @@ def parse_officials(rows):
             'cv_url': clip(cell(row, 'cv'), 500, f'{where}: CV link', warnings) if re.match(r'https?://\S+$', cell(row, 'cv')) else '',
             'cv_text': cell(row, 'cv') if not re.match(r'https?://\S+$', cell(row, 'cv')) else '',
             'email': clip(cell(row, 'email'), 254, f'{where}: email', warnings),
-            'remarks': cell(row, 'remarks'),
+            'remarks': ' / '.join(t for t in (cell(row, 'remarks'), cell(row, 'wishes'), cell(row, 'more_remarks')) if t),
             'applies_so': bool(so) or '(so)' in apply_as,
             'applies_nso': bool(nso) or '(nso)' in apply_as,
             'positions': so + nso,

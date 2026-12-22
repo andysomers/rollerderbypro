@@ -70,7 +70,7 @@ class CrewPlacesTest(OfficialsTestCase):
         slots = [self.assign(game['id'], self.make_official(f'Ref {n}')['id'], 'IPR').data['slot'] for n in range(2)]
         self.assertEqual(slots, [1, 2])
         self.assertEqual(self.assign(game['id'], self.make_official('Ref 3')['id'], 'IPR').status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(self.assign(game['id'], self.make_official('Nso')['id'], 'ALTNSO').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self.assign(game['id'], self.make_official('Nso')['id'], 'ALTN').status_code, status.HTTP_201_CREATED)
         self.assertEqual(self.assign(game['id'], self.make_official('Stat')['id'], 'STATS').status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_an_existing_stats_assignment_stays_and_can_be_edited(self):
@@ -213,3 +213,30 @@ class ImportKeepsPlannedApplicationsTest(ImportTestCase):
         self.assertEqual(response.data['conflicts'], [])
         application.refresh_from_db()
         self.assertEqual(application.position_levels, {'HR': 1, 'IPR': 2})
+
+
+SO_Q = 'If you apply for the position of skating official, which position(s) do you prefer?'
+NSO_Q = 'If you apply for the position of non-skating official (NSO), which position(s) do you prefer?'
+REAL_POSITIONS = [(SO_Q, '(C)HR'), (SO_Q, 'IPR'), (SO_Q, 'JR'), (SO_Q, 'OPR'), (SO_Q, 'ALT'), (NSO_Q, '(C)HNSO'), (NSO_Q, 'JT'),
+                  (NSO_Q, 'PLT (paper)'), (NSO_Q, 'PW'), (NSO_Q, 'SK'), (NSO_Q, 'SBO'), (NSO_Q, 'PBM'), (NSO_Q, 'PBT'), (NSO_Q, 'ALT')]
+# Headers as in the real form (a response sheet shared by the organisers); the answers are made up.
+REAL_HEADER = ['Timestamp', 'Email Address', 'Derby Name', 'League Affiliation (if none, type "independent")', 'Officials CV (link or list of experience)',
+               'I would like to apply as'] + [f'{question} [{position}]' for question, position in REAL_POSITIONS] + [
+    'If there are positions you prefer above others or other things we need to take into consideration when making a crew, please mention them here.',
+    'Is there anything else you would like to add?']
+
+
+class RealFormTest(ImportTestCase):
+    def test_the_real_form_headers_and_answers_are_read(self):
+        answers = ["I don't apply"] * 14
+        answers[0], answers[1], answers[4] = 'I apply, but prefer another position', 'I apply', 'I apply'  # (C)HR, IPR, SO ALT
+        answers[13], answers[6] = 'I apply', 'I apply, but prefer another position'  # the NSO ALT, JT
+        rows = [REAL_HEADER, ['', '', 'Ann', 'ARD', '', 'Skating Official (SO), Non-skating Official (NSO)', *answers, 'I really want to JT', 'Nope']]
+        event = self.make_event()
+        with fake_sheets({'2': rows}):
+            response = self.post_import('officials', event['id'])
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        application = OfficialApplication.objects.get()
+        self.assertEqual(application.position_levels, {'HR': 2, 'IPR': 1, 'ALT': 1, 'JT': 2, 'ALTN': 1})
+        self.assertEqual(application.positions, ['HR', 'IPR', 'ALT', 'JT', 'ALTN'])
+        self.assertEqual(application.remarks, 'I really want to JT / Nope')

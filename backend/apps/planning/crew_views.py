@@ -107,7 +107,7 @@ def valid_pins(pins, user):
         return None, 'pins must be a list'
     cleaned = {}
     for pin in pins:
-        if not isinstance(pin, dict) or pin.get('position') not in SLOTS or pin['position'] not in KIND:
+        if not isinstance(pin, dict) or not isinstance(pin.get('position'), str) or pin['position'] not in SLOTS or pin['position'] not in KIND:
             return None, 'Every pin needs a position'
         slot, official_id = pin.get('slot'), pin.get('officialId')
         if not isinstance(slot, int) or isinstance(slot, bool) or not 1 <= slot <= SLOTS[pin['position']]:
@@ -149,7 +149,8 @@ def game_crews(request):
         if data['crewId'] is None:
             crew = None
         else:
-            crew = scoped_event_crews(user).filter(pk=data['crewId'] if isinstance(data['crewId'], int) else -1, event_id=game.event_id).first()
+            crew_id = data['crewId'] if isinstance(data['crewId'], int) and not isinstance(data['crewId'], bool) else -1
+            crew = scoped_event_crews(user).filter(pk=crew_id, event_id=game.event_id).first()
             if crew is None:
                 return Response({'crewId': 'Not found in this event'}, status=status.HTTP_400_BAD_REQUEST)
     if 'pins' in data:
@@ -230,22 +231,34 @@ def crew_proposal_accept(request):
             skipped.append({'gameId': game_id, 'position': None, 'slot': None, 'reason': 'This game has no crew with a proposal'})
             continue
         game = games[game_id]
-        if item['crewSuggested'] and (wanted is None or any(key[0] == game_id for key in wanted)):
-            GameCrew.objects.update_or_create(game=game, defaults={'crew_id': item['crewId']})
-            log_event_change(event, user, f'put {game_label(game)} in crew {item["crewName"]}')
-        for place in item['places']:
-            key = (game_id, place['position'], place['slot'])
-            if wanted is not None and key not in wanted:
-                continue
-            if wanted is not None and wanted[key] != place['officialId']:
-                skipped.append({'gameId': game_id, 'position': place['position'], 'slot': place['slot'], 'reason': 'The proposal changed, look again'})
-                continue
-            reason = apply_place(game, user, place)
-            if reason:
-                skipped.append({'gameId': game_id, 'position': place['position'], 'slot': place['slot'], 'reason': reason})
-            else:
-                applied += 1
+        with transaction.atomic():
+            applied += accept_game(game, item, event, user, wanted, skipped)
+    for key in (wanted or {}):
+        if not any(s['gameId'] == key[0] and s['position'] == key[1] and s['slot'] == key[2] for s in skipped) and key[0] in proposal and not any(
+                (p['position'], p['slot']) == key[1:] for p in proposal[key[0]]['places']):
+            skipped.append({'gameId': key[0], 'position': key[1], 'slot': key[2], 'reason': 'This place is no longer in the proposal'})
     return Response({'applied': applied, 'skipped': skipped})
+
+
+def accept_game(game, item, event, user, wanted, skipped):
+    """Apply the wanted places of one game (all of them when `wanted` is None) and its suggested crew; returns how many places were set."""
+    game_id, applied = game.id, 0
+    if item['crewSuggested'] and (wanted is None or any(key[0] == game_id for key in wanted)):
+        GameCrew.objects.update_or_create(game=game, defaults={'crew_id': item['crewId']})
+        log_event_change(event, user, f'put {game_label(game)} in crew {item["crewName"]}')
+    for place in item['places']:
+        key = (game_id, place['position'], place['slot'])
+        if wanted is not None and key not in wanted:
+            continue
+        if wanted is not None and wanted[key] != place['officialId']:
+            skipped.append({'gameId': game_id, 'position': place['position'], 'slot': place['slot'], 'reason': 'The proposal changed, look again'})
+            continue
+        reason = apply_place(game, user, place)
+        if reason:
+            skipped.append({'gameId': game_id, 'position': place['position'], 'slot': place['slot'], 'reason': reason})
+        else:
+            applied += 1
+    return applied
 
 
 def apply_place(game, user, place):

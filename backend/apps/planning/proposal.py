@@ -170,6 +170,11 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
                         best = (key, official_id)
                 if best is not None:
                     place(position, slot, pool[best[1]], 'rotation')
+        # A place that stays as it is (nobody to propose) keeps its official, who must not be proposed for another place too.
+        proposed = {(p['position'], p['slot']) for p in places}
+        staying = {e.official_id for e in entries[game.id] if e.position in fillable[game.id] and (e.position, e.slot) not in proposed
+                   and e.official_id and not any(p['officialId'] == e.official_id and p['current'] and p['current']['id'] == e.id for p in places)}
+        places[:] = [p for p in places if p['officialId'] not in staying]
         places.sort(key=lambda p: ([code for code, _, _ in POSITIONS].index(p['position']), p['slot']))
         return {'gameId': game.id, 'crewId': crew.id, 'crewName': crew.name, 'crewSuggested': game.id in suggested, 'places': places}
 

@@ -440,6 +440,8 @@ class EventCrewSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
+        if self.instance is not None and 'event' in attrs and attrs['event'] != self.instance.event:
+            raise serializers.ValidationError({'eventId': 'A crew cannot be moved to another event'})
         event = attrs.get('event', getattr(self.instance, 'event', None))
         name = attrs.get('name')
         if name is not None:

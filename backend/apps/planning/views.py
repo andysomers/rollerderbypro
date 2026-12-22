@@ -450,7 +450,8 @@ def crew_revert(request):
     try:
         with transaction.atomic():
             try:
-                change = CrewChange.objects.select_related('game').select_for_update().get(id=change_id, game__in=scoped_games(user))
+                change = CrewChange.objects.select_related('game').select_for_update().get(
+                    Q(game__in=scoped_games(user)) | Q(event__in=scoped_events(user)), id=change_id)
             except CrewChange.DoesNotExist:
                 return not_found()
             if change.action == CrewChange.CREW:

@@ -71,7 +71,7 @@ class EventCrewsTest(CrewTestCase):
         self.assertIn('added Ann as HR (head) in crew Fruit Loops', texts)
         self.assertIn('removed crew The Lemon Squad', texts)
         self.assertTrue(all(c['gameId'] is None and not c['revertible'] for c in feed))
-        self.assertEqual(self.client.post(f'{BASE}/crew/revert/', {'changeId': feed[0]['id']}, format='json').status_code, 404)
+        self.assertEqual(self.client.post(f'{BASE}/crew/revert/', {'changeId': feed[0]['id']}, format='json').status_code, 400)
 
     def test_members_need_an_applicable_official_and_a_real_place_to_pin(self):
         crew, ann, bob = self.crew(), self.official('Ann', ['OPR']), self.official('Bob', ['OPR'])

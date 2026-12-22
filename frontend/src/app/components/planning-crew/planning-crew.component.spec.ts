@@ -162,41 +162,24 @@ describe('PlanningCrewComponent', () => {
     expect(comp.cellClass(1, row('OPR'))['choice-not-applied']).toBe(true);
   });
 
-  it('adds an official by hand to a cell: created for the event and put in the place', () => {
+  it('adds an official by hand from the totals panel: created for the event, not put in a place', () => {
     configure();
-    comp.openEditor(1, row('OPR'));
     comp.startHand();
     comp.onHandName({target: {value: ' Newbie '}} as unknown as Event);
     comp.addByHand();
     expect(service.createOfficial).toHaveBeenCalledWith(5, 'Newbie');
-    expect(service.createCrew).toHaveBeenCalledWith({gameId: 1, position: 'OPR', slot: 1, officialId: 9});
-  });
-
-  it('moves the popup back into the window when the Add and Back buttons would end below it', async () => {
-    configure();
-    const popup = document.createElement('div');
-    popup.dataset['testid'] = 'cell-editor';
-    popup.scrollTop = 40;
-    popup.getBoundingClientRect = () => ({top: window.innerHeight - 60, bottom: window.innerHeight + 90}) as DOMRect;
-    document.body.appendChild(popup);
-    comp.openEditor(1, row('OPR'));
-    comp.startHand();
-    await new Promise(resolve => setTimeout(resolve));
-    popup.remove();
-    expect(parseFloat(comp.editor!.style['top'])).toBe(window.innerHeight - 60 - 98);
-    expect(comp.editor!.style['bottom']).toBeUndefined();
-    expect(popup.scrollTop).toBe(0);
+    expect(service.createCrew).not.toHaveBeenCalled();
+    expect(comp.handName).toBeUndefined();
+    expect(comp.officials.some(o => o.id === 9)).toBe(true);
   });
 
   it('shows why an official could not be added by hand', () => {
     configure();
     service.createOfficial.mockReturnValue(throwError(() => ({error: {derbyName: ['An official with this derby name already exists']}})));
-    comp.openEditor(1, row('OPR'));
     comp.startHand();
     comp.onHandName({target: {value: 'Quagga'}} as unknown as Event);
     comp.addByHand();
-    expect(comp.editor?.error).toBe('An official with this derby name already exists');
-    expect(service.createCrew).not.toHaveBeenCalled();
+    expect(comp.handError).toBe('An official with this derby name already exists');
   });
 
   it('highlights every cell of the official the mouse is over', () => {

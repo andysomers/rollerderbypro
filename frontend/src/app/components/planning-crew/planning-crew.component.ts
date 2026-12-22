@@ -60,10 +60,6 @@ export interface CellEditor {
   error?: string;
   /** Where the popup is shown (fixed on the screen, so no surrounding scroll area or header covers it). */
   style: Record<string, string>;
-  /** Adding someone by hand: the derby name typed. */
-  hand?: string;
-  /** The official created for the typed name, kept in case the save failed: a retry uses them instead of creating the name again. */
-  handCreated?: {name: string; id: number};
   conflict?: {message: string; current?: CrewAssignment | null; officialId: number | null};
   changedBy?: string;
 }
@@ -429,47 +425,37 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       : {left: `${left}px`, bottom: `${window.innerHeight - rect.top}px`, maxHeight: `${Math.max(rect.top - 8, 160)}px`};
   }
 
+  /** Adding someone by hand (totals panel): the derby name typed, or undefined while the form is closed. */
+  public handName?: string;
+  public handError?: string;
+
   public startHand(): void {
-    if (this.editor) {
-      this.editor.hand = '';
-      this.editor.error = undefined;
-      setTimeout(() => this.focusAndFit('cell-hand-name'));
-    }
+    this.handName = '';
+    this.handError = undefined;
   }
 
   public cancelHand(): void {
-    if (this.editor) {
-      this.editor.hand = undefined;
-      this.editor.error = undefined;
-      setTimeout(() => this.focusAndFit('cell-search'));
-    }
+    this.handName = undefined;
+    this.handError = undefined;
   }
 
   public onHandName(event: Event): void {
-    if (this.editor) {
-      this.editor.hand = (event.target as HTMLInputElement).value;
-    }
+    this.handName = (event.target as HTMLInputElement).value;
   }
 
-  /** Adds the typed derby name as an official of this event (they did not apply) and puts them in the place. */
+  /** Adds the typed derby name as an official of this event (they did not apply), without putting them anywhere: they show in the totals and the pickers. */
   public addByHand(): void {
-    const editor = this.editor;
-    const name = editor?.hand?.trim();
-    if (!editor || !name) {
-      return;
-    }
-    if (editor.handCreated?.name === name) {
-      this.save(editor.handCreated.id);
+    const name = this.handName?.trim();
+    if (!name) {
       return;
     }
     this.planningService.createOfficial(this.eventId, name).subscribe({
       next: official => {
-        editor.handCreated = {name, id: official.id};
         this.officials = [...this.officials, official];
+        this.cancelHand();
         this.planningService.getCrewTotals(this.eventId).subscribe(totals => (this.totals = totals));
-        this.save(official.id);
       },
-      error: error => (editor.error = errorText(error))
+      error: error => (this.handError = errorText(error))
     });
   }
 

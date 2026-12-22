@@ -52,11 +52,15 @@ test('planning: crew grid', async ({page}) => {
   await page.getByTestId('revert-change').first().click();
   await expect(cell(2, 'OPR 1')).toHaveText('');
 
-  // Someone who has no application is added by hand from the cell: they are put in the place and show as "did not apply".
+  // Someone who has no application is added by hand from the totals panel, then picked in the cell: they show as "did not apply".
+  await page.getByTestId('panel-totals').click();
+  await page.getByTestId('totals-hand').click();
+  await page.getByTestId('totals-hand-name').fill(`Handmade ${s}`);
+  await page.getByTestId('totals-hand-add').click();
+  await expect(page.getByTestId('crew-total-unplanned').filter({hasText: `Handmade ${s}`})).toBeVisible();
   await cell(2, 'OPR 1').click();
-  await page.getByTestId('cell-hand').click();
-  await page.getByTestId('cell-hand-name').fill(`Handmade ${s}`);
-  await page.getByTestId('cell-hand-add').click();
+  await page.getByTestId('cell-search').fill(`Handmade ${s}`);
+  await page.getByTestId('cell-suggestion').first().click();
   await expect(cell(2, 'OPR 1')).toHaveText(`Handmade ${s}`);
   await expect(page.locator('td.choice-not-applied', {hasText: `Handmade ${s}`})).toBeVisible();
 

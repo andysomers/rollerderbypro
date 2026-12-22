@@ -223,7 +223,7 @@ def crew_proposal(request):
 
     `?eventId=`, optional `gameId=` (one game), `replace=1` (also suggest places that are filled already) and `assignCrews=1` (suggest a
     crew for games without one). With `crews=N` the members of N crews are suggested from the applications too (`share=1` lets officials
-    sit in several crews, `extra=` more people per position than a game has places, `heads` a JSON {crew number: {HR: id, HNSO: id}}).
+    sit in several crews, `extra=` more OPRs than a game has places, `heads` a JSON {crew number: {HR: id, HNSO: id}}).
     Answers {crews: [...], games: [...]}.
     """
     if not can(request.user, Scope.PLANNING_READ):

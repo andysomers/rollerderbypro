@@ -172,6 +172,22 @@ describe('PlanningCrewComponent', () => {
     expect(service.createCrew).toHaveBeenCalledWith({gameId: 1, position: 'OPR', slot: 1, officialId: 9});
   });
 
+  it('moves the popup back into the window when the Add and Back buttons would end below it', async () => {
+    configure();
+    const popup = document.createElement('div');
+    popup.dataset['testid'] = 'cell-editor';
+    popup.scrollTop = 40;
+    popup.getBoundingClientRect = () => ({top: window.innerHeight - 60, bottom: window.innerHeight + 90}) as DOMRect;
+    document.body.appendChild(popup);
+    comp.openEditor(1, row('OPR'));
+    comp.startHand();
+    await new Promise(resolve => setTimeout(resolve));
+    popup.remove();
+    expect(parseFloat(comp.editor!.style['top'])).toBe(window.innerHeight - 60 - 98);
+    expect(comp.editor!.style['bottom']).toBeUndefined();
+    expect(popup.scrollTop).toBe(0);
+  });
+
   it('shows why an official could not be added by hand', () => {
     configure();
     service.createOfficial.mockReturnValue(throwError(() => ({error: {derbyName: ['An official with this derby name already exists']}})));

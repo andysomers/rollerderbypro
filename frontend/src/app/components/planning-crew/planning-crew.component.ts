@@ -391,7 +391,29 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       query: '',
       style: this.popupStyle((event?.currentTarget as HTMLElement | null) ?? undefined)
     };
-    setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=cell-search]')?.focus());
+    setTimeout(() => this.focusAndFit('cell-search'));
+  }
+
+  /** Focuses a field of the popup (without scrolling the page away from the cell) and pulls the popup back inside the window. */
+  private focusAndFit(testId: string): void {
+    document.querySelector<HTMLInputElement>(`[data-testid=${testId}]`)?.focus({preventScroll: true});
+    this.fitPopup();
+  }
+
+  /** The popup is measured after it is shown: when its content (for instance the Add / Back buttons) ends below the window, it moves up. */
+  private fitPopup(): void {
+    const popup = document.querySelector<HTMLElement>('[data-testid=cell-editor]');
+    if (!popup || !this.editor) {
+      return;
+    }
+    popup.scrollTop = 0;
+    const rect = popup.getBoundingClientRect();
+    const overflow = rect.bottom - (window.innerHeight - 8);
+    if (overflow > 0) {
+      const top = Math.max(8, rect.top - overflow);
+      const left = this.editor.style['left'];
+      this.editor.style = {left, top: `${top}px`, maxHeight: `${Math.max(window.innerHeight - top - 8, 160)}px`};
+    }
   }
 
   /** Puts the popup under the cell (above it when there is no room below), inside the window. */
@@ -411,7 +433,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     if (this.editor) {
       this.editor.hand = '';
       this.editor.error = undefined;
-      setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=cell-hand-name]')?.focus());
+      setTimeout(() => this.focusAndFit('cell-hand-name'));
     }
   }
 
@@ -419,6 +441,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     if (this.editor) {
       this.editor.hand = undefined;
       this.editor.error = undefined;
+      setTimeout(() => this.focusAndFit('cell-search'));
     }
   }
 

@@ -1,0 +1,104 @@
+<div class="crews" data-testid="crew-crews">
+  @for (crew of crews; track crew.id) {
+    <div class="card crew" data-testid="event-crew">
+      <div class="crew-header">
+        <input
+          type="text"
+          class="field-text"
+          data-testid="crew-name"
+          aria-label="Crew name"
+          [disabled]="!canEdit"
+          [value]="crew.name"
+          (change)="rename(crew, $event)"
+        />
+        @if (canEdit) {
+          <button type="button" class="button-secondary" title="Remove crew" data-testid="remove-crew" (click)="removeCrew(crew)">
+            Remove
+          </button>
+        }
+      </div>
+      <div class="list-text-faded">{{ crew.gameIds.length }} {{ crew.gameIds.length === 1 ? 'game' : 'games' }}</div>
+      @for (member of crew.members; track member.id) {
+        <div class="member" data-testid="crew-member">
+          <span class="member-name">{{ member.officialName }}</span>
+          <span class="member-position">{{ member.position }}</span>
+          @if (canEdit) {
+            <label class="member-head"
+              ><input type="checkbox" data-testid="member-head" [checked]="member.isHead" (change)="toggleHead(member)" /> head</label
+            >
+            <select
+              class="field-text member-pin"
+              data-testid="member-pin"
+              title="Pinned to this place in every game of the crew"
+              (change)="setPin(member, $event)"
+            >
+              <option value="" [selected]="!member.pinSlot">no pin</option>
+              @for (slot of slotsOf(member.position); track slot) {
+                <option [value]="slot" [selected]="member.pinSlot === slot">pin {{ slot }}</option>
+              }
+            </select>
+            <button
+              type="button"
+              class="button-secondary"
+              title="Remove from the crew"
+              data-testid="remove-member"
+              (click)="removeMember(member)"
+            >
+              ×
+            </button>
+          } @else {
+            @if (member.isHead) {
+              <span class="list-text-faded">head</span>
+            }
+            @if (member.pinSlot) {
+              <span class="list-text-faded">pinned to {{ member.position }} {{ member.pinSlot }}</span>
+            }
+          }
+        </div>
+      }
+      @if (canEdit) {
+        <div class="member-add">
+          <app-planning-official-picker
+            data-testid="member-official"
+            placeholder="Official…"
+            title="Choose an official"
+            [officials]="officials"
+            [selection]="draftOfficial(crew)"
+            (picked)="setOfficial(crew, $event)"
+          ></app-planning-official-picker>
+          <app-select
+            data-testid="member-position"
+            title="Choose a position"
+            [selection]="draft(crew).position"
+            [values]="positionCodes"
+            [renderer]="renderPosition"
+            [includeEmpty]="false"
+            (selectEvent)="setPosition(crew, $event)"
+          ></app-select>
+          <button type="button" class="button-secondary" data-testid="add-member" [disabled]="!canAdd(crew)" (click)="addMember(crew)">
+            Add
+          </button>
+        </div>
+      }
+    </div>
+  }
+  @if (crews.length === 0) {
+    <div class="list-text-message">No crews yet</div>
+  }
+  @if (canEdit) {
+    <div class="crew-add">
+      <input
+        type="text"
+        class="field-text"
+        data-testid="new-crew-name"
+        placeholder="Name of a new crew"
+        [value]="newName"
+        (input)="onNewName($event)"
+        (keydown.enter)="addCrew()"
+      />
+      <button type="button" class="button-secondary" data-testid="add-crew" [disabled]="!newName.trim()" (click)="addCrew()">
+        Add crew
+      </button>
+    </div>
+  }
+</div>

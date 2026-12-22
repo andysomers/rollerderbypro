@@ -1,0 +1,11 @@
+:host {
+  display: inline-block;
+  min-width: 150px;
+}
+
+.hand {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}

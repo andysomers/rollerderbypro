@@ -26,6 +26,20 @@
           </button>
         </div>
       </div>
+      @if (searchable) {
+        <div class="select-search">
+          <input
+            type="text"
+            class="field-text"
+            data-testid="select-search"
+            placeholder="Search"
+            aria-label="Search"
+            [value]="query"
+            (input)="onQuery($event)"
+            (keydown.enter)="pickFirst()"
+          />
+        </div>
+      }
       <div class="dialog-content">
         <div class="dialog-scroll" #scroll>
           <div>
@@ -44,7 +58,7 @@
               @if (includeEmpty) {
                 <div class="list-item-separator"></div>
               }
-              @for (value of values; track $index) {
+              @for (value of shownValues; track $index) {
                 <div
                   [class.list-item-secondary]="selection !== value"
                   [class.list-item-primary]="selection === value"
@@ -64,8 +78,8 @@
                   }
                 </div>
               }
-              @if (moreValues.length > 0) {
-                @if (values.length > 0) {
+              @if (shownMore.length > 0) {
+                @if (shownValues.length > 0) {
                   <div class="list-item-separator"></div>
                 }
                 @if (!moreVisible) {
@@ -73,8 +87,8 @@
                     <div class="list-text-secondary" (click)="showMore()">More...</div>
                   </div>
                 }
-                @if (moreVisible || (values.length === 0 && moreValues.length > 0)) {
-                  @for (value of moreValues; track $index) {
+                @if (moreVisible || query || (shownValues.length === 0 && shownMore.length > 0)) {
+                  @for (value of shownMore; track $index) {
                     @if (!isPresentInValues(value)) {
                       <div
                         [class.list-item-secondary]="selection !== value"

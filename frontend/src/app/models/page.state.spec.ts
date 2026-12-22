@@ -275,6 +275,8 @@ describe('PageState', () => {
   describe('flags', () => {
     it('sets content fill and menu flags', () => {
       expect(page.withContentFill(true).data.contentFill).toBe(true);
+      expect(page.withContentWide(true).data.contentWide).toBe(true);
+      expect(page.withContentWide(true).reset('x').data.contentWide).toBe(false);
       expect(page.withShowMenu(true).data.showMenu).toBe(true);
     });
   });

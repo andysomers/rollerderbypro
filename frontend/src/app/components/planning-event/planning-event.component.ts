@@ -213,6 +213,15 @@ export class PlanningEventComponent implements OnInit {
             onClick: () => RouterTools.goToPlanningEventNewImport(this.router)
           },
           {
+            text: 'Crew planning',
+            icon: 'groups',
+            visible: hasEvent,
+            enabled: hasEvent,
+            active: false,
+            primary: false,
+            onClick: () => RouterTools.goToPlanningCrew(this.router, this.eventId!)
+          },
+          {
             text: 'Officials',
             icon: 'person',
             visible: hasEvent,

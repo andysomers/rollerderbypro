@@ -48,6 +48,10 @@ class OfficialPoolTest(OfficialsTestCase):
         self.assertEqual((kinds['HR'], kinds['JT'], kinds['ALT'], kinds['ALTN']), ('so', 'nso', 'so', 'nso'))
         self.assertNotIn('STATS', kinds)  # an event role, not a place on a game crew
 
+    def test_positions_list_says_how_many_places_each_position_has_in_a_game(self):
+        slots = {p['code']: p['slots'] for p in self.client.get(f'{BASE}/positions/').data}
+        self.assertEqual((slots['HR'], slots['OPR'], slots['PLT'], slots['ALTN']), (1, 3, 2, 1))
+
     def test_application_keeps_positions_and_rejects_unknown_ones_and_double_applications(self):
         event = self.make_event()
         official = self.make_official('Quagga')

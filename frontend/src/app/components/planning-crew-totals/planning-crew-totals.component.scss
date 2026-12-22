@@ -1,0 +1,46 @@
+.total.highlight {
+  outline: 2px solid #1d4ed8;
+  outline-offset: -2px;
+}
+
+.applied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.chip {
+  padding: 0 5px;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  font-size: 11px;
+  color: #1b1b1b;
+  background-color: #d8f3dc;
+
+  &.choice-first {
+    background-color: #b7e4c7;
+  }
+
+  &.choice-second {
+    background-color: #ffe8a3;
+  }
+
+  &.choice-not-applied {
+    background-color: #f5b5b5;
+  }
+
+  &.used {
+    font-weight: bold;
+  }
+}
+
+.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}

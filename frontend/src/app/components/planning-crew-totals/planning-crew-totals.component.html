@@ -1,0 +1,69 @@
+<div class="list" data-testid="crew-totals">
+  <div class="list-group">Games worked</div>
+  @for (total of planned; track keyOf(total)) {
+    <div
+      class="list-item-secondary total"
+      data-testid="crew-total-row"
+      [class.highlight]="hover === keyOf(total)"
+      (mouseenter)="hoverChange.emit(keyOf(total))"
+      (mouseleave)="hoverChange.emit(undefined)"
+    >
+      <div class="list-text-secondary">
+        <div>
+          @if (canEdit && total.officialId) {
+            <button type="button" class="link" data-testid="total-name" title="Edit notes" (click)="editNotes.emit(total.officialId!)">{{ total.name }}</button>
+          } @else {
+            {{ total.name }}
+          }
+        </div>
+        @if (total.officialId && notes[total.officialId]) {
+          <div class="list-text-faded" data-testid="total-notes">{{ notes[total.officialId] }}</div>
+        }
+        <div class="list-text-faded">
+          <span data-testid="total-games">{{ total.gamesWorked }} {{ total.gamesWorked === 1 ? 'game' : 'games' }}</span>
+          ({{ days(total) }} per day),
+          <span data-testid="total-positions"
+            >{{ total.distinctPositions }} {{ total.distinctPositions === 1 ? 'position' : 'positions' }}</span
+          >:
+          {{ total.positions.join(', ') }}
+        </div>
+        @if (total.applied.length) {
+          <div class="applied">
+            @for (applied of total.applied; track applied.position) {
+              <span class="chip" [class]="'chip choice-' + applied.choice" [class.used]="total.positions.includes(applied.position)">{{
+                applied.position
+              }}</span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+  @if (planned.length === 0) {
+    <div class="list-item-secondary"><div class="list-text-message">Nobody is planned yet</div></div>
+  }
+  @if (unplanned.length) {
+    <div class="list-group">Not planned yet</div>
+    @for (total of unplanned; track keyOf(total)) {
+      <div class="list-item-secondary total" data-testid="crew-total-unplanned">
+        <div class="list-text-secondary">
+          <div>
+          @if (canEdit && total.officialId) {
+            <button type="button" class="link" data-testid="total-name" title="Edit notes" (click)="editNotes.emit(total.officialId!)">{{ total.name }}</button>
+          } @else {
+            {{ total.name }}
+          }
+        </div>
+        @if (total.officialId && notes[total.officialId]) {
+          <div class="list-text-faded" data-testid="total-notes">{{ notes[total.officialId] }}</div>
+        }
+          <div class="applied">
+            @for (applied of total.applied; track applied.position) {
+              <span class="chip" [class]="'chip choice-' + applied.choice">{{ applied.position }}</span>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

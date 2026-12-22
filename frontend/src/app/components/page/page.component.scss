@@ -436,6 +436,23 @@ $content-height-home-mobile: calc(100% - $page-menu-mobile-height);
     calc(#{variables.$page-padding} + $page-menu-mobile-button-size + $page-menu-mobile-height) variables.$page-padding-small;
 }
 
+// Wide content: breaks out of the card width and uses the whole page (the crew planning grid).
+.page-content-padding-wide {
+  padding-left: 0;
+  align-items: stretch;
+}
+
+.page-content-wide {
+  width: 100%;
+  padding-left: variables.$page-padding-small;
+  padding-right: variables.$page-padding-small;
+}
+
+// The desktop menu is fixed on the left: the wide content starts after it.
+.page-content-wide-menu {
+  padding-left: calc(#{$page-menu-margin} + #{$page-menu-width} + #{variables.$page-padding-small});
+}
+
 .page-content-mobile-medium {
   width: 100%;
 }

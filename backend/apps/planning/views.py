@@ -207,7 +207,7 @@ def event_actions(request):
 def positions(request):
     if not can(request.user, Scope.PLANNING_READ):
         return forbidden()
-    return Response([{'code': code, 'name': name, 'kind': kind} for code, name, kind in POSITIONS])
+    return Response([{'code': code, 'name': name, 'kind': kind, 'slots': SLOTS[code]} for code, name, kind in POSITIONS])
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])

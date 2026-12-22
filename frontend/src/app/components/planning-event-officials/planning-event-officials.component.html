@@ -76,7 +76,7 @@
       <div class="dialog-header">
         {{ officialName(dialog.application.officialId) }}{{ dialog.status ? ': ' + statusTexts[dialog.status] : ': notes' }}
         <div class="dialog-close">
-          <button type="button" class="button-icon-secondary" (click)="notesDialog = undefined"><app-icon name="close"></app-icon></button>
+          <button type="button" class="button-icon-secondary" (click)="closeNotes()"><app-icon name="close"></app-icon></button>
         </div>
       </div>
       <div class="dialog-content">
@@ -88,7 +88,6 @@
             aria-label="Notes"
             data-testid="status-note"
             maxlength="200"
-            autofocus
             [value]="dialog.notes"
             (input)="onNotesInput($event)"
           />
@@ -99,7 +98,7 @@
         @if (dialog.application.statusNote) {
           <button type="button" class="button-secondary" data-testid="remove-notes" (click)="removeNotes()">Remove notes</button>
         }
-        <button type="button" class="button-secondary" (click)="notesDialog = undefined">Cancel</button>
+        <button type="button" class="button-secondary" (click)="closeNotes()">Cancel</button>
       </div>
     </form>
   </div>

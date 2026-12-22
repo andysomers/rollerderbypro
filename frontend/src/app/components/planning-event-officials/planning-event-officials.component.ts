@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, HostListener, inject, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {forkJoin} from 'rxjs';
 import {PlanningService} from '../../services/planning.service';
@@ -27,6 +27,7 @@ export class PlanningEventOfficialsComponent implements OnInit {
   private pageService = inject(PageService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   eventId!: number;
   event?: PlanningEvent;
@@ -91,13 +92,24 @@ export class PlanningEventOfficialsComponent implements OnInit {
       this.saveStatus(application, {status});
     } else {
       this.notesDialog = {application, status, notes: application.statusNote};
+      this.focusNotes();
     }
+  }
+
+  @HostListener('document:keydown.escape')
+  public closeNotes(): void {
+    this.notesDialog = undefined;
   }
 
   public openNotes(application: OfficialApplication): void {
     if (this.canEdit) {
       this.notesDialog = {application, notes: application.statusNote};
+      this.focusNotes();
     }
+  }
+
+  private focusNotes(): void {
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('[data-testid=status-note]')?.focus());
   }
 
   public onNotesInput(event: Event): void {
@@ -120,7 +132,7 @@ export class PlanningEventOfficialsComponent implements OnInit {
     this.planningService.updateApplication(application.id, changes).subscribe({
       next: updated => {
         this.applications = this.applications.map(a => (a.id === updated.id ? updated : a));
-        if (updated.status !== 'active' && updated.crewCount > 0) {
+        if (changes.status && updated.status !== 'active' && updated.crewCount > 0) {
           this.notificationService.show(
             Message.error(
               `${this.officialName(updated.officialId)} is still planned in ${updated.crewCount} crew place(s). Remove them there if needed.`

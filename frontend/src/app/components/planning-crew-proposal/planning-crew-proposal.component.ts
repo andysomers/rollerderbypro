@@ -47,6 +47,7 @@ export class PlanningCrewProposalComponent {
 
   @Input() eventId!: number;
   @Input() games: PlannedGame[] = [];
+  /** The places as they are now; the wizard keeps its own copy from the moment the proposal is made, so the totals match the proposal. */
   @Input() entries: CrewAssignment[] = [];
   @Input() positions: PlanningPosition[] = [];
   @Output() changed = new EventEmitter<void>();
@@ -59,6 +60,8 @@ export class PlanningCrewProposalComponent {
   /** The games (ids) of the proposal that will be accepted. */
   selected = new Set<number>();
   busy = false;
+  private snapshot: CrewAssignment[] = [];
+  private proposedWith?: string;
 
   get stepIndex(): number {
     return this.steps.findIndex(s => s.step === this.step);
@@ -158,8 +161,9 @@ export class PlanningCrewProposalComponent {
   /** The games each official is on (game ids), as planned now and as they would be with the selected games of the proposal. */
   private plannedGames(after: boolean): Map<string, {name: string; games: Set<number>}> {
     const result = new Map<string, {name: string; games: Set<number>}>();
-    const add = (officialId: number | null | undefined, name: string, gameId: number) => {
-      const key = officialId ? `id:${officialId}` : `name:${name.trim().toLowerCase()}`;
+    const add = (name: string, gameId: number) => {
+      // By name: places entered by hand may have no official id, and the same person must count once.
+      const key = name.trim().toLowerCase();
       if (!result.has(key)) result.set(key, {name, games: new Set()});
       result.get(key)!.games.add(gameId);
     };
@@ -167,11 +171,11 @@ export class PlanningCrewProposalComponent {
     if (after) {
       for (const game of this.chosen) for (const place of game.places) if (place.current) replaced.add(place.current.id);
     }
-    for (const entry of this.entries) {
-      if (entry.officialName && !replaced.has(entry.id)) add(entry.officialId, entry.officialName, entry.gameId);
+    for (const entry of this.snapshot) {
+      if (entry.officialName && !replaced.has(entry.id)) add(entry.officialName, entry.gameId);
     }
     if (after) {
-      for (const game of this.chosen) for (const place of game.places) add(place.officialId, place.officialName, game.gameId);
+      for (const game of this.chosen) for (const place of game.places) add(place.officialName, game.gameId);
     }
     return result;
   }
@@ -218,8 +222,11 @@ export class PlanningCrewProposalComponent {
   }
 
   public next(): void {
-    if (this.step === 'options') this.propose();
-    else this.step = this.steps[this.stepIndex + 1].step;
+    if (this.step === 'options') {
+      // Going back to the options and on again keeps the ticks, unless the options changed.
+      if (this.proposedWith === JSON.stringify(this.options)) this.step = 'preview';
+      else this.propose();
+    } else this.step = this.steps[this.stepIndex + 1].step;
   }
 
   public back(): void {
@@ -232,6 +239,8 @@ export class PlanningCrewProposalComponent {
       next: proposal => {
         this.busy = false;
         this.proposal = proposal;
+        this.snapshot = this.entries;
+        this.proposedWith = JSON.stringify(this.options);
         this.selected = new Set(proposal.filter(g => this.hasChanges(g)).map(g => g.gameId));
         this.step = 'preview';
       },

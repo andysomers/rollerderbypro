@@ -3,7 +3,7 @@
     <div class="dialog-header">
       Generate crews
       <div class="dialog-close">
-        <button type="button" class="button-icon-secondary" aria-label="Close" data-testid="wizard-close" (click)="closed.emit()">
+        <button type="button" class="button-icon-secondary" aria-label="Close" data-testid="wizard-close" [disabled]="busy" (click)="closed.emit()">
           <app-icon name="close"></app-icon>
         </button>
       </div>
@@ -39,7 +39,7 @@
         }
         @case ('preview') {
           @if (proposal.length === 0) {
-            <div class="list-text-message" data-testid="proposal-empty">Nothing to propose. Put games in a crew with members first.</div>
+            <div class="list-text-message" data-testid="proposal-empty">Nothing to propose. Put games in a crew with members first, or go back and ask for crews to be suggested.</div>
           } @else {
             <div class="preview-scroll">
               <div class="preview-row head" [style.grid-template-columns]="gridColumns">
@@ -157,9 +157,9 @@
         </button>
       }
       @if (step !== 'options') {
-        <button type="button" class="button-secondary" data-testid="wizard-back" (click)="back()">Back</button>
+        <button type="button" class="button-secondary" data-testid="wizard-back" [disabled]="busy" (click)="back()">Back</button>
       }
-      <button type="button" class="button-secondary" (click)="closed.emit()">Cancel</button>
+      <button type="button" class="button-secondary" [disabled]="busy" (click)="closed.emit()">Cancel</button>
     </div>
   </div>
 </div>

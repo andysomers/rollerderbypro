@@ -219,9 +219,7 @@
             @if (canEdit) {
               <div class="hand-add">
                 @if (handName === undefined) {
-                  <button type="button" class="button-secondary" data-testid="totals-hand" (click)="startHand()">
-                    Add official by hand…
-                  </button>
+                  <button type="button" class="button-secondary" data-testid="totals-hand" (click)="startHand()">Add official by hand…</button>
                 } @else {
                   <input
                     type="text"
@@ -238,15 +236,7 @@
                     <div class="field-error" data-testid="totals-hand-error">{{ handError }}</div>
                   }
                   <div class="editor-actions">
-                    <button
-                      type="button"
-                      class="button-secondary"
-                      data-testid="totals-hand-add"
-                      [disabled]="!handName.trim()"
-                      (click)="addByHand()"
-                    >
-                      Add
-                    </button>
+                    <button type="button" class="button-secondary" data-testid="totals-hand-add" [disabled]="!handName.trim()" (click)="addByHand()">Add</button>
                     <button type="button" class="button-secondary" data-testid="totals-hand-cancel" (click)="cancelHand()">Cancel</button>
                   </div>
                 }

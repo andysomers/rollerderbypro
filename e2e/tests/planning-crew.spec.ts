@@ -133,6 +133,7 @@ test('planning: crew proposal wizard', async ({page}) => {
 
   // Run it again: the game that is left can still be accepted.
   await page.getByTestId('open-proposal').click();
+  await page.getByTestId('proposal-assign').check();
   await page.getByTestId('wizard-next').click();
   await expect(page.getByTestId('proposal-game')).toHaveCount(3);
   await page.getByTestId('wizard-next').click();

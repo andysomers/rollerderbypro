@@ -1,0 +1,218 @@
+"""Planning: event crews, pinned people, event roles and the rule-based proposal for the games' crews."""
+from rest_framework import status
+
+from .models import CrewAssignment, CrewChange, OfficialApplication
+from .test_officials import OfficialsTestCase
+from .tests import BASE
+
+
+class CrewTestCase(OfficialsTestCase):
+    def setUp(self):
+        super().setUp()
+        self.event = self.make_event()
+
+    def games(self, *starts):
+        return [self.client.post(f'{BASE}/games/', {'eventId': self.event['id'], 'startTime': start}, format='json').data['id'] for start in starts]
+
+    def official(self, name, positions=(), second=()):
+        """An official who applied for the positions (first choice) and `second` (prefers another position)."""
+        official = self.make_official(name)
+        OfficialApplication.objects.create(
+            event_id=self.event['id'], official_id=official['id'], applies_so=True, applies_nso=True, positions=[*positions, *second],
+            position_levels={**{p: 1 for p in positions}, **{p: 2 for p in second}})
+        return official['id']
+
+    def crew(self, name='Crew A'):
+        response = self.client.post(f'{BASE}/event-crews/', {'eventId': self.event['id'], 'name': name}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        return response.data['id']
+
+    def member(self, crew_id, official_id, position, **extra):
+        return self.client.post(f'{BASE}/event-crew-members/', {'crewId': crew_id, 'officialId': official_id, 'position': position, **extra}, format='json')
+
+    def link(self, game_id, crew_id, **extra):
+        response = self.client.put(f'{BASE}/game-crews/?gameId={game_id}', {'crewId': crew_id, **extra}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+
+    def proposal(self, **params):
+        query = '&'.join(f'{k}={v}' for k, v in {'eventId': self.event['id'], **params}.items())
+        response = self.client.get(f'{BASE}/crew-proposal/?{query}')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        return {item['gameId']: item for item in response.data}
+
+    def accept(self, **body):
+        response = self.client.post(f'{BASE}/crew-proposal/accept/', {'eventId': self.event['id'], **body}, format='json')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        return response.data
+
+    def who(self, game_id, position):
+        return sorted(CrewAssignment.objects.filter(game_id=game_id, position=position).values_list('official_name', flat=True))
+
+
+class EventCrewsTest(CrewTestCase):
+    def test_crews_are_added_renamed_shared_and_removed_and_show_in_the_feed(self):
+        first, second = self.crew('Crew A'), self.crew('The Lemon Squad')
+        self.assertEqual(self.client.post(f'{BASE}/event-crews/', {'eventId': self.event['id'], 'name': 'crew a'}, format='json').status_code, 400)
+        renamed = self.client.put(f'{BASE}/event-crews/?id={first}', {'name': 'Fruit Loops'}, format='json')
+        self.assertEqual(renamed.data['name'], 'Fruit Loops')
+
+        ann = self.official('Ann', ['HR'])
+        self.assertEqual(self.member(first, ann, 'HR', isHead=True).status_code, 201)
+        self.assertEqual(self.member(second, ann, 'HR').status_code, 201)  # shared between crews: "1.5 crews"
+        crews = {c['name']: c for c in self.client.get(f'{BASE}/event-crews/?eventId={self.event["id"]}').data}
+        self.assertEqual([m['officialName'] for m in crews['Fruit Loops']['members']], ['Ann'])
+        self.assertTrue(crews['Fruit Loops']['members'][0]['isHead'])
+        self.assertEqual(len(crews['The Lemon Squad']['members']), 1)
+
+        self.client.delete(f'{BASE}/event-crews/?id={second}')
+        feed = self.client.get(f'{BASE}/changes/?eventId={self.event["id"]}').data['changes']
+        texts = [c['text'] for c in feed]
+        self.assertIn('renamed crew Crew A to Fruit Loops', texts)
+        self.assertIn('added Ann as HR (head) in crew Fruit Loops', texts)
+        self.assertIn('removed crew The Lemon Squad', texts)
+        self.assertTrue(all(c['gameId'] is None and not c['revertible'] for c in feed))
+        self.assertEqual(self.client.post(f'{BASE}/crew/revert/', {'changeId': feed[0]['id']}, format='json').status_code, 404)
+
+    def test_members_need_an_applicable_official_and_a_real_place_to_pin(self):
+        crew, ann, bob = self.crew(), self.official('Ann', ['OPR']), self.official('Bob', ['OPR'])
+        self.assertEqual(self.member(crew, ann, 'STATS').status_code, 400)  # an event role, not a game position
+        self.assertEqual(self.member(crew, ann, 'OPR', pinSlot=4).status_code, 400)
+        self.assertEqual(self.member(crew, ann, 'OPR', pinSlot=2).status_code, 201)
+        self.assertEqual(self.member(crew, bob, 'OPR', pinSlot=2).status_code, 400)  # one pin per place
+        self.assertEqual(self.member(crew, ann, 'OPR').status_code, 400)
+        OfficialApplication.objects.filter(official_id=bob).update(status='withdrawn')
+        self.assertEqual(self.member(crew, bob, 'OPR').status_code, 400)
+
+    def test_event_roles_are_for_the_event_and_do_not_count_as_games_worked(self):
+        ann, bob = self.official('Ann', ['OPR']), self.official('Bob', ['OPR'])
+        (game,) = self.games('2026-04-12T10:00:00Z')
+
+        def role(code, official):
+            return self.client.post(f'{BASE}/event-roles/', {'eventId': self.event['id'], 'role': code, 'officialId': official}, format='json')
+
+        self.assertEqual(role('THREF', ann).data['slot'], 1)
+        self.assertEqual(role('THREF', bob).status_code, 400)  # one tournament head referee
+        self.assertEqual(role('STATS', ann).status_code, 201)
+        self.assertEqual(role('STATS', bob).data['slot'], 2)
+        self.assertEqual(role('GTO', bob).status_code, 400)
+        totals = {r['name']: r for r in self.client.get(f'{BASE}/crew/totals/?eventId={self.event["id"]}').data}
+        self.assertEqual(totals['Ann']['gamesWorked'], 0)
+        # A tournament head can still be put in a game position such as OPR, and that counts.
+        self.assertEqual(self.assign(game, ann, 'OPR').status_code, 201)
+        totals = {r['name']: r for r in self.client.get(f'{BASE}/crew/totals/?eventId={self.event["id"]}').data}
+        self.assertEqual(totals['Ann']['gamesWorked'], 1)
+
+
+class ProposalTest(CrewTestCase):
+    def test_four_oprs_rotate_over_three_places_and_accepting_goes_through_the_history(self):
+        crew = self.crew()
+        for name in 'ABCD':
+            self.member(crew, self.official(name, ['OPR']), 'OPR')
+        games = self.games(*[f'2026-04-12T{10 + n}:00:00Z' for n in range(4)])
+        for game in games:
+            self.link(game, crew)
+        proposal = self.proposal()
+        self.assertEqual(CrewAssignment.objects.count(), 0)  # a proposal saves nothing
+        self.assertEqual([len(proposal[g]['places']) for g in games], [3, 3, 3, 3])
+        self.assertEqual({p['source'] for g in games for p in proposal[g]['places']}, {'rotation'})
+
+        result = self.accept(gameIds=games)
+        self.assertEqual((result['applied'], result['skipped']), (12, []))
+        rested = [({'A', 'B', 'C', 'D'} - set(self.who(g, 'OPR'))) for g in games]
+        self.assertEqual(sorted(next(iter(r)) for r in rested), ['A', 'B', 'C', 'D'])  # everybody sits out once: three games each
+        change = CrewChange.objects.filter(game_id=games[0]).first()
+        self.assertEqual(change.action, 'add')
+        revert = self.client.post(f'{BASE}/crew/revert/', {'changeId': change.id}, format='json')
+        self.assertEqual(revert.status_code, status.HTTP_200_OK, revert.data)
+        self.assertEqual(CrewAssignment.objects.filter(game_id=games[0]).count(), 2)
+
+    def test_first_choice_before_second_and_never_someone_who_is_not_applying(self):
+        crew = self.crew()
+        first, second, no = self.official('First', ['HR']), self.official('Second', [], ['HR']), self.official('No', ['JT'])
+        for official in (second, first, no):
+            self.member(crew, official, 'HR')
+        games = self.games('2026-04-12T10:00:00Z', '2026-04-12T11:00:00Z')
+        for game in games:
+            self.link(game, crew)
+        proposal = self.proposal()
+        names = [proposal[g]['places'][0]['officialName'] for g in games]
+        self.assertEqual(names, ['First', 'First'])  # the second choice only plays when needed, and 'No' never
+        self.assertEqual(proposal[games[0]]['places'][0]['choice'], 'first')
+
+    def test_pinned_people_are_respected_and_a_game_can_override_the_pin(self):
+        crew = self.crew()
+        ann, bob, cat, dan = (self.official(n, ['OPR']) for n in ('Ann', 'Bob', 'Cat', 'Dan'))
+        self.member(crew, ann, 'OPR', pinSlot=1)
+        for official in (bob, cat, dan):
+            self.member(crew, official, 'OPR')
+        g1, g2 = self.games('2026-04-12T10:00:00Z', '2026-04-12T11:00:00Z')
+        self.link(g1, crew)
+        self.link(g2, crew, pins=[{'position': 'OPR', 'slot': 1, 'officialId': dan}])
+        proposal = self.proposal()
+
+        def place(game, slot):
+            return next(p for p in proposal[game]['places'] if p['position'] == 'OPR' and p['slot'] == slot)
+
+        self.assertEqual((place(g1, 1)['officialName'], place(g1, 1)['source']), ('Ann', 'pin'))
+        self.assertEqual((place(g2, 1)['officialName'], place(g2, 1)['source']), ('Dan', 'pin'))
+        self.assertNotIn('Ann', [p['officialName'] for p in proposal[g2]['places'] if p['source'] == 'pin'])
+        # A game pin without an official clears the crew's pin for that game.
+        self.link(g1, crew, pins=[{'position': 'OPR', 'slot': 1, 'officialId': None}])
+        self.assertEqual(self.proposal()[g1]['places'][0]['source'], 'rotation')
+
+    def test_an_official_is_not_planned_on_more_than_three_games_in_a_row_if_someone_else_can(self):
+        crew = self.crew()
+        head, backup = self.official('Head', ['HR']), self.official('Backup', [], ['HR'])
+        self.member(crew, head, 'HR')
+        self.member(crew, backup, 'HR')
+        games = self.games(*[f'2026-04-12T{9 + n}:00:00Z' for n in range(5)])
+        for game in games:
+            self.link(game, crew)
+        proposal = self.proposal()
+        self.assertEqual([proposal[g]['places'][0]['officialName'] for g in games], ['Head', 'Head', 'Head', 'Backup', 'Head'])
+
+    def test_with_two_crews_the_first_game_alternates_between_days_and_games_without_a_crew_are_left_alone(self):
+        a, b = self.crew('Crew A'), self.crew('Crew B')
+        self.member(a, self.official('Ann', ['HR']), 'HR')
+        self.member(b, self.official('Bob', ['HR']), 'HR')
+        day1 = self.games('2026-04-12T10:00:00Z', '2026-04-12T12:00:00Z')
+        day2 = self.games('2026-04-13T10:00:00Z', '2026-04-13T12:00:00Z')
+        self.assertEqual(self.proposal(), {})  # no crew chosen: filled by hand
+        proposal = self.proposal(assignCrews=1)
+        self.assertEqual([proposal[g]['crewName'] for g in day1 + day2], ['Crew A', 'Crew B', 'Crew B', 'Crew A'])
+        self.assertTrue(all(proposal[g]['crewSuggested'] for g in day1 + day2))
+        self.accept(gameIds=day1 + day2, assignCrews=True)
+        links = {g['gameId']: g['crewId'] for g in self.client.get(f'{BASE}/game-crews/?eventId={self.event["id"]}').data}
+        self.assertEqual([links[g] for g in day1 + day2], [a, b, b, a])
+        self.assertEqual(self.who(day2[0], 'HR'), ['Bob'])
+        # Swapping a game to the other crew is free.
+        self.link(day1[0], b)
+        self.assertEqual(self.proposal(replace=1)[day1[0]]['places'][0]['officialName'], 'Bob')
+
+    def test_only_empty_places_are_proposed_unless_replacing_and_a_single_place_can_be_accepted(self):
+        crew = self.crew()
+        ann, bob, cat = self.official('Ann', ['HR']), self.official('Bob', ['HR']), self.official('Cat', ['IPR'])
+        self.member(crew, ann, 'HR', pinSlot=1)
+        self.member(crew, cat, 'IPR')
+        (game,) = self.games('2026-04-12T10:00:00Z')
+        self.link(game, crew)
+        self.assertEqual(self.assign(game, bob, 'HR').status_code, 201)  # filled by hand
+        self.assertEqual([p['position'] for p in self.proposal()[game]['places']], ['IPR'])
+        replacing = self.proposal(replace=1)[game]['places']
+        self.assertEqual([(p['position'], p['officialName'], p['action']) for p in replacing], [('HR', 'Ann', 'replace'), ('IPR', 'Cat', 'add')])
+        place = replacing[0]
+        stale = self.accept(items=[{'gameId': game, 'position': 'HR', 'slot': 1, 'officialId': bob}], replace=True)
+        self.assertEqual((stale['applied'], len(stale['skipped'])), (0, 1))
+        done = self.accept(items=[{'gameId': game, 'position': 'HR', 'slot': 1, 'officialId': place['officialId']}], replace=True)
+        self.assertEqual(done['applied'], 1)
+        self.assertEqual(self.who(game, 'HR'), ['Ann'])
+        change = CrewChange.objects.filter(game_id=game).latest('id')
+        self.assertEqual((change.action, change.before['officialName']), ('change', 'Bob'))
+
+    def test_crews_and_proposals_stay_inside_the_active_league(self):
+        crew = self.crew()
+        self.user.current_tenant = self.tenant_away
+        self.user.save()
+        self.assertEqual(self.client.get(f'{BASE}/event-crews/?id={crew}').status_code, 404)
+        self.assertEqual(self.client.get(f'{BASE}/crew-proposal/?eventId={self.event["id"]}').status_code, 404)
+        self.assertEqual(self.client.post(f'{BASE}/event-crew-members/', {'crewId': crew, 'officialId': 1, 'position': 'HR'}, format='json').status_code, 400)

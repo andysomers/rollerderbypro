@@ -58,17 +58,19 @@ def build_lineup(event, count, share=False, extra=0, replace=False, heads=None):
     for member in EventCrewMember.objects.filter(crew__in=[c for c in crews if not c.is_new], official__isnull=False).order_by('id'):
         if member.position in HEAD_POSITIONS or not replace:
             members[member.crew_id].append({'position': member.position, 'official_id': member.official_id, 'source': 'existing'})
-    for number, crew in enumerate(crews, start=1):  # the heads picked in the options replace those of the crew
-        for position, official_id in ((heads or {}).get(str(number)) or {}).items():
-            if position in HEAD_POSITIONS and official_id in pool:
-                if any(m['position'] == position and m['official_id'] == official_id for m in members[crew.id]):
-                    continue  # already the head
-                members[crew.id] = [m for m in members[crew.id] if m['position'] != position]
-                members[crew.id].append({'position': position, 'official_id': official_id, 'source': 'head'})
-
     def usable(official_id):
         application = applications.get(official_id)
         return official_id in pool and application is not None and application.status == OfficialApplication.ACTIVE
+
+    for number, crew in enumerate(crews, start=1):  # the heads picked in the options replace those of the crew
+        for position, official_id in ((heads or {}).get(str(number)) or {}).items():
+            if position in HEAD_POSITIONS and usable(official_id):
+                if any(m['position'] == position and m['official_id'] == official_id for m in members[crew.id]):
+                    continue  # already the head
+                if not share and any(m['official_id'] == official_id for other in crews for m in members[other.id]):
+                    continue  # one crew only, unless officials may be shared
+                members[crew.id] = [m for m in members[crew.id] if m['position'] != position]
+                members[crew.id].append({'position': position, 'official_id': official_id, 'source': 'head'})
 
     def crews_of(official_id):
         return [crew.id for crew in crews if any(m['official_id'] == official_id for m in members[crew.id])]
@@ -117,7 +119,7 @@ def lineup_data(crews, members, gaps, pool, applications):
     result = []
     for crew in crews:
         rows = []
-        for member in sorted(members[crew.id], key=lambda m: code_order.index(m['position'])):
+        for member in sorted(members[crew.id], key=lambda m: code_order.index(m['position']) if m['position'] in code_order else len(code_order)):
             official, application = pool[member['official_id']], applications.get(member['official_id'])
             experience, note = experience_note(official, application, member['position'])
             rows.append({'position': member['position'], 'officialId': official.id, 'officialName': official.derby_name, 'pronouns': official.pronouns,

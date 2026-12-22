@@ -1,7 +1,7 @@
 """Whether an official has experience in a position: set by hand per official and position, otherwise a guess from the CV text.
 
 Rule-based keyword matching (no AI): the CV text of the application (only there when the sheet held text and not a link) is searched for the
-position's code or name. A hand-made setting always wins. Without either, the experience is unknown (None), and nothing is flagged.
+position's code or name. A hand-made setting always wins. The CV text can only show experience, never its absence. Without either, the experience is unknown (None), and nothing is flagged.
 """
 import re
 
@@ -22,18 +22,17 @@ def cv_mentions(cv_text, position):
     names = [NAMES.get(position, '').lower(), *ALIASES.get(position, [])]
     if any(name and name in text for name in names):
         return True
-    return re.search(rf'\b{re.escape(position.lower())}\b', text) is not None
+    return re.search(rf'\b{re.escape(position)}\b', cv_text) is not None  # the code in capitals only: "hr" is also human resources
 
 
 def experience_of(official, application, position):
-    """True or False when known, None when nothing says."""
+    """True or False when set by hand, True when the CV text mentions it, otherwise None."""
     manual = (official.experience or {}).get(position) if official is not None else None
     if manual is not None:
         return manual
     cv_text = getattr(application, 'cv_text', '') if application is not None else ''
-    if cv_text:
-        return cv_mentions(cv_text, position)
-    return None
+    # A CV that mentions the position is a hint of experience; one that does not says nothing (it may be short or written differently).
+    return True if cv_text and cv_mentions(cv_text, position) else None
 
 
 def experience_note(official, application, position):

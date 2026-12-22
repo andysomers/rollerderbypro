@@ -172,6 +172,16 @@ def game_crews(request):
 MAX_CREWS = 10
 
 
+def clean_heads(heads):
+    """{crew number: {HR/HNSO: official id}}, with everything of another shape left out."""
+    cleaned = {}
+    for number, picks in (heads.items() if isinstance(heads, dict) else []):
+        if isinstance(picks, dict):
+            cleaned[str(number)] = {position: official_id for position, official_id in picks.items()
+                                    if position in HEAD_POSITIONS and isinstance(official_id, int) and not isinstance(official_id, bool)}
+    return cleaned
+
+
 def flag(params, name):
     return params.get(name) in ('1', 'true')
 
@@ -202,7 +212,7 @@ def proposal_options(request):
         except ValueError:
             heads = None
         extra = number('extra') or 0
-        options.update({'crews': count, 'share': flags('share'), 'extra': min(max(extra, 0), 5), 'heads': heads if isinstance(heads, dict) else {}})
+        options.update({'crews': count, 'share': flags('share'), 'extra': min(max(extra, 0), 5), 'heads': clean_heads(heads)})
     return (event, options), None
 
 
@@ -249,34 +259,37 @@ def crew_proposal_accept(request):
     options['game_ids'] = {g for g in wanted_games if isinstance(g, int) and not isinstance(g, bool)}  # anything else (also lists or objects) is ignored
     built = build_proposal(event, **options)
     proposal = {p['gameId']: p for p in built['games']}
-    with transaction.atomic():
-        new_ids = save_lineup(event, built['crews'], user)
-    for item in proposal.values():
-        item['crewId'] = new_ids.get(item['crewId'], item['crewId'])
-    wanted = None if ids is not None else {(i.get('gameId'), i.get('position'), i.get('slot')): i.get('officialId')
-                                            for i in items if isinstance(i, dict) and all(isinstance(i.get(k), (str, int, type(None))) for k in ('gameId', 'position', 'slot'))}
-    applied, skipped = 0, []
-    games = {g.id: g for g in scoped_games(user).filter(id__in=options['game_ids'])}
-    for game_id in sorted(options['game_ids']):
-        item = proposal.get(game_id)
-        if item is None:
-            skipped.append({'gameId': game_id, 'position': None, 'slot': None, 'reason': 'This game has no crew with a proposal'})
-            continue
-        game = games[game_id]
-        with transaction.atomic():
-            applied += accept_game(game, item, event, user, wanted, skipped)
-    for key in (wanted or {}):
-        if not any(s['gameId'] == key[0] and s['position'] == key[1] and s['slot'] == key[2] for s in skipped) and key[0] in proposal and not any(
-                (p['position'], p['slot']) == key[1:] for p in proposal[key[0]]['places']):
-            skipped.append({'gameId': key[0], 'position': key[1], 'slot': key[2], 'reason': 'This place is no longer in the proposal'})
-    return Response({'applied': applied, 'skipped': skipped})
+    used = {item['crewId'] for game_id, item in proposal.items() if game_id in options['game_ids']}
+    with transaction.atomic():  # the crews and the places go in together: a failure undoes both
+        new_ids = save_lineup(event, built['crews'], user, used)
+        for item in proposal.values():
+            item['crewId'] = new_ids.get(item['crewId'], item['crewId'])
+        wanted = None if ids is not None else {(i.get('gameId'), i.get('position'), i.get('slot')): i.get('officialId')
+                                                for i in items if isinstance(i, dict) and all(isinstance(i.get(k), (str, int, type(None))) for k in ('gameId', 'position', 'slot'))}
+        applied, skipped = 0, []
+        games = {g.id: g for g in scoped_games(user).filter(id__in=options['game_ids'])}
+        for game_id in sorted(options['game_ids']):
+            item = proposal.get(game_id)
+            if item is None:
+                skipped.append({'gameId': game_id, 'position': None, 'slot': None, 'reason': 'This game has no crew with a proposal'})
+                continue
+            game = games[game_id]
+            with transaction.atomic():
+                applied += accept_game(game, item, event, user, wanted, skipped)
+        for key in (wanted or {}):
+            if not any(s['gameId'] == key[0] and s['position'] == key[1] and s['slot'] == key[2] for s in skipped) and key[0] in proposal and not any(
+                    (p['position'], p['slot']) == key[1:] for p in proposal[key[0]]['places']):
+                skipped.append({'gameId': key[0], 'position': key[1], 'slot': key[2], 'reason': 'This place is no longer in the proposal'})
+        return Response({'applied': applied, 'skipped': skipped})
 
 
-def save_lineup(event, lineup, user):
-    """Saves the proposed crews and their members: new crews are created, members that are not there yet are added. Members that the
-    lineup no longer has (a rebuild, or other heads) are removed. Returns {proposed crew id: saved crew id}."""
+def save_lineup(event, lineup, user, used):
+    """Saves the proposed crews that the accepted games use and their members: new crews are created, members that are not there yet are
+    added. Members that the lineup no longer has (a rebuild, or other heads) are removed. Returns {proposed crew id: saved crew id}."""
     new_ids = {}
     for item in lineup:
+        if item['crewId'] not in used:
+            continue
         crew = EventCrew.objects.filter(pk=item['crewId'], event=event).first() if item['crewId'] > 0 else None
         if crew is None:
             crew = EventCrew.objects.create(event=event, name=item['crewName'], sort_order=EventCrew.objects.filter(event=event).count())

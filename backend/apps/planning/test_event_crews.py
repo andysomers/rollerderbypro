@@ -309,6 +309,7 @@ class CrewLineupTest(CrewTestCase):
         self.assertEqual(self.names(data['crews'][0], 'HR'), ['Ann'])
         self.assertEqual(self.names(data['crews'][1], 'HR'), ['Bob'])
         self.assertIn({'position': 'HNSO', 'missing': 1}, data['crews'][0]['gaps'])
+        self.lineup(crews=2, heads='{"1": [1], "2": {"HR": [1]}}')  # nonsense is ignored
         self.assertNotIn('Ann', self.names(data['crews'][0], 'OPR'))  # one position per crew
         self.assertEqual(self.names(data['crews'][1], 'OPR'), ['Ann'])  # sharing lets her work the other crew too
 
@@ -319,13 +320,15 @@ class CrewLineupTest(CrewTestCase):
         member = [m for m in data['crews'][0]['members'] if m['officialName'] == 'Ann'][0]
         self.assertEqual((member['position'], member['experience'], member['experienceNote']), ('JR', False, 'No JR experience, has OPR experience'))
 
-    def test_cv_text_hints_experience_but_a_manual_setting_wins(self):
+    def test_cv_text_hints_experience_and_a_manual_setting_wins(self):
         ann = self.official('Ann', ['JT'])
         OfficialApplication.objects.filter(official_id=ann).update(cv_text='Scoreboard operator at many games')
         member = self.lineup(crews=1)['crews'][0]['members'][0]
-        self.assertEqual((member['position'], member['experience']), ('JT', False))
-        self.client.put(f'{BASE}/officials/?id={ann}', {'experience': {'JT': True}}, format='json')
+        self.assertEqual((member['position'], member['experience']), ('JT', None))  # a CV can only show experience, not its absence
+        OfficialApplication.objects.filter(official_id=ann).update(cv_text='Jam timer (JT) at many games')
         self.assertTrue(self.lineup(crews=1)['crews'][0]['members'][0]['experience'])
+        self.client.put(f'{BASE}/officials/?id={ann}', {'experience': {'JT': False}}, format='json')
+        self.assertFalse(self.lineup(crews=1)['crews'][0]['members'][0]['experience'])
 
     def test_accepting_saves_the_crews_their_members_and_the_game_places(self):
         officials = [self.official(name, ['OPR']) for name in ('Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Flo')]

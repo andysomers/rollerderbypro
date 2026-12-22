@@ -117,13 +117,14 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
     object_id = request.query_params.get('id')
 
     if request.method == 'GET':
+        context = {'can_write': can(user, Scope.PLANNING_WRITE)}  # personal data (emails) is for editors only
         if object_id:
             try:
-                return Response(serializer_class(model_qs.get(id=object_id)).data)
+                return Response(serializer_class(model_qs.get(id=object_id), context=context).data)
             except (model_qs.model.DoesNotExist, ValueError, OverflowError):
                 return not_found()
         qs = list_filter(model_qs, request.query_params) if list_filter else model_qs
-        return Response(serializer_class(qs, many=True).data)
+        return Response(serializer_class(qs, many=True, context=context).data)
 
     if request.method in ('POST', 'PUT'):
         error = foreign_id_error(request.data, user)

@@ -188,6 +188,12 @@ class OfficialApplicationSerializer(serializers.ModelSerializer):
         fields = ['id', 'eventId', 'officialId', 'appliesSo', 'appliesNso', 'positions', 'positionLevels', 'remarks', 'email', 'status', 'statusNote', 'crewCount', 'warnings']
         validators = []  # the duplicate check is in validate()
 
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if self.context.get('can_write') is False:
+            data['email'] = ''  # the temporary email address is for editors only, not for view-only organisers
+        return data
+
     def get_crewCount(self, obj):
         """In how many crew places the official is planned in this event (a withdrawn applicant must not be forgotten there)."""
         return CrewAssignment.objects.filter(official_id=obj.official_id, game__event_id=obj.event_id).count()

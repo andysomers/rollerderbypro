@@ -192,12 +192,14 @@ def import_igrf(event, parsed, timezone_name='UTC'):
     else:
         summary['gameCreated'] = False
     game.home_team_name, game.away_team_name = charters[0].team_name, charters[1].team_name
-    game.venue = parsed['venue'] or game.venue
-    game.sequence = parsed['game_number'] or game.sequence or 1
-    if start:
-        game.start_time = start
-    elif not game.start_time:
-        game.start_time = datetime.datetime.combine(event.start_date, datetime.time(0, 0), tzinfo=datetime.timezone.utc)
+    if summary['gameCreated']:
+        game.venue = parsed['venue'] or game.venue
+        game.sequence = parsed['game_number'] or 1
+        game.start_time = start or datetime.datetime.combine(event.start_date, datetime.time(0, 0), tzinfo=datetime.timezone.utc)
+    else:  # an existing game keeps what was edited by hand: an import only fills what is empty
+        game.venue = game.venue or parsed['venue']
+        game.sequence = game.sequence or parsed['game_number'] or 1
+        game.start_time = game.start_time or start
     game.save()
     for side, charter, item in zip((RosterEntry.HOME, RosterEntry.AWAY), charters, parsed['charters'], strict=True):
         if RosterEntry.objects.filter(game=game, side=side).exists():

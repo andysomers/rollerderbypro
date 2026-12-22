@@ -63,7 +63,7 @@
           </div>
           <div class="list">
             @for (day of days; track day.date) {
-              <div class="list-text-faded" data-testid="planning-day">{{ day.date }}</div>
+              <h3 class="day-heading" data-testid="planning-day">{{ day.date }}</h3>
               @for (game of day.games; track game.id) {
                 <div class="list-item-secondary" data-testid="planning-game-row" (click)="goToGame(game.id)">
                   <div class="list-text-secondary">
@@ -98,6 +98,9 @@
             }
             @if (charters.length === 0) {
               <div class="list-item-secondary"><div class="list-text-message">No charters yet</div></div>
+            }
+            @if (canEdit) {
+              <button class="button-secondary" type="button" data-testid="add-charter" (click)="addCharter()">New charter</button>
             }
           </div>
         </div>

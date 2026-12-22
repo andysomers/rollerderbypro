@@ -25,11 +25,9 @@ class EventSerializer(serializers.ModelSerializer):
     contactRetentionWeeks = serializers.IntegerField(
         source='contact_retention_weeks', min_value=0, max_value=52, required=False)
 
-    sheetUrl = serializers.CharField(source='sheet_url', required=False, allow_blank=True, max_length=500)
-
     class Meta:
         model = Event
-        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'sheetUrl', 'contactRetentionWeeks']
+        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'contactRetentionWeeks']
 
     def validate(self, attrs):
         start = attrs.get('start_date', getattr(self.instance, 'start_date', None))

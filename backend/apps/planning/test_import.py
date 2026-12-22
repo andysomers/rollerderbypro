@@ -48,14 +48,14 @@ def fake_sheets(rows_by_gid, tabs=TABS, struck=None):
 
 class ImportTestCase(OfficialsTestCase):
     def post_import(self, kind, event_id, **extra):
-        return self.client.post(f'{BASE}/import/{kind}/', {'eventId': event_id, **extra}, format='json')
+        return self.client.post(f'{BASE}/import/{kind}/', {'eventId': event_id, 'sheetUrl': SHEET_URL, **extra}, format='json')
 
 
 class OfficialsImportTest(ImportTestCase):
     def test_officials_are_imported_without_the_unwanted_columns(self):
         event = self.make_event()
         with fake_sheets({'2': OFFICIAL_ROWS}):
-            response = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('officials', event['id'])
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual((response.data['status'], response.data['officialsCreated'], response.data['applicationsCreated']), ('ok', 2, 2))
         self.assertTrue(any('Bogus Position' in w for w in response.data['warnings']))
@@ -72,12 +72,12 @@ class OfficialsImportTest(ImportTestCase):
         # Nothing about the marginalised-community answer, the phone number or a legal name is stored.
         stored = str([vars(o) for o in Official.objects.all()]) + str([vars(a) for a in OfficialApplication.objects.all()])
         self.assertNotIn('+32 400', stored)
-        self.assertEqual(self.client.get(f'{BASE}/events/?id={event["id"]}').data['sheetUrl'], SHEET_URL)
+        self.assertNotIn('sheetUrl', self.client.get(f'{BASE}/events/?id={event["id"]}').data)
 
     def test_importing_again_updates_without_overwriting_hand_edits_or_duplicating(self):
         event = self.make_event()
         with fake_sheets({'2': OFFICIAL_ROWS}):
-            self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            self.post_import('officials', event['id'])
         ann = Official.objects.get(derby_name='Ann Onymous')
         self.client.put(f'{BASE}/officials/?id={ann.id}', {'leagueName': 'Edited by hand'}, format='json')
 
@@ -88,7 +88,7 @@ class OfficialsImportTest(ImportTestCase):
         changed[1][10] = 'I am not applying as a non-skating official (NSO)'
         changed[1][11] = 'Pronouns later'
         with fake_sheets({'2': changed}):
-            response = self.post_import('officials', event['id'])  # the sheet link was remembered
+            response = self.post_import('officials', event['id'])
         self.assertEqual((response.data['officialsCreated'], response.data['applicationsCreated'], response.data['applicationsUpdated']), (0, 0, 1))
         self.assertEqual(Official.objects.count(), 2)
         ann.refresh_from_db()
@@ -100,7 +100,7 @@ class OfficialsImportTest(ImportTestCase):
         rows = [['Pronouns (not obligatory)'] + OFFICIAL_HEADER, ['they/them'] + OFFICIAL_ROWS[1]]
         event = self.make_event()
         with fake_sheets({'2': rows}):
-            self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            self.post_import('officials', event['id'])
         self.assertEqual(Official.objects.get(derby_name='Ann Onymous').pronouns, 'they/them')
 
     def test_unreadable_or_unrecognised_sheets_need_manual_review_and_change_nothing(self):
@@ -109,12 +109,12 @@ class OfficialsImportTest(ImportTestCase):
         self.assertEqual(response.data['status'], 'needs-review')
 
         with mock.patch('apps.planning.views.sheets.fetch_tabs', side_effect=sheets.SheetProblem('The sheet is private or does not exist.')):
-            private = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            private = self.post_import('officials', event['id'])
         self.assertEqual((private.status_code, private.data['status']), (200, 'needs-review'))
         self.assertIn('private', private.data['message'])
 
         with fake_sheets({'2': [['Foo', 'Bar'], ['1', '2']]}):
-            unknown = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            unknown = self.post_import('officials', event['id'])
         self.assertEqual(unknown.data['status'], 'needs-review')
         self.assertIn('Derby Name', unknown.data['message'])
         self.assertFalse(Official.objects.exists())
@@ -133,7 +133,7 @@ class RostersImportTest(ImportTestCase):
     def test_rosters_become_charters_and_new_skaters_are_added_later(self):
         event = self.make_event()
         with fake_sheets({'3': ROSTER_ROWS}):
-            response = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('rosters', event['id'])
         self.assertEqual((response.data['status'], response.data['chartersCreated'], response.data['skatersAdded']), ('ok', 2, 4))
         pod = Charter.objects.get(team_name='Pack of Destruction')
         self.assertEqual(pod.league_name, 'Antwerp Roller Derby')
@@ -154,7 +154,7 @@ class RostersImportTest(ImportTestCase):
         rows = [ROSTER_ROWS[0]] + [[str(n), str(n), f'Skater {n}', 'FALSE', '', '', '', '', '', '', '', '', '', '', ''] for n in range(1, 23)]
         event = self.make_event()
         with fake_sheets({'3': rows}):
-            response = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('rosters', event['id'])
         self.assertEqual(response.data['skatersAdded'], 20)
         self.assertEqual(len(response.data['skatersSkipped']), 2)
 
@@ -162,8 +162,8 @@ class RostersImportTest(ImportTestCase):
         event = self.make_event()
         tabs = TABS + [('Team Rosters 2', '4')]
         with fake_sheets({'3': ROSTER_ROWS, '4': ROSTER_ROWS}, tabs=tabs):
-            guess = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
-            named = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL, tab='Team Rosters 2')
+            guess = self.post_import('rosters', event['id'])
+            named = self.post_import('rosters', event['id'], tab='Team Rosters 2')
         self.assertEqual(guess.data['status'], 'needs-review')
         self.assertEqual((named.data['status'], named.data['tab']), ('ok', 'Team Rosters 2'))
 
@@ -172,7 +172,7 @@ class ImportRobustnessTest(ImportTestCase):
     def test_a_renamed_official_is_still_recognised_by_the_sheet_name(self):
         event = self.make_event()
         with fake_sheets({'2': OFFICIAL_ROWS}):
-            self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            self.post_import('officials', event['id'])
         bob = Official.objects.get(derby_name='Bob')
         self.client.put(f'{BASE}/officials/?id={bob.id}', {'derbyName': 'Bob the Builder'}, format='json')
         with fake_sheets({'2': OFFICIAL_ROWS}):
@@ -185,7 +185,7 @@ class ImportRobustnessTest(ImportTestCase):
         rows[1][5] = 'L' * 300
         event = self.make_event()
         with fake_sheets({'2': rows}):
-            response = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('officials', event['id'])
         self.assertEqual(response.data['status'], 'ok')
         self.assertEqual(len(Official.objects.get(derby_name='Ann Onymous').league_name), 100)
         self.assertTrue(any('shortened' in w for w in response.data['warnings']))
@@ -196,7 +196,7 @@ class ImportRobustnessTest(ImportTestCase):
         row[10] = 'None of the above, Jam Timer'
         event = self.make_event()
         with fake_sheets({'2': [header, row]}):
-            response = self.post_import('officials', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('officials', event['id'])
         application = OfficialApplication.objects.get()
         self.assertEqual(application.positions, ['HR', 'IPR', 'OPR', 'ALT', 'JT'])
         self.assertTrue(any('None of the above' in w for w in response.data['warnings']))
@@ -207,7 +207,7 @@ class ImportRobustnessTest(ImportTestCase):
         rows[3][0] = '3'
         event = self.make_event()
         with fake_sheets({'3': rows}):
-            response = self.post_import('rosters', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('rosters', event['id'])
         self.assertEqual(Charter.objects.get(team_name='Pack of Destruction').skaters.count(), 2)
         self.assertEqual(response.data['status'], 'ok')
         self.assertEqual(self.post_import('rosters', event['id'], sheetUrl=5).status_code, status.HTTP_400_BAD_REQUEST)
@@ -215,7 +215,7 @@ class ImportRobustnessTest(ImportTestCase):
     def test_no_emails_are_imported_for_an_event_past_its_retention(self):
         old = self.client.post(f'{BASE}/events/', {'name': 'Old', 'startDate': '2020-01-01', 'endDate': '2020-01-01'}, format='json').data
         with fake_sheets({'2': OFFICIAL_ROWS}):
-            self.post_import('officials', old['id'], sheetUrl=SHEET_URL)
+            self.post_import('officials', old['id'])
         self.assertEqual(OfficialApplication.objects.count(), 2)
         self.assertFalse(OfficialApplication.objects.exclude(email='').exists())
 
@@ -224,13 +224,24 @@ class ImportRobustnessTest(ImportTestCase):
         with mock.patch('apps.planning.sheets._get', return_value=html):
             self.assertEqual(sheets.fetch_tabs('x' * 25), [('Team Rosters & Staff', '42'), ('A/B', '7')])
 
+    def test_tabs_of_an_uploaded_xlsx_are_read_from_the_editor_page_when_htmlview_fails(self):
+        edit = 'x [0,0,\\"11\\",[{\\"1\\":[[0,0,\\"Read Me\\"],[{}]]}]] [1,0,\\"22\\",[{\\"1\\":[[0,0,\\"Team \\u0026 Staff\\"],[{}]]}]]'
+
+        def get(url):
+            if url.endswith('/edit'):
+                return edit
+            raise sheets.SheetProblem('Google answered with an error (500). Try again later.')
+
+        with mock.patch('apps.planning.sheets._get', side_effect=get):
+            self.assertEqual(sheets.fetch_tabs('x' * 25), [('Read Me', '11'), ('Team & Staff', '22')])
+
 
 class CrewedApplicationImportTest(ImportTestCase):
     def setUp(self):
         super().setUp()
         self.event = self.make_event()
         with fake_sheets({'2': OFFICIAL_ROWS}):
-            self.post_import('officials', self.event['id'], sheetUrl=SHEET_URL)
+            self.post_import('officials', self.event['id'])
         game = self.client.post(f'{BASE}/games/', {'eventId': self.event['id'], 'startTime': '2026-04-12T10:00:00Z'}, format='json').data
         self.ann = Official.objects.get(derby_name='Ann Onymous')
         self.bob = Official.objects.get(derby_name='Bob')
@@ -298,7 +309,7 @@ class IgrfImportTest(ImportTestCase):
     def test_an_igrf_fills_the_charters_the_game_and_its_roster_and_the_venue_only(self):
         event = self.make_event()
         with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
-            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL, timeZone='Europe/Brussels')
+            response = self.post_import('igrf', event['id'], timeZone='Europe/Brussels')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
         self.assertEqual((response.data['status'], response.data['chartersCreated'], response.data['skatersAdded']), ('ok', 2, 4))
         self.assertEqual(sorted(Charter.objects.values_list('team_name', 'league_name')), [('Crime City', 'Crime City Rollers'), ('One Love', 'Antwerp Roller Derby')])
@@ -314,7 +325,7 @@ class IgrfImportTest(ImportTestCase):
     def test_importing_the_igrf_again_updates_the_same_game_and_roster(self):
         event = self.make_event()
         with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
-            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+            self.post_import('igrf', event['id'])
         with fake_sheets({'2': igrf_rows(home=('Alpha',), away=('Delta', 'Echo', 'Foxtrot'))}, tabs=self.TABS):
             response = self.post_import('igrf', event['id'])
         self.assertEqual(PlannedGame.objects.count(), 1)
@@ -328,7 +339,7 @@ class IgrfImportTest(ImportTestCase):
         second = igrf_rows()
         second[0][11] = '4 GAME # '
         with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
-            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+            self.post_import('igrf', event['id'])
         with fake_sheets({'2': second}, tabs=self.TABS):
             self.post_import('igrf', event['id'])
         self.assertEqual(sorted(PlannedGame.objects.values_list('sequence', flat=True)), [1, 4])
@@ -337,7 +348,7 @@ class IgrfImportTest(ImportTestCase):
         event = self.make_event()
         struck = {(9, 1), (9, 2)}  # Beta's number and derby name
         with fake_sheets({'2': igrf_rows()}, tabs=self.TABS, struck=struck):
-            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('igrf', event['id'])
         self.assertEqual((response.data['skatersAdded'], response.data['rosterSkaters']), (4, 3))
         self.assertEqual(response.data['notSkating'], ['One Love: Beta'])
         self.assertTrue(CharterSkater.objects.filter(derby_name='Beta').exists())
@@ -350,12 +361,37 @@ class IgrfImportTest(ImportTestCase):
         second[5][1] = 'one  LOVE.'  # spelled differently
         second[4][8], second[5][8] = 'Other Rollers', 'Other Team'
         with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
-            self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+            self.post_import('igrf', event['id'])
         with fake_sheets({'2': second}, tabs=self.TABS):
             self.post_import('igrf', event['id'])
         self.assertEqual(sorted(Charter.objects.values_list('team_name', flat=True)), ['Crime City', 'One Love', 'Other Team'])
         self.assertEqual(sorted(CharterSkater.objects.filter(charter__team_name='One Love').values_list('derby_name', flat=True)), ['Alpha', 'Beta', 'Gamma'])
         self.assertEqual(PlannedGame.objects.count(), 2)
+
+    def test_a_team_cell_holding_league_and_team_name_matches_the_existing_charter(self):
+        event = self.make_event()
+        second = igrf_rows(home=('Alpha', 'Gamma'), away=('Zulu',))
+        second[0][11] = '2 GAME # '
+        second[5][1] = 'Antwerp Roller Derby / One Love'
+        second[4][8], second[5][8] = 'Other Rollers', 'Other / Team'
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        with fake_sheets({'2': second}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        self.assertEqual(sorted(Charter.objects.values_list('team_name', 'league_name')),
+                         [('Crime City', 'Crime City Rollers'), ('One Love', 'Antwerp Roller Derby'), ('Team', 'Other')])
+
+    def test_near_identical_and_bracketed_team_names_match_the_existing_charter(self):
+        event = self.make_event()
+        second = igrf_rows(home=('Alpha', 'Gamma'), away=('Zulu',))
+        second[0][11] = '2 GAME # '
+        second[5][1] = 'One Love (Antwerp Roller Derby)'
+        second[4][8], second[5][8] = 'Crime City Rollers', 'Crime Cty'  # a typo
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        with fake_sheets({'2': second}, tabs=self.TABS):
+            self.post_import('igrf', event['id'])
+        self.assertEqual(sorted(Charter.objects.values_list('team_name', flat=True)), ['Crime City', 'One Love'])
 
     def test_when_the_csv_export_fails_the_page_of_the_tab_is_read_and_shows_the_struck_through_skater(self):
         event = self.make_event()
@@ -372,14 +408,14 @@ class IgrfImportTest(ImportTestCase):
             return page if '/htmlview/sheet' in url else tab_page
 
         with mock.patch('apps.planning.sheets._get', side_effect=get):
-            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('igrf', event['id'])
         self.assertEqual(response.data['status'], 'ok', response.data)
         self.assertEqual(response.data['notSkating'], ['One Love: Beta'])
 
     def test_a_tab_that_is_not_an_igrf_needs_manual_review(self):
         event = self.make_event()
         with fake_sheets({'2': [['nothing', 'here']]}, tabs=self.TABS):
-            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('igrf', event['id'])
         self.assertEqual(response.data['status'], 'needs-review')
         self.assertFalse(Charter.objects.exists())
 
@@ -388,7 +424,7 @@ class IgrfImportTest(ImportTestCase):
         rows = igrf_rows()
         rows[1][1] = '03/08/2026'
         with fake_sheets({'2': rows}, tabs=self.TABS):
-            response = self.post_import('igrf', event['id'], sheetUrl=SHEET_URL)
+            response = self.post_import('igrf', event['id'])
         self.assertTrue(any('day/month or month/day' in w for w in response.data['warnings']))
         self.assertEqual(PlannedGame.objects.get().start_time.date().isoformat(), '2026-08-03')
 
@@ -414,6 +450,11 @@ class ImportPreviewTest(ImportTestCase):
         self.assertIn('2 applicants, 2 new officials', response.data['items'][0]['summary'])
         self.assertFalse(Charter.objects.exists() or Official.objects.exists())
 
+    def test_a_missing_link_is_not_filled_in_from_anywhere(self):
+        event = self.make_event()
+        self.assertEqual(self.post_import('officials', event['id'], sheetUrl='').data['status'], 'needs-review')
+        self.assertEqual(self.client.post(f'{BASE}/import/preview/', {'eventId': event['id']}, format='json').data['status'], 'needs-review')
+
     def test_a_sheet_with_nothing_to_import_needs_manual_review(self):
         response = self.preview(self.make_event(), [('Read Me', '1')], {'1': [['Welcome']]})
         self.assertEqual(response.data['status'], 'needs-review')
@@ -434,3 +475,36 @@ class ImportPreviewForNewEventTest(ImportTestCase):
         self.assertEqual(response.data['proposal'], {'venue': 'Sporthal Kiel', 'startDate': '2026-03-13', 'endDate': '2026-03-15'})
         self.assertTrue(any('Other Rink' in w for w in response.data['warnings']))
         self.assertFalse(Event.objects.exists())
+
+
+class CharterMatchingTest(ImportTestCase):
+    TABS = IgrfImportTest.TABS
+
+    def import_igrf(self, event, rows):
+        with fake_sheets({'2': rows}, tabs=self.TABS):
+            return self.post_import('igrf', event['id'])
+
+    def with_away(self, team, league='Crime City Rollers'):
+        rows = igrf_rows()
+        rows[4][8], rows[5][8] = league, team
+        return rows
+
+    def test_teams_that_differ_by_a_last_letter_are_not_merged(self):
+        event = self.make_event()
+        Charter.objects.create(event_id=event['id'], team_name='Crime City A', league_name='Crime City Rollers')
+        response = self.import_igrf(event, self.with_away('Crime City B'))
+        self.assertEqual((response.data['status'], response.data['chartersCreated']), ('ok', 2))
+        self.assertEqual(Charter.objects.get(team_name='Crime City A').skaters.count(), 0)
+
+    def test_a_game_between_two_teams_that_resolve_to_one_charter_is_refused_and_changes_nothing(self):
+        event = self.make_event()
+        rows = self.with_away('One Love', league='Antwerp Roller Derby')
+        response = self.import_igrf(event, rows)
+        self.assertEqual(response.data['status'], 'needs-review')
+        self.assertFalse(Charter.objects.exists() or PlannedGame.objects.exists())
+
+
+class ImportBodyTest(ImportTestCase):
+    def test_a_body_that_is_not_an_object_is_refused(self):
+        for url in (f'{BASE}/import/officials/', f'{BASE}/import/preview/'):
+            self.assertEqual(self.client.post(url, [], format='json').status_code, status.HTTP_400_BAD_REQUEST, url)

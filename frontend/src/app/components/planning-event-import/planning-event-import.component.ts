@@ -61,12 +61,8 @@ export class PlanningEventImportComponent implements OnInit {
     this.planningService.getEvent(this.eventId).subscribe({
       next: event => {
         this.event = event;
-        this.sheetUrl = event.sheetUrl ?? '';
         this.loading = false;
         this.updatePage();
-        if (this.sheetUrl) {
-          this.check();
-        }
       },
       error: () => {
         this.notificationService.show(Message.error('Failed to load event'));
@@ -161,7 +157,6 @@ export class PlanningEventImportComponent implements OnInit {
       endDate: this.endDate,
       venue: this.venue,
       notes: '',
-      sheetUrl: this.sheetUrl.trim(),
       contactRetentionWeeks: 2
     };
     this.planningService.createEvent(body).subscribe({
@@ -222,7 +217,8 @@ export class PlanningEventImportComponent implements OnInit {
     } else if (item.kind === 'igrf') {
       lines = [
         `${item.tab}: ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added, game ${result.gameCreated ? 'created' : 'updated'} ` +
-          `with ${result.rosterSkaters} skaters on the roster.`
+          `with ${result.rosterSkaters} ${result.rosterSkaters === 1 ? 'skater' : 'skaters'} on the ` +
+          `${(result.rosterTeams ?? 1) > 1 ? 'rosters' : 'roster'}.`
       ];
     } else {
       lines = [`${item.tab}: ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added.`];

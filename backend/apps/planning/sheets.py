@@ -21,6 +21,8 @@ from .positions import KIND
 
 TIMEOUT = 30
 SHEET_ID = re.compile(r'docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]{20,})')
+# An uploaded .xlsx kept in Drive has no working `htmlview`; the editor page lists its tabs inside an embedded JSON string.
+EDIT_TAB = re.compile(r'\[\d+,0,\\"(\d+)\\",\[\{\\"1\\":\[\[0,0,\\"((?:(?!\\"\]).)*)\\"\]')
 TAB = re.compile(r'items\.push\(\{name: "((?:[^"\\]|\\.)*)",.*?gid: "(\d+)"', re.S)
 
 
@@ -57,12 +59,17 @@ def _unescape(name):
 
 def fetch_tabs(sheet_id):
     """The tabs of a sheet as [(name, gid)]."""
-    try:
-        html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview')
-    except SheetProblem:
-        # An uploaded .xlsx kept in Drive answers the plain address with an error, but not this one.
-        html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview?usp=sharing')
-    tabs = [(_unescape(name), gid) for name, gid in TAB.findall(html)]
+    tabs = []
+    for suffix in ('htmlview', 'htmlview?usp=sharing'):
+        try:
+            tabs = [(_unescape(name), gid) for name, gid in TAB.findall(_get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/{suffix}'))]
+        except SheetProblem as problem:
+            if _is_private(problem):
+                raise
+        if tabs:
+            return tabs
+    # An uploaded .xlsx kept in Drive answers `htmlview` with a 500, but its editor page still lists the tabs.
+    tabs = [(_unescape(name), gid) for gid, name in EDIT_TAB.findall(_get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/edit'))]
     if not tabs:
         raise SheetProblem('No tabs found: is the sheet public?')
     return tabs

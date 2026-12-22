@@ -8,6 +8,7 @@ import logging
 import threading
 import time
 
+from django.db import close_old_connections
 from django.utils import timezone
 
 from .models import Event, OfficialApplication
@@ -53,10 +54,13 @@ def purge_if_due():
 def daily_loop(interval_seconds=24 * 3600, first_delay_seconds=60):
     time.sleep(first_delay_seconds)
     while True:
+        close_old_connections()  # a plain thread gets no request signals: drop the connection the server closed while this slept
         try:
             purge_expired_contacts()
         except Exception:
             logger.exception('Scheduled purge of officials contacts failed')
+        finally:
+            close_old_connections()
         time.sleep(interval_seconds)
 
 

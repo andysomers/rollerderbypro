@@ -42,7 +42,6 @@ export class PlanningEventComponent implements OnInit {
   venue = '';
   notes = '';
   retentionWeeks = 2;
-  sheetUrl = '';
   errors: Record<string, string> = {};
 
   ngOnInit(): void {
@@ -77,7 +76,6 @@ export class PlanningEventComponent implements OnInit {
           this.venue = event.venue;
           this.notes = event.notes;
           this.retentionWeeks = event.contactRetentionWeeks;
-          this.sheetUrl = event.sheetUrl ?? '';
         }
         this.loading = false;
         this.updatePage();
@@ -111,7 +109,6 @@ export class PlanningEventComponent implements OnInit {
       endDate: this.endDate,
       venue: this.venue,
       notes: this.notes,
-      sheetUrl: this.sheetUrl.trim(),
       contactRetentionWeeks: this.retentionWeeks
     };
     const request = this.event ? this.planningService.updateEvent(this.event.id, body) : this.planningService.createEvent(body);
@@ -173,6 +170,10 @@ export class PlanningEventComponent implements OnInit {
 
   readonly charterLabel = charterLabel;
 
+  public addCharter(): void {
+    RouterTools.goToPlanningCharter(this.router, this.eventId!, 'new');
+  }
+
   public goToCharter(id: number): void {
     RouterTools.goToPlanningCharter(this.router, this.eventId!, id);
   }
@@ -228,15 +229,6 @@ export class PlanningEventComponent implements OnInit {
             active: false,
             primary: false,
             onClick: () => RouterTools.goToPlanningEventImport(this.router, this.eventId!)
-          },
-          {
-            text: 'New Charter',
-            icon: 'add',
-            visible: this.canEdit && hasEvent,
-            enabled: true,
-            active: false,
-            primary: false,
-            onClick: () => RouterTools.goToPlanningCharter(this.router, this.eventId!, 'new')
           }
         ])
     );

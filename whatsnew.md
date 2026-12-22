@@ -2,7 +2,30 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-21
+
+### Planning: fixes after review
+
+- Adding or removing a crew member no longer wipes unsaved changes to the game's time, venue, charters or roster.
+- Importing a game report no longer merges teams that differ only by a last letter or number (Crime City A and B), and refuses a report whose two teams resolve to the same charter.
+- A long gap in the crew changes feed is caught up in order instead of skipping the oldest changes.
+- Emails of officials are removed on schedule on MySQL as well (the daily clean-up kept using a connection the server had closed).
+- Checking a sheet reads at most 15 tabs and stops after 45 seconds, so a slow sheet can't block the app.
+
+### Planning: the import sheet link is no longer saved
+
+- The link to the sheet is only used for the import you are doing; it is not stored on the event any more. Enter the link each time you check or import a sheet.
+
+### Planning: IGRF import matches charters fuzzily
+
+- A team cell like "League / team name", "team name (League)" or a slightly misspelled name now matches the existing charter of the event instead of creating a duplicate. New charters from such a cell get the league and team split correctly.
+
 ## 2026-12-20
+
+### Planning: sheet import no longer checks by itself, and reads uploaded Excel sheets
+
+- Opening the import page no longer checks the remembered sheet; it only looks at the sheet when you click "Check the sheet".
+- A sheet that is an uploaded Excel file in Google Drive (which Google answered with an error 500) can be imported now.
 
 ### Planning: game reports with struck-through skaters, one charter per team in an event
 

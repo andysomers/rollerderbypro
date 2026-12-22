@@ -4,6 +4,18 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
+def number_slots(apps, schema_editor):
+    """Rows from before slots existed all got slot 1: number them 1..n per game and position so the unique constraint holds."""
+    CrewAssignment = apps.get_model("planning", "CrewAssignment")
+    seen = {}
+    for row in CrewAssignment.objects.order_by("game_id", "position", "id"):
+        key = (row.game_id, row.position)
+        seen[key] = seen.get(key, 0) + 1
+        if row.slot != seen[key]:
+            row.slot = seen[key]
+            row.save(update_fields=["slot"])
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -74,6 +86,7 @@ class Migration(migrations.Migration):
                 blank=True, db_column="statusNote", default="", max_length=200
             ),
         ),
+        migrations.RunPython(number_slots, migrations.RunPython.noop),
         migrations.AddConstraint(
             model_name="crewassignment",
             constraint=models.UniqueConstraint(

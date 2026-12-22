@@ -1,0 +1,9 @@
+@use "text";
+
+
+.day-heading {
+  @extend .subtitle;
+
+  margin: 12px 0 4px;
+  font-weight: normal;
+}

@@ -21,8 +21,6 @@ class Event(models.Model):
     end_date = models.DateField(db_column='endDate')
     venue = models.CharField(max_length=200, blank=True, default='')
     notes = models.TextField(blank=True, default='')
-    # Public Google master sheet to import officials and rosters from (kept so an import can be repeated).
-    sheet_url = models.CharField(max_length=500, blank=True, default='', db_column='sheetUrl')
     # Personal data (official emails, parsed CVs) is removed this many weeks after the event ends.
     contact_retention_weeks = models.PositiveSmallIntegerField(default=2, db_column='contactRetentionWeeks')
 

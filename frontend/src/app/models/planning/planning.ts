@@ -5,7 +5,6 @@ export interface PlanningEvent {
   endDate: string;
   venue: string;
   notes: string;
-  sheetUrl: string;
   contactRetentionWeeks: number;
 }
 
@@ -157,5 +156,6 @@ export interface SheetImportResult {
   skatersSkipped?: string[];
   gameCreated?: boolean;
   rosterSkaters?: number;
+  rosterTeams?: number;
   rosterKept?: boolean;
 }

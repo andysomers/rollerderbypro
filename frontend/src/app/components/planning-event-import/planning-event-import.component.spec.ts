@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of} from 'rxjs';
+import {of, Subject} from 'rxjs';
 import {PlanningEventImportComponent} from './planning-event-import.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -15,7 +15,6 @@ const event = {
   venue: '',
   notes: '',
   contactRetentionWeeks: 2,
-  sheetUrl: ''
 };
 const items = [
   {tab: 'IGRF', kind: 'igrf', summary: 'One Love vs Crime City, game 1', warnings: []},
@@ -26,9 +25,9 @@ const items = [
 describe('PlanningEventImportComponent', () => {
   let service: any, router: any, pageState: PageState;
 
-  function configure(sheetUrl = '', eventId: string | null = '5') {
+  function configure(eventId: string | null = '5') {
     service = {
-      getEvent: vi.fn().mockReturnValue(of({...event, sheetUrl})),
+      getEvent: vi.fn().mockReturnValue(of(event)),
       previewImport: vi.fn().mockReturnValue(of({status: 'ok', items})),
       importSheet: vi.fn().mockImplementation((kind: string) =>
         of({
@@ -42,6 +41,7 @@ describe('PlanningEventImportComponent', () => {
           skatersAdded: 4,
           gameCreated: true,
           rosterSkaters: 4,
+          rosterTeams: 2,
           conflicts:
             kind === 'officials'
               ? [{applicationId: 8, official: 'Quagga', current: {positions: ['HR']}, incoming: {positions: ['JT']}}]
@@ -68,16 +68,33 @@ describe('PlanningEventImportComponent', () => {
     return comp;
   }
 
-  it('checks the remembered sheet by itself and ticks everything it recognised', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
-    expect(service.previewImport).toHaveBeenCalledWith({eventId: 5, sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit'});
+  it('starts with an empty link, checks the remembered sheet only when asked, then ticks everything it recognised', () => {
+    const comp = configure();
+    expect(comp.sheetUrl).toBe('');
+    expect(service.previewImport).not.toHaveBeenCalled();
+    expect(comp.items.length).toBe(0);
+    comp.check();
+    expect(service.previewImport).toHaveBeenCalledWith({eventId: 5, sheetUrl: ''});
     expect(comp.items.length).toBe(3);
     expect([...comp.chosen]).toEqual(['IGRF', 'Officials responses', 'Team Rosters']);
     expect(pageState.data.title).toBe('Spring: import');
   });
 
+  it('is busy while the sheet is being checked, and ignores a second click', () => {
+    const comp = configure();
+    const pending = new Subject<any>();
+    service.previewImport.mockReturnValue(pending);
+    comp.check();
+    comp.check();
+    expect(comp.checking).toBe(true);
+    expect(service.previewImport).toHaveBeenCalledTimes(1);
+    pending.next({status: 'ok', items});
+    expect(comp.checking).toBe(false);
+  });
+
   it('selects the whole link when the field gets focus, so a new link replaces it', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
+    comp.sheetUrl = 'https://docs.google.com/spreadsheets/d/abc/edit';
     const input = document.createElement('input');
     input.value = comp.sheetUrl;
     comp.selectAll({target: input} as unknown as Event);
@@ -85,19 +102,22 @@ describe('PlanningEventImportComponent', () => {
   });
 
   it('imports the ticked tabs officials first, then rosters and the game, and shows what happened', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
+    comp.check();
     comp.toggle('Team Rosters', false);
     comp.importChosen();
     expect(service.importSheet.mock.calls.map((c: any[]) => c[0])).toEqual(['officials', 'igrf']);
     expect(service.importSheet.mock.calls[1][1]).toMatchObject({eventId: 5, tab: 'IGRF'});
-    expect(comp.lines.some(l => l.includes('game created with 4 skaters on the roster'))).toBe(true);
+    expect(comp.lines.some(l => l.includes('game created with 4 skaters on the rosters'))).toBe(true);
     expect(comp.lines.some(l => l.includes('2 new officials'))).toBe(true);
     expect(comp.conflicts.length).toBe(1);
     expect(comp.sheetUrl).toBe('');
   });
 
   it('updates only the ticked applications of officials who are already in a crew', () => {
-    const comp = configure('https://docs.google.com/spreadsheets/d/abc/edit');
+    const comp = configure();
+    comp.sheetUrl = 'https://docs.google.com/spreadsheets/d/abc/edit';
+    comp.check();
     comp.importChosen();
     comp.toggleConflict(8, true);
     comp.applyChosenConflicts();
@@ -117,7 +137,7 @@ describe('PlanningEventImportComponent', () => {
   });
 
   it('starts a new event from the sheet: venue and dates are proposed, the name is typed, and the event is created before importing', () => {
-    const comp = configure('', null);
+    const comp = configure(null);
     expect(pageState.data.title).toBe('New event from a sheet');
     service.previewImport.mockReturnValue(
       of({

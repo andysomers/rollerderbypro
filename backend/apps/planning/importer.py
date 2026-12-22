@@ -114,6 +114,10 @@ def import_officials(tenant, event, parsed, apply_for=()):
             # Withdrawn or not considered by the crew: the sheet never brings the application back.
             summary['applicationsKept'].append(official.derby_name)
             continue
+        if not application.position_levels and incoming['positions'] == application.positions and incoming['position_levels']:
+            # Applications from before choice levels existed get them without it counting as a change of the application.
+            application.position_levels = incoming['position_levels']
+            application.save(update_fields=['position_levels'])
         changes = {field: value for field, value in incoming.items() if getattr(application, field) != value}
         if not changes:
             continue

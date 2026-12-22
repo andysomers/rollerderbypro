@@ -455,6 +455,8 @@ def crew_revert(request):
                 if taken is not None:
                     return crew_conflict(f'{before["position"]} {before["slot"]} is filled by {taken.official_name or "someone"} now, so it was not restored.', taken)
                 official = scoped_officials(user).filter(pk=before['officialId']).first() if before['officialId'] else None
+                if before['officialId'] and official is None:
+                    return crew_conflict(f'{before["officialName"] or "This official"} is no longer in the pool, so it was not restored.')
                 values = {'official': official, 'official_name': before['officialName'], 'pronouns': before['pronouns'],
                           'position': before['position'], 'slot': before['slot']}
                 same_person = CrewAssignment.objects.filter(game=game, official=official, position=before['position']).exclude(pk=getattr(current, 'pk', None))
@@ -463,12 +465,12 @@ def crew_revert(request):
                 if current is None:
                     restored = CrewAssignment.objects.create(game=game, updated_by_name=actor_name(user), **values)
                 else:
-                    for field, value in values.items():
-                        setattr(current, field, value)
-                    current.version += 1
-                    current.updated_by_name = actor_name(user)
-                    current.save()
-                    restored = current
+                    # The cell's version is checked by the update itself, so an edit landing in between is never overwritten.
+                    if not CrewAssignment.objects.filter(pk=current.pk, version=current.version).update(
+                            official=official, official_name=values['official_name'], pronouns=values['pronouns'], position=values['position'],
+                            slot=values['slot'], version=F('version') + 1, updated_by_name=actor_name(user), updated_at=timezone.now()):
+                        return crew_conflict('This place was changed while it was being undone, so it was not undone.', CrewAssignment.objects.filter(pk=current.pk).first())
+                    restored = CrewAssignment.objects.get(pk=current.pk)
                 text = f'undid: {"put back" if current is None else "changed back to"} {describe_entry(restored)}'
             reverted = log_change(game, user, text, CrewChange.ADD if before is not None and after is None else CrewChange.REMOVE if before is None else CrewChange.CHANGE,
                                   after, before, restored, reverts=change)
@@ -502,6 +504,8 @@ def crew_totals(request):
         row['applied'] = [{'position': code, 'choice': {1: 'first', 2: 'second'}.get(application.position_levels.get(code), 'applied')} for code in application.positions]
     played = {}
     for entry in CrewAssignment.objects.filter(game__event=event).select_related('game'):
+        if not entry.official_id and not entry.official_name.strip():
+            continue  # nobody to count
         key = ('official', entry.official_id) if entry.official_id else ('name', entry.official_name.casefold())
         row = row_for(key, entry.official_id, entry.official_name, entry.pronouns)
         if entry.official_id and not row['name']:

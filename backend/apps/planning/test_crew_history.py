@@ -195,3 +195,21 @@ class EventFeedAndTotalsTest(OfficialsTestCase):
         self.assertEqual(ann['applied'], [{'position': 'OPR', 'choice': 'first'}, {'position': 'HR', 'choice': 'second'}])
         self.assertEqual((totals['Bob']['gamesWorked'], totals['Bob']['distinctPositions'], totals['Bob']['kinds']), (1, 2, ['nso']))
         self.assertEqual((totals['Cy']['gamesWorked'], totals['Cy']['applied']), (0, [{'position': 'SK', 'choice': 'applied'}]))
+
+
+class ImportKeepsPlannedApplicationsTest(ImportTestCase):
+    def test_choice_levels_of_an_older_application_are_filled_in_without_a_conflict_for_a_planned_official(self):
+        event = self.make_event()
+        old = [['Derby Name', 'I would like to apply as', 'If you apply for the position of skating official, which position(s) do you prefer?'],
+               ['Ann', 'Skating Official (SO)', 'HR, IPR']]
+        with fake_sheets({'2': old}):
+            self.post_import('officials', event['id'])
+        application = OfficialApplication.objects.get()
+        game = self.client.post(f'{BASE}/games/', {'eventId': event['id'], 'startTime': '2026-04-12T10:00:00Z'}, format='json').data
+        self.assign(game['id'], application.official_id, 'HR')
+        grid = [GRID_HEADER, ['', '', 'Ann', 'ARD', APPLY, PREFER_OTHER, NOT, NOT, '', '']]
+        with fake_sheets({'2': grid}):
+            response = self.post_import('officials', event['id'])
+        self.assertEqual(response.data['conflicts'], [])
+        application.refresh_from_db()
+        self.assertEqual(application.position_levels, {'HR': 1, 'IPR': 2})

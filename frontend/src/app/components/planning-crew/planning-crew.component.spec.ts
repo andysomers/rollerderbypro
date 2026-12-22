@@ -93,7 +93,8 @@ describe('PlanningCrewComponent', () => {
       updateCrew: vi.fn().mockReturnValue(of({})),
       deleteCrew: vi.fn().mockReturnValue(of(undefined)),
       createOfficial: vi.fn().mockReturnValue(of({id: 9, derbyName: 'Newbie'})),
-      setGameCrew: vi.fn().mockReturnValue(of({}))
+      setGameCrew: vi.fn().mockReturnValue(of({})),
+      updateApplication: vi.fn().mockImplementation((id: number, body: object) => of({...applications.find(a => a.id === id), ...body}))
     };
     notificationService = {show: vi.fn()};
     storage = {get: vi.fn().mockReturnValue(stored), set: vi.fn()};
@@ -337,5 +338,30 @@ describe('PlanningCrewComponent', () => {
   it('shows the grid on a screen as wide as a tablet held sideways', () => {
     configure([Action.EDIT], undefined, ScreenSize.L_1200);
     expect(comp.narrow).toBe(false);
+  });
+
+  it('adds, edits and removes the notes of an official from the planning view', () => {
+    configure();
+    comp.openNotes(1);
+    comp.notesDialog!.notes = ' Prefers evenings ';
+    comp.saveNotes();
+    expect(service.updateApplication).toHaveBeenCalledWith(1, {statusNote: 'Prefers evenings'});
+    expect(comp.notes).toEqual({1: 'Prefers evenings'});
+    comp.openNotes(1);
+    comp.saveNotes(true);
+    expect(service.updateApplication).toHaveBeenLastCalledWith(1, {statusNote: ''});
+    expect(comp.notes).toEqual({});
+  });
+
+  it('does not open the notes of an official without an application', () => {
+    configure();
+    comp.openNotes(3);
+    expect(comp.notesDialog).toBeUndefined();
+  });
+
+  it('does not open the notes in view only mode', () => {
+    configure([]);
+    comp.openNotes(1);
+    expect(comp.notesDialog).toBeUndefined();
   });
 });

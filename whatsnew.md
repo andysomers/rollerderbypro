@@ -4,6 +4,10 @@
 
 ## 2026-12-22
 
+### Planning: notes in the crew grid, tighter totals panel
+
+In the crew planning view you can add, edit or remove an official's notes: click their name in the totals panel, or use Notes in a cell's popup. Notes show under the name in the totals. The totals panel now sits right next to the grid instead of at the far edge of the page.
+
 ### Planning: notes on officials
 
 Every official who applied for an event can now have notes. Click the official's name to add, edit or remove them, also for active officials. Choosing Withdrawn or Not considered opens a small overlay with an optional note instead of leaving a reason field on the page. The status is no longer repeated in brackets behind the name, the status dropdown already shows it.

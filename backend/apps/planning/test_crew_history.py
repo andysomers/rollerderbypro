@@ -218,7 +218,7 @@ class ImportKeepsPlannedApplicationsTest(ImportTestCase):
 SO_Q = 'If you apply for the position of skating official, which position(s) do you prefer?'
 NSO_Q = 'If you apply for the position of non-skating official (NSO), which position(s) do you prefer?'
 REAL_POSITIONS = [(SO_Q, '(C)HR'), (SO_Q, 'IPR'), (SO_Q, 'JR'), (SO_Q, 'OPR'), (SO_Q, 'ALT'), (NSO_Q, '(C)HNSO'), (NSO_Q, 'JT'),
-                  (NSO_Q, 'PLT (paper)'), (NSO_Q, 'PW'), (NSO_Q, 'SK'), (NSO_Q, 'SBO'), (NSO_Q, 'PBM'), (NSO_Q, 'PBT'), (NSO_Q, 'ALT')]
+                  (NSO_Q, 'ePLT'), (NSO_Q, 'PW'), (NSO_Q, 'SK'), (NSO_Q, 'SBO'), (NSO_Q, 'PBM'), (NSO_Q, 'PBT'), (NSO_Q, 'ALT')]
 # Headers as in the real form (a response sheet shared by the organisers); the answers are made up.
 REAL_HEADER = ['Timestamp', 'Email Address', 'Derby Name', 'League Affiliation (if none, type "independent")', 'Officials CV (link or list of experience)',
                'I would like to apply as'] + [f'{question} [{position}]' for question, position in REAL_POSITIONS] + [

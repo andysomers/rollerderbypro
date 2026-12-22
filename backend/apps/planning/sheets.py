@@ -211,7 +211,7 @@ POSITION_WORDS = {
     'opr': 'OPR', 'outside pack referee': 'OPR', 'alt': 'ALT', 'alternate': 'ALT', 'ref alternate': 'ALT',
     'head nso': 'HNSO', 'hnso': 'HNSO', 'head non skating official': 'HNSO', 'penalty wrangler': 'PW', 'pw': 'PW',
     'jam timer': 'JT', 'jt': 'JT', 'penalty lineup tracker': 'PLT', 'penalty lineup tracker (on paper)': 'PLT',
-    'penalty line-up tracker': 'PLT', 'plt': 'PLT', 'scoreboard operator': 'SBO', 'sbo': 'SBO', 'scorekeeper': 'SK', 'sk': 'SK',
+    'penalty line-up tracker': 'PLT', 'plt': 'PLT', 'eplt': 'PLT', 'e plt': 'PLT', 'electronic plt': 'PLT', 'scoreboard operator': 'SBO', 'sbo': 'SBO', 'scorekeeper': 'SK', 'sk': 'SK',
     'penalty box manager': 'PBM', 'pbm': 'PBM', 'penalty box timer': 'PBT', 'pbt': 'PBT', 'stats': 'STATS',
     'alternate nso': 'ALTN', 'altnso': 'ALTN', 'alt nso': 'ALTN', 'altn': 'ALTN', 'alternate non skating official': 'ALTN',
 }
@@ -248,7 +248,7 @@ def position_columns(header):
     for index, cell in enumerate(header):
         text = normalise(cell).replace('-', ' ')
         bracket = re.findall(r'\[([^\]]+)\]\s*$', text)
-        word = normalise(re.sub(r'\s*\((?:c|paper|on paper)\)\s*', '', bracket[-1] if bracket else text))  # "(C)HR", "PLT (paper)"
+        word = normalise(re.sub(r'\s*\((?:c|paper|on paper|e|electronic)\)\s*', '', bracket[-1] if bracket else text))  # "(C)HR", "PLT (paper)"
         code = POSITION_WORDS.get(word)
         if code == 'ALT' and 'non skating' in text:
             code = 'ALTN'  # both alternates are called [ALT]: the question says which one it is

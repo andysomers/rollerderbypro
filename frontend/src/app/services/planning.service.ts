@@ -13,7 +13,8 @@ import {
   PlannedGame,
   PlanningEvent,
   PlanningPosition,
-  Roster
+  Roster,
+  SheetImportResult
 } from '../models/planning/planning';
 
 @Injectable({
@@ -165,5 +166,12 @@ export class PlanningService {
 
   public getCrewChanges(gameId: number, after?: number): Observable<CrewChange[]> {
     return this.http.get<CrewChange[]>(`${this.base}/crew/changes/?gameId=${gameId}${after === undefined ? '' : `&after=${after}`}`);
+  }
+
+  public importSheet(
+    kind: 'officials' | 'rosters',
+    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]}
+  ): Observable<SheetImportResult> {
+    return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }
 }

@@ -21,9 +21,11 @@ class EventSerializer(serializers.ModelSerializer):
     contactRetentionWeeks = serializers.IntegerField(
         source='contact_retention_weeks', min_value=0, max_value=52, required=False)
 
+    sheetUrl = serializers.CharField(source='sheet_url', required=False, allow_blank=True, max_length=500)
+
     class Meta:
         model = Event
-        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'contactRetentionWeeks']
+        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'sheetUrl', 'contactRetentionWeeks']
 
     def validate(self, attrs):
         start = attrs.get('start_date', getattr(self.instance, 'start_date', None))
@@ -125,9 +127,12 @@ class PlannedGameSerializer(serializers.ModelSerializer):
             if charter is not None:
                 if charter.event_id != event.id:
                     raise serializers.ValidationError({f'{side}CharterId': 'The charter belongs to another event'})
+            # The name is copied when a charter or team is chosen, not again when an unchanged one is sent along.
+            new_charter = charter is not None and (self.instance is None or charter != getattr(self.instance, f'{side}_charter'))
+            if new_charter:
                 fill_blank(attrs, f'{side}_team_name', charter.team_name)
             team = attrs.get(f'{side}_team')
-            if team is not None:
+            if team is not None and (self.instance is None or team != getattr(self.instance, f'{side}_team')):
                 fill_blank(attrs, f'{side}_team_name', team.display_name)
         return attrs
 

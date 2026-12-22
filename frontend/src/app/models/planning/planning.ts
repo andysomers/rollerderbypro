@@ -5,6 +5,7 @@ export interface PlanningEvent {
   endDate: string;
   venue: string;
   notes: string;
+  sheetUrl: string;
   contactRetentionWeeks: number;
 }
 
@@ -107,4 +108,28 @@ export interface PlanningPosition {
   code: string;
   name: string;
   kind: 'so' | 'nso';
+}
+
+export interface ImportConflict {
+  applicationId: number;
+  official: string;
+  current: Partial<OfficialApplication>;
+  incoming: Partial<OfficialApplication>;
+}
+
+export interface SheetImportResult {
+  status: 'ok' | 'needs-review';
+  message?: string;
+  tab?: string;
+  warnings?: string[];
+  officialsCreated?: number;
+  officialsUpdated?: number;
+  applicationsCreated?: number;
+  applicationsUpdated?: number;
+  cvTextOnly?: string[];
+  applicationsKept?: string[];
+  conflicts?: ImportConflict[];
+  chartersCreated?: number;
+  skatersAdded?: number;
+  skatersSkipped?: string[];
 }

@@ -15,6 +15,7 @@ from rest_framework.response import Response
 from apps.stats.views import scoped_skaters, scoped_teams
 from apps.users.scopes import Scope, get_scopes_for_user
 
+from . import importer, sheets
 from .models import Charter, CharterSkater, CrewAssignment, CrewChange, Event, Official, OfficialApplication, PlannedGame, RosterEntry
 from .positions import POSITIONS, SLOTS
 from .serializers import (
@@ -420,3 +421,47 @@ def rosters(request):
                 RosterEntry(game=game, side=side, charter_skater_id=cs_id) for side, ids in wanted.items() for cs_id in ids)
 
     return Response({side: list(game.roster.filter(side=side).values_list('charter_skater_id', flat=True)) for side in ('home', 'away')})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def import_sheet(request, kind):
+    """Import officials (`kind` = officials) or charters (`kind` = rosters) from the event's public master sheet.
+
+    Body: {'eventId', 'sheetUrl' (optional, remembered on the event), 'tab' (optional)}. A sheet that can't be read or recognised
+    answers 200 with status 'needs-review' and a message; nothing is changed then.
+    """
+    user = request.user
+    if kind not in ('officials', 'rosters'):
+        return not_found()
+    if not can(user, Scope.PLANNING_WRITE):
+        return forbidden()
+    event_id = request.data.get('eventId') if isinstance(request.data, dict) else None
+    try:
+        event = scoped_events(user).get(id=event_id)
+    except (Event.DoesNotExist, ValueError, TypeError):
+        return not_found()
+    url, tab = request.data.get('sheetUrl') or event.sheet_url or '', request.data.get('tab') or ''
+    if not isinstance(url, str) or not isinstance(tab, str):
+        return Response({'error': 'sheetUrl and tab must be text'}, status=status.HTTP_400_BAD_REQUEST)
+    url, tab = url.strip(), tab.strip() or None
+    apply_for = request.data.get('applyFor') or []
+    if not isinstance(apply_for, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in apply_for):
+        return Response({'error': 'applyFor must be a list of application ids'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        sheet_id = sheets.sheet_id_from_url(url)
+        tabs = sheets.fetch_tabs(sheet_id)
+        if kind == 'officials':
+            name, gid = sheets.pick_tab(tabs, tab, words=['official', 'response'])
+            parsed, warnings = sheets.parse_officials(sheets.fetch_rows(sheet_id, gid))
+        else:
+            name, gid = sheets.pick_tab(tabs, tab, words=['roster'])
+            parsed, warnings = sheets.parse_rosters(sheets.fetch_rows(sheet_id, gid))
+    except sheets.SheetProblem as problem:
+        return Response({'status': 'needs-review', 'message': str(problem)})
+
+    if url != event.sheet_url:
+        event.sheet_url = url
+        event.save(update_fields=['sheet_url'])
+    summary = importer.import_officials(user.current_tenant, event, parsed, apply_for) if kind == 'officials' else importer.import_rosters(event, parsed)
+    return Response({'status': 'ok', 'tab': name, 'warnings': warnings, **summary})

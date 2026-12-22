@@ -192,6 +192,46 @@
             </div>
           }
         </div>
+        @if (canEdit) {
+          <div class="card" data-testid="import-card">
+            <div class="card-header">
+              <div class="subtitle"><app-icon name="download"></app-icon> Import from the master sheet</div>
+            </div>
+            <div class="form">
+              <div class="field">
+                <label class="field-label" for="sheetUrl">Link to the public Google Sheet</label>
+                <input type="text" class="field-text" id="sheetUrl" [value]="sheetUrl" (input)="setSheet('sheetUrl', $event)" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="sheetTab">Tab name (only if it cannot be found by itself)</label>
+                <input type="text" class="field-text" id="sheetTab" [value]="sheetTab" (input)="setSheet('sheetTab', $event)" />
+              </div>
+              <button class="button-primary" type="button" data-testid="import-officials" [disabled]="importing" (click)="importFromSheet('officials')">
+                Import officials
+              </button>
+              <button class="button-secondary" type="button" data-testid="import-rosters" [disabled]="importing" (click)="importFromSheet('rosters')">
+                Import charters
+              </button>
+              @for (line of importLines; track $index) {
+                <div [class.field-error]="importFailed" [class.field-info]="!importFailed" data-testid="import-result">{{ line }}</div>
+              }
+              @if (importConflicts.length > 0) {
+                <div class="field-info">These officials are already planned in a crew, so their application was not changed. Tick the ones to update.</div>
+                @for (conflict of importConflicts; track conflict.applicationId) {
+                  <app-checkbox
+                    [text]="conflict.official"
+                    [textFaded]="describeConflict(conflict)"
+                    [checked]="chosenConflicts.has(conflict.applicationId)"
+                    (checked)="toggleConflict(conflict.applicationId, $event)"
+                  ></app-checkbox>
+                }
+                <button class="button-primary" type="button" data-testid="apply-conflicts" [disabled]="chosenConflicts.size === 0 || importing" (click)="applyChosenConflicts()">
+                  Update the ticked applications
+                </button>
+              }
+            </div>
+          </div>
+        }
       }
     </div>
   }

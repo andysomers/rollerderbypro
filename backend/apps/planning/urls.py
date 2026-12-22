@@ -13,6 +13,7 @@ urlpatterns = [
     path('officials/', views.officials, name='planning-officials'),
     path('applications/', views.applications, name='planning-applications'),
     path('crew/', views.crew, name='planning-crew'),
+    path('import/<kind>/', views.import_sheet, name='planning-import'),
     path('crew/changes/', views.crew_changes, name='planning-crew-changes'),
     path('rosters/', views.rosters, name='planning-rosters'),
 ]

@@ -12,6 +12,8 @@ import {
   APPLICATION_STATUS_TEXT,
   ApplicationStatus,
   Charter,
+  ImportConflict,
+  SheetImportResult,
   Official,
   OfficialApplication,
   PlannedGame,
@@ -58,6 +60,13 @@ export class PlanningEventComponent implements OnInit {
   venue = '';
   notes = '';
   retentionWeeks = 2;
+  sheetUrl = '';
+  sheetTab = '';
+  importing = false;
+  importLines: string[] = [];
+  importFailed = false;
+  importConflicts: ImportConflict[] = [];
+  chosenConflicts = new Set<number>();
   errors: Record<string, string> = {};
 
   ngOnInit(): void {
@@ -98,6 +107,7 @@ export class PlanningEventComponent implements OnInit {
           this.venue = event.venue;
           this.notes = event.notes;
           this.retentionWeeks = event.contactRetentionWeeks;
+          this.sheetUrl = event.sheetUrl ?? '';
         }
         this.loading = false;
         this.updatePage();
@@ -131,6 +141,7 @@ export class PlanningEventComponent implements OnInit {
       endDate: this.endDate,
       venue: this.venue,
       notes: this.notes,
+      sheetUrl: this.sheetUrl.trim(),
       contactRetentionWeeks: this.retentionWeeks
     };
     const request = this.event ? this.planningService.updateEvent(this.event.id, body) : this.planningService.createEvent(body);
@@ -253,6 +264,84 @@ export class PlanningEventComponent implements OnInit {
       next: () => this.refresh(),
       error: () => this.notificationService.show(Message.error('Failed to remove official'))
     });
+  }
+
+  public importFromSheet(kind: 'officials' | 'rosters', applyFor: number[] = []): void {
+    if (!this.event || this.importing) {
+      return;
+    }
+    this.importing = true;
+    this.importLines = [];
+    this.importConflicts = [];
+    this.chosenConflicts = new Set();
+    const body = {eventId: this.event.id, sheetUrl: this.sheetUrl.trim(), tab: this.sheetTab.trim(), applyFor};
+    this.planningService.importSheet(kind, body).subscribe({
+      next: result => {
+        this.importing = false;
+        this.importConflicts = result.conflicts ?? [];
+        this.importFailed = result.status !== 'ok';
+        this.importLines = this.describeImport(kind, result);
+        if (!this.importFailed) {
+          this.refresh();
+        }
+      },
+      error: () => {
+        this.importing = false;
+        this.importFailed = true;
+        this.importLines = ['The import failed. Try again later.'];
+      }
+    });
+  }
+
+  private describeImport(kind: 'officials' | 'rosters', result: SheetImportResult): string[] {
+    if (result.status !== 'ok') {
+      return [`Needs manual review: ${result.message ?? 'the sheet could not be read.'}`];
+    }
+    const lines =
+      kind === 'officials'
+        ? [
+            `Imported from "${result.tab}": ${result.officialsCreated} new officials, ${result.officialsUpdated} updated, ` +
+              `${(result.applicationsCreated ?? 0) + (result.applicationsUpdated ?? 0)} applications.`
+          ]
+        : [`Imported from "${result.tab}": ${result.chartersCreated} new charters, ${result.skatersAdded} skaters added.`];
+    if (result.applicationsKept?.length) {
+      lines.push(`Left as they are (withdrawn or not considered): ${result.applicationsKept.join(', ')}.`);
+    }
+    if (result.cvTextOnly?.length) {
+      lines.push(`CV given as text, not a link: ${result.cvTextOnly.join(', ')}.`);
+    }
+    for (const skipped of result.skatersSkipped ?? []) {
+      lines.push(`Not added (charter is full): ${skipped}`);
+    }
+    return lines.concat(result.warnings ?? []);
+  }
+
+  /** What the sheet would change for an official who is already planned in a crew, e.g. "positions: HR, IPR -> IPR". */
+  public describeConflict(conflict: ImportConflict): string {
+    const show = (value: unknown) =>
+      Array.isArray(value) ? value.join(', ') : typeof value === 'boolean' ? (value ? 'yes' : 'no') : String(value || '-');
+    return Object.keys(conflict.incoming)
+      .map(
+        field =>
+          `${field}: ${show((conflict.current as Record<string, unknown>)[field])} → ${show((conflict.incoming as Record<string, unknown>)[field])}`
+      )
+      .join('; ');
+  }
+
+  public toggleConflict(id: number, on: boolean): void {
+    if (on) {
+      this.chosenConflicts.add(id);
+    } else {
+      this.chosenConflicts.delete(id);
+    }
+  }
+
+  public applyChosenConflicts(): void {
+    this.importFromSheet('officials', [...this.chosenConflicts]);
+  }
+
+  public setSheet(field: 'sheetUrl' | 'sheetTab', event: Event): void {
+    this[field] = (event.target as HTMLInputElement).value;
   }
 
   public goToGame(id: number): void {

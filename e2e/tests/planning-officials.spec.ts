@@ -1,6 +1,5 @@
 import {expect, test} from '@playwright/test';
 import {Api, uniqueSuffix} from '../support/api';
-import {pickInSelect} from '../support/derby';
 
 // Planning officials: applications for an event, and the warning when an official who withdrew is still planned in a game's crew.
 test('planning: withdrawn applications warn about crew places', async ({page}) => {
@@ -29,8 +28,13 @@ test('planning: withdrawn applications warn about crew places', async ({page}) =
 
   // One official withdraws: the application is marked and warns that they are still planned in the crew.
   await page.goto(`/#/planning/${event.id}/officials`);
-  await pickInSelect(page, applicationRow(names[1]).locator('.status-select app-select .select'), 'Withdrawn');
-  await expect(applicationRow(names[1]).getByTestId('application-status')).toContainText('Withdrawn');
+  await applicationRow(names[1]).locator('.status-select app-select .select').click();
+  await page.locator('.dialog').getByText('Withdrawn', {exact: true}).first().click();
+  await page.getByTestId('status-note').fill('Injured');
+  await page.getByTestId('save-notes').click();
+  await expect(applicationRow(names[1]).getByTestId('application-status')).toHaveCount(0);
+  await expect(applicationRow(names[1]).locator('.status-select')).toContainText('Withdrawn');
+  await expect(applicationRow(names[1]).getByTestId('application-notes')).toHaveText('Injured');
   await expect(applicationRow(names[1]).getByTestId('application-crew-warning')).toContainText('1 crew place');
   await expect(applicationRow(names[0]).getByTestId('application-status')).toHaveCount(0);
 });

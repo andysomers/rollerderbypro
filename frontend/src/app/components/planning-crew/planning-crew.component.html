@@ -61,7 +61,7 @@
       (changed)="load()"
     ></app-planning-crew-roles>
     <div class="layout">
-      <div class="grid-scroll">
+      <div class="grid-scroll" (scroll)="closeEditor()">
         @if (games.length === 0) {
           <div class="list-text-message">No games planned yet. Add games to the event first.</div>
         } @else {

@@ -1,3 +1,4 @@
+import {ElementRef} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {of, throwError} from 'rxjs';
 import {PlanningOfficialPickerComponent} from './planning-official-picker.component';
@@ -8,7 +9,11 @@ describe('PlanningOfficialPickerComponent', () => {
 
   beforeEach(() => {
     service = {createOfficial: vi.fn().mockReturnValue(of({id: 9, derbyName: 'Newbie'}))};
-    TestBed.configureTestingModule({providers: [PlanningOfficialPickerComponent, {provide: PlanningService, useValue: service}]});
+    TestBed.configureTestingModule({providers: [
+        PlanningOfficialPickerComponent,
+        {provide: PlanningService, useValue: service},
+        {provide: ElementRef, useValue: new ElementRef(document.createElement('div'))}
+      ]});
     comp = TestBed.inject(PlanningOfficialPickerComponent);
     comp.officials = [{id: 1, derbyName: 'Quagga'} as never];
     picked = vi.fn();

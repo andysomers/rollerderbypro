@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, HostListener, inject, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {forkJoin, interval, Subscription} from 'rxjs';
 import {PlanningService} from '../../services/planning.service';
@@ -62,6 +62,8 @@ export interface CellEditor {
   style: Record<string, string>;
   /** Adding someone by hand: the derby name typed. */
   hand?: string;
+  /** The official created for the typed name, kept in case the save failed: a retry uses them instead of creating the name again. */
+  handCreated?: {name: string; id: number};
   conflict?: {message: string; current?: CrewAssignment | null; officialId: number | null};
   changedBy?: string;
 }
@@ -416,12 +418,21 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     if (!editor || !name) {
       return;
     }
+    if (editor.handCreated?.name === name) {
+      this.save(editor.handCreated.id);
+      return;
+    }
     this.planningService.createOfficial(name).subscribe({
-      next: official => this.save(official.id),
+      next: official => {
+        editor.handCreated = {name, id: official.id};
+        this.save(official.id);
+      },
       error: error => (editor.error = errorText(error))
     });
   }
 
+  /** The popup is fixed on the screen: it would stay behind when the grid scrolls or the window changes size. */
+  @HostListener('window:resize')
   public closeEditor(): void {
     this.editor = undefined;
   }

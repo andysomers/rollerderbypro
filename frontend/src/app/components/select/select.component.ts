@@ -102,7 +102,8 @@ export class SelectComponent<T = unknown> {
 
   /** Enter in the search box picks the first option that is left. */
   public pickFirst(): void {
-    const first = [...this.shownValues, ...this.shownMore].find(value => value !== undefined);
+    const more = this.moreVisible || this.query.trim() ? this.shownMore : [];
+    const first = [...this.shownValues, ...more].find(value => value !== undefined);
     if (first !== undefined) {
       this.onSelect(first);
     }

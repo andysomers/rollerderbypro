@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, ElementRef, EventEmitter, inject, Input, Output} from '@angular/core';
 import {PlanningService} from '../../services/planning.service';
 import {SelectInfo} from '../../models/select-info';
 import {Official} from '../../models/planning/planning';
@@ -14,6 +14,7 @@ import {SelectComponent} from '../select/select.component';
 })
 export class PlanningOfficialPickerComponent {
   private planningService = inject(PlanningService);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @Input() officials: Official[] = [];
   @Input() placeholder = 'Add official…';
@@ -38,7 +39,7 @@ export class PlanningOfficialPickerComponent {
     this.adding = true;
     this.name = '';
     this.error = '';
-    setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=hand-name]')?.focus());
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLInputElement>('[data-testid=hand-name]')?.focus());
   }
 
   public cancel(): void {

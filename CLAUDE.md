@@ -34,6 +34,7 @@ They are bash scripts. On a Windows PC use Git Bash (in PowerShell, plain `bash`
 - In a cloud session `scripts/test-backend.sh` hangs trying Docker; run `manage.py test apps.<app>` directly (the courses app takes ~2.5 minutes, run it in the background and poll the log).
 - `makemigrations` with `config.settings.dev` needs MySQL (SQLite is only used when `test` is in `sys.argv`): run `python -c "import sys; sys.argv=['manage.py','test']; import django; django.setup(); from django.core.management import call_command; call_command('makemigrations', ...)"` from `backend/`.
 - Cloud sessions: `pip install -r <requirements without the mysqlclient line> -r requirements-dev.txt` works; `manage.py test --parallel` can crash with "cannot pickle 'traceback'" when a test errors, rerun without `--parallel` to see the error.
+- A `pip install ... &` started in the background is lost when the Bash call ends: run it in the foreground (with a long timeout).
 - To try changes in the app, use the owner's local copy on port 8080, not a separate test copy.
 
 ## Conventions

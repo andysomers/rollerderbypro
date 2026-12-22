@@ -27,11 +27,13 @@ class PurgeTest(OfficialsTestCase):
         official = application.official
         official.cv_url = 'https://tinyurl.com/ann'
         official.save()
+        application.cv_text = 'Jammer ref for years'
+        application.save()
 
         self.assertEqual(purge.purge_expired_contacts(today=datetime.date(2026, 4, 26)), 0)  # exactly two weeks after: still kept
         self.assertEqual(purge.purge_expired_contacts(today=datetime.date(2026, 4, 27)), 1)
         application.refresh_from_db()
-        self.assertEqual((application.email, application.positions, application.applies_so), ('', ['HR'], True))
+        self.assertEqual((application.email, application.cv_text, application.positions, application.applies_so), ('', '', ['HR'], True))
         official.refresh_from_db()
         self.assertEqual((official.derby_name, official.cv_url), ('Ann', 'https://tinyurl.com/ann'))
 

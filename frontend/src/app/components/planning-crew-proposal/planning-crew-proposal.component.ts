@@ -1,8 +1,18 @@
-import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output} from '@angular/core';
+import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit, Output} from '@angular/core';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
 import {Message} from '../../models/message';
-import {CrewAssignment, PlannedGame, PlanningPosition, ProposalGame, ProposalOptions} from '../../models/planning/planning';
+import {
+  CrewAssignment,
+  EventCrew,
+  Official,
+  OfficialApplication,
+  PlannedGame,
+  PlanningPosition,
+  ProposalCrew,
+  ProposalGame,
+  ProposalOptions
+} from '../../models/planning/planning';
 import {IconComponent} from '../icon/icon.component';
 
 export type WizardStep = 'options' | 'preview' | 'totals' | 'accept';
@@ -41,7 +51,7 @@ export interface OfficialTotal {
   styleUrls: ['./planning-crew-proposal.component.scss'],
   changeDetection: ChangeDetectionStrategy.Eager
 })
-export class PlanningCrewProposalComponent {
+export class PlanningCrewProposalComponent implements OnInit {
   private planningService = inject(PlanningService);
   private notificationService = inject(NotificationService);
 
@@ -50,6 +60,10 @@ export class PlanningCrewProposalComponent {
   /** The places as they are now; the wizard keeps its own copy from the moment the proposal is made, so the totals match the proposal. */
   @Input() entries: CrewAssignment[] = [];
   @Input() positions: PlanningPosition[] = [];
+  @Input() officials: Official[] = [];
+  @Input() applications: OfficialApplication[] = [];
+  /** The crews as they are now (their heads are prefilled in the options). */
+  @Input() eventCrews: EventCrew[] = [];
   @Output() changed = new EventEmitter<void>();
   @Output() closed = new EventEmitter<void>();
 
@@ -57,6 +71,8 @@ export class PlanningCrewProposalComponent {
   step: WizardStep = 'options';
   options: ProposalOptions = {};
   proposal: ProposalGame[] = [];
+  /** The members each crew would have, when crews are built from the applications. */
+  lineup: ProposalCrew[] = [];
   /** The games (ids) of the proposal that will be accepted. */
   selected = new Set<number>();
   /** The days left out of the proposal (all days are included by default). */
@@ -64,6 +80,67 @@ export class PlanningCrewProposalComponent {
   busy = false;
   private snapshot: CrewAssignment[] = [];
   private proposedWith?: string;
+
+  ngOnInit(): void {
+    const heads: NonNullable<ProposalOptions['heads']> = {};
+    this.eventCrews.forEach((crew, index) => {
+      for (const member of crew.members) {
+        if (member.position === 'HR' || member.position === 'HNSO')
+          heads[index + 1] = {...heads[index + 1], [member.position]: member.officialId};
+      }
+    });
+    this.options = {...this.options, crews: Math.max(1, this.eventCrews.length), extra: 0, heads};
+  }
+
+  /** The numbers (1-based) of the crews that are built. */
+  get crewNumbers(): number[] {
+    return Array.from({length: this.options.crews ?? 0}, (_, i) => i + 1);
+  }
+
+  public crewLabel(number: number): string {
+    return this.eventCrews[number - 1]?.name ?? `Crew ${number} (new)`;
+  }
+
+  public setCrews(event: Event): void {
+    const value = Math.floor(Number((event.target as HTMLInputElement).value));
+    this.options = {...this.options, crews: Math.min(10, Math.max(0, Number.isFinite(value) ? value : 0))};
+  }
+
+  public setExtra(event: Event): void {
+    const value = Math.floor(Number((event.target as HTMLInputElement).value));
+    this.options = {...this.options, extra: Math.min(5, Math.max(0, Number.isFinite(value) ? value : 0))};
+  }
+
+  /** The officials who can be picked as HR or HNSO: those with an active application for it, and whoever is chosen already. */
+  public headChoices(position: 'HR' | 'HNSO', number: number): Official[] {
+    const chosen = this.headOf(number, position);
+    const active = new Set(this.applications.filter(a => a.status === 'active' && a.positions.includes(position)).map(a => a.officialId));
+    return this.officials.filter(o => active.has(o.id) || o.id === chosen);
+  }
+
+  public headOf(number: number, position: 'HR' | 'HNSO'): number | undefined {
+    return this.options.heads?.[number]?.[position];
+  }
+
+  public setHead(number: number, position: 'HR' | 'HNSO', event: Event): void {
+    const id = Number((event.target as HTMLSelectElement).value) || undefined;
+    const heads = {...this.options.heads, [number]: {...this.options.heads?.[number], [position]: id}};
+    this.options = {...this.options, heads};
+  }
+
+  /** Places in the preview whose official has no experience in the position they would get. */
+  get flagCount(): number {
+    const places = this.chosen.reduce((sum, g) => sum + g.places.filter(p => p.experience === false).length, 0);
+    return places + this.lineup.reduce((sum, c) => sum + c.members.filter(m => m.experience === false).length, 0);
+  }
+
+  get newCrewCount(): number {
+    return this.lineup.filter(c => c.isNew).length;
+  }
+
+  get newMemberCount(): number {
+    return this.lineup.reduce((sum, c) => sum + c.members.filter(m => m.source !== 'existing').length, 0);
+  }
 
   get stepIndex(): number {
     return this.steps.findIndex(s => s.step === this.step);
@@ -260,7 +337,8 @@ export class PlanningCrewProposalComponent {
     this.planningService.getCrewProposal(this.eventId, this.options).subscribe({
       next: proposal => {
         this.busy = false;
-        this.proposal = proposal.filter(g => !this.skippedDays.has(this.dayOf(g.gameId)));
+        this.lineup = proposal.crews;
+        this.proposal = proposal.games.filter(g => !this.skippedDays.has(this.dayOf(g.gameId)));
         this.snapshot = this.entries;
         this.proposedWith = this.choiceKey;
         this.selected = new Set(this.proposal.filter(g => this.hasChanges(g)).map(g => g.gameId));

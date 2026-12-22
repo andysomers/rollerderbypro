@@ -1,7 +1,7 @@
 """Planning: event crews, pinned people, event roles and the rule-based proposal for the games' crews."""
 from rest_framework import status
 
-from .models import CrewAssignment, CrewChange, OfficialApplication
+from .models import CrewAssignment, CrewChange, EventCrew, OfficialApplication
 from .test_officials import OfficialsTestCase
 from .tests import BASE
 
@@ -38,7 +38,7 @@ class CrewTestCase(OfficialsTestCase):
         query = '&'.join(f'{k}={v}' for k, v in {'eventId': self.event['id'], **params}.items())
         response = self.client.get(f'{BASE}/crew-proposal/?{query}')
         self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
-        return {item['gameId']: item for item in response.data}
+        return {item['gameId']: item for item in response.data['games']}
 
     def accept(self, **body):
         response = self.client.post(f'{BASE}/crew-proposal/accept/', {'eventId': self.event['id'], **body}, format='json')
@@ -265,3 +265,82 @@ class ProposalTest(CrewTestCase):
         self.assign(late, ann, 'HR')
         totals = {r['name']: r for r in self.client.get(f'{BASE}/crew/totals/?eventId={self.event["id"]}').data}
         self.assertEqual(totals['Ann']['gamesPerDay'], {'2026-04-12': 1})
+
+
+class CrewLineupTest(CrewTestCase):
+    """The wizard builds the crews' members from the applications, then fills the games from those crews."""
+
+    def lineup(self, **params):
+        query = '&'.join(f'{k}={v}' for k, v in {'eventId': self.event['id'], **params}.items())
+        response = self.client.get(f'{BASE}/crew-proposal/?{query}')
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        return response.data
+
+    def names(self, crew, position):
+        return sorted(m['officialName'] for m in crew['members'] if m['position'] == position)
+
+    def test_two_crews_get_separate_people_and_second_choices_only_fill_gaps(self):
+        for name in ('Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Flo'):
+            self.official(name, ['OPR'])
+        self.official('Gus', ['JR'], second=['OPR'])  # a second choice: not needed as an OPR
+        data = self.lineup(crews=2)
+        first, second = data['crews']
+        self.assertEqual(len(self.names(first, 'OPR')), 3)
+        self.assertEqual(len(self.names(second, 'OPR')), 3)
+        self.assertFalse(set(self.names(first, 'OPR')) & set(self.names(second, 'OPR')))
+        self.assertNotIn('Gus', self.names(first, 'OPR') + self.names(second, 'OPR'))
+        self.assertEqual([self.names(c, 'JR') for c in data['crews']], [['Gus'], []])
+        self.assertIn({'position': 'JR', 'missing': 2}, second['gaps'])
+        self.assertTrue(all(c['isNew'] for c in data['crews']))
+
+    def test_sharing_lets_four_opr_applicants_cover_two_crews_but_without_it_a_crew_has_gaps(self):
+        for name in ('Ann', 'Bob', 'Cy', 'Di'):
+            self.official(name, ['OPR'])
+        shared = self.lineup(crews=2, share=1)['crews']
+        self.assertEqual([len(self.names(c, 'OPR')) for c in shared], [3, 3])
+        separate = self.lineup(crews=2)['crews']
+        self.assertEqual([len(self.names(c, 'OPR')) for c in separate], [2, 2])  # shared out evenly, the places left are gaps
+
+    def test_heads_are_never_suggested_and_the_chosen_ones_stay(self):
+        ann, bob = self.official('Ann', ['HR', 'OPR']), self.official('Bob', ['HR'])
+        first = self.crew('Crew A')
+        self.member(first, ann, 'HR')
+        data = self.lineup(crews=2, share=1, heads='{"2": {"HR": %d}}' % bob)
+        self.assertEqual(self.names(data['crews'][0], 'HR'), ['Ann'])
+        self.assertEqual(self.names(data['crews'][1], 'HR'), ['Bob'])
+        self.assertIn({'position': 'HNSO', 'missing': 1}, data['crews'][0]['gaps'])
+        self.assertNotIn('Ann', self.names(data['crews'][0], 'OPR'))  # one position per crew
+        self.assertEqual(self.names(data['crews'][1], 'OPR'), ['Ann'])  # sharing lets her work the other crew too
+
+    def test_no_experience_in_the_chosen_position_is_flagged_with_the_position_they_do_have(self):
+        ann = self.official('Ann', ['JR'], second=['OPR'])
+        self.client.put(f'{BASE}/officials/?id={ann}', {'experience': {'JR': False, 'OPR': True}}, format='json')
+        data = self.lineup(crews=1)
+        member = [m for m in data['crews'][0]['members'] if m['officialName'] == 'Ann'][0]
+        self.assertEqual((member['position'], member['experience'], member['experienceNote']), ('JR', False, 'No JR experience, has OPR experience'))
+
+    def test_cv_text_hints_experience_but_a_manual_setting_wins(self):
+        ann = self.official('Ann', ['JT'])
+        OfficialApplication.objects.filter(official_id=ann).update(cv_text='Scoreboard operator at many games')
+        member = self.lineup(crews=1)['crews'][0]['members'][0]
+        self.assertEqual((member['position'], member['experience']), ('JT', False))
+        self.client.put(f'{BASE}/officials/?id={ann}', {'experience': {'JT': True}}, format='json')
+        self.assertTrue(self.lineup(crews=1)['crews'][0]['members'][0]['experience'])
+
+    def test_accepting_saves_the_crews_their_members_and_the_game_places(self):
+        officials = [self.official(name, ['OPR']) for name in ('Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Flo')]
+        head = self.official('Hera', ['HR'])
+        first_game, second_game = self.games('2026-05-01T10:00:00', '2026-05-01T12:00:00')
+        heads = {'1': {'HR': head}}
+        data = self.lineup(crews=2, heads='{"1": {"HR": %d}}' % head)
+        self.assertEqual({g['crewSuggested'] for g in data['games']}, {True})
+        result = self.accept(gameIds=[first_game, second_game], crews=2, heads=heads)
+        self.assertEqual(result['skipped'], [])
+        crews = EventCrew.objects.filter(event_id=self.event['id']).order_by('sort_order', 'id')
+        self.assertEqual(crews.count(), 2)
+        self.assertEqual(sorted(crews[0].members.values_list('position', flat=True)), ['HR', 'OPR', 'OPR', 'OPR'])
+        self.assertEqual(crews[1].members.filter(position='OPR').count(), 3)
+        self.assertEqual(len(self.who(first_game, 'OPR')), 3)
+        self.assertEqual(self.who(first_game, 'HR'), ['Hera'])
+        self.assertNotEqual(self.who(first_game, 'OPR'), self.who(second_game, 'OPR'))  # the games use the two crews
+        self.assertEqual(len(officials), 6)

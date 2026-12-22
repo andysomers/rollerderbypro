@@ -107,9 +107,12 @@ def import_officials(event, parsed, apply_for=()):
         }
         application = OfficialApplication.objects.filter(event=event, official=official).first()
         if application is None:
-            OfficialApplication.objects.create(event=event, official=official, **incoming)
+            OfficialApplication.objects.create(event=event, official=official, cv_text=item['cv_text'] if keep_email else '', **incoming)
             summary['applicationsCreated'] += 1
             continue
+        if item['cv_text'] and keep_email and application.cv_text != item['cv_text']:
+            application.cv_text = item['cv_text']  # only read for experience hints, so never a conflict
+            application.save(update_fields=['cv_text'])
         if application.status != 'active':
             # Withdrawn or not considered by the crew: the sheet never brings the application back.
             summary['applicationsKept'].append(official.derby_name)

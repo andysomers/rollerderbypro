@@ -106,6 +106,27 @@
             (input)="onNotesInput($event)"
           />
         </div>
+        @if (dialog.application.positions.length > 0) {
+          <div class="field">
+            <label class="field-label">Experience per position (the crew proposal flags a position without)</label>
+            <div class="experience">
+              @for (code of dialog.application.positions; track code) {
+                <label [for]="'experience-' + code">{{ code }}</label>
+                <select
+                  class="field-text"
+                  [id]="'experience-' + code"
+                  [attr.data-testid]="'experience-' + code"
+                  [value]="experienceValue(code)"
+                  (change)="onExperienceChange(code, $event)"
+                >
+                  <option value="">Unknown</option>
+                  <option value="yes">Has experience</option>
+                  <option value="no">No experience</option>
+                </select>
+              }
+            </div>
+          </div>
+        }
       </div>
       <div class="dialog-actions">
         <button type="submit" class="button-primary" data-testid="save-notes">Save</button>

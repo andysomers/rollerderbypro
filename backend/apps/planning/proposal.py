@@ -17,20 +17,14 @@ changed by hand afterwards. A tournament head role (THREF, THNSO, STATS) is neve
 from collections import defaultdict
 
 
+from types import SimpleNamespace
+
+from .crewbuilder import RANK, build_lineup, choice_of, lineup_data
+from .experience import experience_note
 from .models import CrewAssignment, EventCrew, EventCrewMember, GameCrew, Official, OfficialApplication, PlannedGame
 from .positions import POSITIONS, SLOTS
 
 MAX_IN_A_ROW = 3
-RANK = {'first': 0, 'applied': 0, 'second': 1}
-
-
-def choice_of(application, position):
-    """first, second, applied (no level known), not-applied, or None without an application."""
-    if application is None:
-        return None
-    if position not in application.positions:
-        return 'not-applied'
-    return {1: 'first', 2: 'second'}.get(application.position_levels.get(position), 'applied')
 
 
 def suggested_crews(games, crews, links, event):
@@ -46,19 +40,33 @@ def suggested_crews(games, crews, links, event):
     return suggestions
 
 
-def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
+def build_proposal(event, replace=False, assign_crews=False, game_ids=None, crews=None, share=False, extra=0, heads=None):
     """What the crews of the event's games could look like.
 
     By default only empty places are proposed and what is planned already stays (and counts towards the totals). With `replace` the
     places the crew can fill are proposed afresh, so a different person there shows as a replacement. Returns a list with one item per
     game that has a crew: {gameId, crewId, crewName, crewSuggested, places: [...]}, where every place is
-    {position, slot, officialId, officialName, pronouns, choice, source ('pin' or 'rotation'), action ('add' or 'replace'), current}.
+    {position, slot, officialId, officialName, pronouns, choice, experience, experienceNote, source ('pin' or 'rotation'),
+    action ('add' or 'replace'), current}.
+
+    With `crews` (a number) the members of that many crews are worked out from the applications first (see crewbuilder.py; `replace` then also
+    rebuilds the members, `heads` sets each crew's HR and HNSO) and the games are filled from those crews, a crew without an id being new.
+    Games without a crew always get a suggested one then. Answers {crews: [lineup of each crew, empty without `crews`], games: [...]}.
     """
     games = list(PlannedGame.objects.filter(event=event).order_by('start_time', 'sequence', 'id'))
-    crews = {c.id: c for c in EventCrew.objects.filter(event=event)}
+    lineup = []
+    crew_count, crews = crews, {c.id: c for c in EventCrew.objects.filter(event=event)}
     members = defaultdict(list)
     for member in EventCrewMember.objects.filter(crew__event=event, official__isnull=False).order_by('id'):
         members[member.crew_id].append(member)
+    team = None  # the crews the lineup is made for: the only ones a game without a crew can be given
+    if crew_count:
+        assign_crews = True
+        team, built, gaps, lineup_pool, lineup_applications = build_lineup(event, crew_count, share, extra, replace, heads)
+        for crew in team:
+            crews[crew.id] = crew
+            members[crew.id] = [SimpleNamespace(position=m['position'], official_id=m['official_id']) for m in built[crew.id]]
+        lineup = lineup_data(team, built, gaps, lineup_pool, lineup_applications)
     links = {link.game_id: link for link in GameCrew.objects.filter(game__event=event)}
     applications = {a.official_id: a for a in OfficialApplication.objects.filter(event=event)}
     pool = {o.id: o for o in Official.objects.filter(event=event)}
@@ -69,7 +77,7 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
         if link.crew_id in crews:
             crew_of[game_id] = crews[link.crew_id]
     if assign_crews:
-        usable = [c for c in sorted(crews.values(), key=lambda c: (c.sort_order, c.id)) if members[c.id]]
+        usable = [c for c in sorted(team or crews.values(), key=lambda c: (c.sort_order, c.id)) if members[c.id]]
         if usable:
             linked = {game_id for game_id, link in links.items() if link.crew_id in crews}
             for game_id, crew in suggested_crews(games, usable, linked, event).items():
@@ -128,6 +136,7 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
         def place(position, slot, official, source):
             application = applications.get(official.id)
             existing = current.get((game.id, position, slot))
+            experience = experience_note(official, application, position)
             used.add(official.id)
             assigned[number].add(official.id)
             played[official.id] += 1
@@ -136,7 +145,7 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
                 return  # already there
             places.append({
                 'position': position, 'slot': slot, 'officialId': official.id, 'officialName': official.derby_name, 'pronouns': official.pronouns,
-                'choice': choice_of(application, position), 'source': source, 'action': 'replace' if existing is not None else 'add',
+                'choice': choice_of(application, position), 'source': source, 'experience': experience[0], 'experienceNote': experience[1], 'action': 'replace' if existing is not None else 'add',
                 'current': None if existing is None else {'id': existing.id, 'officialId': existing.official_id, 'officialName': existing.official_name,
                                                            'version': existing.version}})
 
@@ -177,4 +186,4 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
         places.sort(key=lambda p: ([code for code, _, _ in POSITIONS].index(p['position']), p['slot']))
         return {'gameId': game.id, 'crewId': crew.id, 'crewName': crew.name, 'crewSuggested': game.id in suggested, 'places': places}
 
-    return [propose(game) for game in games if game.id in open_games]
+    return {'crews': lineup, 'games': [propose(game) for game in games if game.id in open_games]}

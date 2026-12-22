@@ -56,7 +56,7 @@
     <app-planning-crew-roles
       [eventId]="eventId"
       [roles]="roles"
-      [officials]="officials"
+      [officials]="applicants"
       [canEdit]="canEdit"
       (changed)="load()"
     ></app-planning-crew-roles>
@@ -273,7 +273,7 @@
             <app-planning-crew-crews
               [eventId]="eventId"
               [crews]="crews"
-              [officials]="officials"
+              [officials]="applicants"
               [positions]="positions"
               [canEdit]="canEdit"
               (changed)="load()"

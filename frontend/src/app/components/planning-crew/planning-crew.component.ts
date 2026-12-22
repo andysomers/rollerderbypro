@@ -443,6 +443,12 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** The officials with an active application for this event: the only ones the pickers offer (anyone else is added by hand). */
+  get applicants(): Official[] {
+    const active = new Set(this.applications.filter(a => a.status === 'active').map(a => a.officialId));
+    return this.officials.filter(o => active.has(o.id));
+  }
+
   /** Officials matching what was typed. Applicants for the position come first (first choice, then second, then the rest), non-applicants after. */
   get suggestions(): Suggestion[] {
     if (!this.editor) {
@@ -450,10 +456,9 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     }
     const position = this.editor.position;
     const query = this.editor.query.trim().toLowerCase();
-    const inactive = new Set(this.applications.filter(a => a.status !== 'active').map(a => a.officialId));
     const applicationOf = new Map(this.applications.map(a => [a.officialId, a]));
-    return this.officials
-      .filter(o => !inactive.has(o.id) && o.derbyName.toLowerCase().includes(query))
+    return this.applicants
+      .filter(o => o.derbyName.toLowerCase().includes(query))
       .map(official => {
         const application = applicationOf.get(official.id);
         const choice: CrewChoice = !application ? null : this.choiceFor(application, position);

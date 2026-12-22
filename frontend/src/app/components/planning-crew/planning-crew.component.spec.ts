@@ -191,18 +191,17 @@ describe('PlanningCrewComponent', () => {
     expect(comp.cellClass(2, row('HR'))['highlight']).toBe(false);
   });
 
-  it('suggests applicants for the position first, first choice before second, and leaves out those who withdrew', () => {
+  it('suggests only applicants of the event: for the position first, first choice before second, and not those who withdrew or never applied', () => {
     configure();
     comp.openEditor(1, row('OPR'));
     expect(comp.suggestions.map(s => [s.official.derbyName, s.choice])).toEqual([
       ['Quagga', 'first'],
-      ['Denial', 'not-applied'],
-      ['Zebra', null]
+      ['Denial', 'not-applied']
     ]);
     comp.openEditor(2, row('HR'));
-    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial', 'Quagga', 'Zebra']);
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial', 'Quagga']);
     comp.onQuery({target: {value: 'zeb'}} as unknown as Event);
-    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Zebra']);
+    expect(comp.suggestions).toEqual([]);
   });
 
   it('puts an official in an empty place and loads the grid again', () => {

@@ -52,11 +52,15 @@ test('planning: crew grid', async ({page}) => {
   await page.getByTestId('revert-change').first().click();
   await expect(cell(2, 'OPR 1')).toHaveText('');
 
-  // Someone who has no application is added by hand from the cell: they are put in the place and show as "did not apply".
+  // Someone who has no application is added by hand from the totals panel, then picked in the cell: they show as "did not apply".
+  await page.getByTestId('panel-totals').click();
+  await page.getByTestId('totals-hand').click();
+  await page.getByTestId('totals-hand-name').fill(`Handmade ${s}`);
+  await page.getByTestId('totals-hand-add').click();
+  await expect(page.getByTestId('crew-total-unplanned').filter({hasText: `Handmade ${s}`})).toBeVisible();
   await cell(2, 'OPR 1').click();
-  await page.getByTestId('cell-hand').click();
-  await page.getByTestId('cell-hand-name').fill(`Handmade ${s}`);
-  await page.getByTestId('cell-hand-add').click();
+  await page.getByTestId('cell-search').fill(`Handmade ${s}`);
+  await page.getByTestId('cell-suggestion').first().click();
   await expect(cell(2, 'OPR 1')).toHaveText(`Handmade ${s}`);
   await expect(page.locator('td.choice-not-applied', {hasText: `Handmade ${s}`})).toBeVisible();
 
@@ -79,4 +83,63 @@ test('planning: crew grid', async ({page}) => {
   await expect(page.getByTestId('crew-name')).toHaveValue(`Funny Crew ${s}`);
   await page.getByTestId('game-crew').first().selectOption({label: `Funny Crew ${s}`});
   await expect(page.getByTestId('game-crew').first()).toHaveValue(/\d+/);
+});
+
+// The crew proposal wizard: options, a preview per game, the totals with the in-a-row warning, and accepting only the ticked games.
+// The wizard closes after accepting and can be run again for the games that are left.
+test('planning: crew proposal wizard', async ({page}) => {
+  const s = uniqueSuffix();
+  const api = await Api.from(page);
+  const event = await api.post('planning/events/', {name: `E2E Wizard ${s}`, startDate: '2030-08-01', endDate: '2030-08-01'});
+  const games = [];
+  for (const startTime of ['2030-08-01T10:00:00', '2030-08-01T12:00:00', '2030-08-01T14:00:00']) {
+    games.push(await api.post('planning/games/', {eventId: event.id, startTime}));
+  }
+  const name = `Wizard Ref ${s}`;
+  const official = await api.post('planning/officials/', {eventId: event.id, derbyName: name});
+  await api.post('planning/applications/', {eventId: event.id, officialId: official.id, appliesSo: true, positions: ['HR'], positionLevels: {HR: 1}});
+  const crew = await api.post('planning/event-crews/', {eventId: event.id, name: `Blue ${s}`});
+  await api.post('planning/event-crew-members/', {crewId: crew.id, officialId: official.id, position: 'HR'});
+
+  await page.goto(`/#/planning/${event.id}/crew`);
+  await page.getByTestId('open-proposal').click();
+  await page.getByTestId('proposal-assign').check();
+  await expect(page.getByTestId('proposal-day')).toHaveCount(1);
+  await expect(page.getByTestId('proposal-day')).toBeChecked();
+  await page.getByTestId('wizard-next').click();
+
+  // Preview: one row per game, all ticked; leave the last game out.
+  await expect(page.getByTestId('proposal-game')).toHaveCount(3);
+  await page.getByTestId('accept-game').nth(2).uncheck();
+  await page.getByTestId('wizard-next').click();
+
+  // Totals: two games in a row is fine; with all three there is a warning.
+  await expect(page.getByTestId('wizard-total').filter({hasText: name})).toContainText('2');
+  await expect(page.getByTestId('in-a-row-warning')).toHaveCount(0);
+  await page.getByTestId('wizard-back').click();
+  await page.getByTestId('accept-game').nth(2).check();
+  await page.getByTestId('wizard-next').click();
+  await expect(page.getByTestId('in-a-row-warning')).toBeVisible();
+  await page.getByTestId('wizard-back').click();
+  await page.getByTestId('accept-game').nth(2).uncheck();
+  await page.getByTestId('wizard-next').click();
+  await page.getByTestId('wizard-next').click();
+
+  // Accept: only the two ticked games are filled, the wizard closes and the grid shows them.
+  await expect(page.getByTestId('summary-games')).toHaveText('2');
+  await page.getByTestId('wizard-accept').click();
+  await expect(page.getByTestId('crew-proposal')).toHaveCount(0);
+  await expect(page.locator(`[data-cell="${games[0].id}|HR"]`)).toHaveText(name);
+  await expect(page.locator(`[data-cell="${games[1].id}|HR"]`)).toHaveText(name);
+  await expect(page.locator(`[data-cell="${games[2].id}|HR"]`)).toHaveText('');
+
+  // Run it again: the game that is left can still be accepted.
+  await page.getByTestId('open-proposal').click();
+  await page.getByTestId('proposal-assign').check();
+  await page.getByTestId('wizard-next').click();
+  await expect(page.getByTestId('proposal-game')).toHaveCount(3);
+  await page.getByTestId('wizard-next').click();
+  await page.getByTestId('wizard-next').click();
+  await page.getByTestId('wizard-accept').click();
+  await expect(page.locator(`[data-cell="${games[2].id}|HR"]`)).toHaveText(name);
 });

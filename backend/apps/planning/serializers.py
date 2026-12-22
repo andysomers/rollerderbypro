@@ -393,7 +393,7 @@ class EventCrewMemberSerializer(serializers.ModelSerializer):
     crewId = serializers.PrimaryKeyRelatedField(source='crew', queryset=EventCrew.objects.all())
     officialId = serializers.PrimaryKeyRelatedField(source='official', queryset=Official.objects.all())
     officialName = serializers.CharField(source='official_name', required=False, allow_blank=True)
-    isHead = serializers.BooleanField(source='is_head', required=False)
+    isHead = serializers.SerializerMethodField()
     pinSlot = serializers.IntegerField(source='pin_slot', required=False, allow_null=True, min_value=1)
     positionName = serializers.SerializerMethodField()
     choice = serializers.SerializerMethodField()
@@ -402,6 +402,9 @@ class EventCrewMemberSerializer(serializers.ModelSerializer):
         model = EventCrewMember
         fields = ['id', 'crewId', 'officialId', 'officialName', 'pronouns', 'position', 'positionName', 'isHead', 'pinSlot', 'choice']
         validators = []
+
+    def get_isHead(self, obj):
+        return obj.position in HEAD_POSITIONS
 
     def get_positionName(self, obj):
         return NAMES.get(obj.position, obj.position)

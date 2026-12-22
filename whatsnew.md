@@ -4,6 +4,10 @@
 
 ## 2026-12-22
 
+### Planning: officials added by hand stay available
+
+An official added by hand in the crew grid is now offered in every picker, listed under "Added by hand" on the officials page and shown in the totals, so they can be moved to another position. The Add and Back buttons of that screen also no longer end up below the window.
+
 ### Planning: one position per official per game
 
 In a game an official now holds only one position. The exception is a head (Head Referee or Head Non Skating Official), who may also take one other position, for instance HR and IPR or HNSO and PW. Skating and non-skating positions still never mix. The crew grid no longer offers officials who cannot take the place, and a clear message explains it if the API refuses.

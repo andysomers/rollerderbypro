@@ -57,11 +57,12 @@ class EventCrewsTest(CrewTestCase):
         self.assertEqual(renamed.data['name'], 'Fruit Loops')
 
         ann = self.official('Ann', ['HR'])
-        self.assertEqual(self.member(first, ann, 'HR', isHead=True).status_code, 201)
+        self.assertEqual(self.member(first, ann, 'HR').status_code, 201)
         self.assertEqual(self.member(second, ann, 'HR').status_code, 201)  # shared between crews: "1.5 crews"
         crews = {c['name']: c for c in self.client.get(f'{BASE}/event-crews/?eventId={self.event["id"]}').data}
         self.assertEqual([m['officialName'] for m in crews['Fruit Loops']['members']], ['Ann'])
-        self.assertTrue(crews['Fruit Loops']['members'][0]['isHead'])
+        self.assertTrue(crews['Fruit Loops']['members'][0]['isHead'])  # HR is a head
+        self.assertFalse(self.member(first, self.official('Opal', ['OPR']), 'OPR').data['isHead'])  # nobody else is
         self.assertEqual(len(crews['The Lemon Squad']['members']), 1)
 
         self.client.delete(f'{BASE}/event-crews/?id={second}')
@@ -170,10 +171,10 @@ class ProposalTest(CrewTestCase):
         self.assertEqual(names, ['First', 'First'])  # the second choice only plays when needed, and 'No' never
         self.assertEqual(proposal[games[0]]['places'][0]['choice'], 'first')
 
-    def test_pinned_people_are_respected_and_a_game_can_override_the_pin(self):
+    def test_a_game_can_pin_a_person_and_old_crew_pins_are_ignored(self):
         crew = self.crew()
         ann, bob, cat, dan = (self.official(n, ['OPR']) for n in ('Ann', 'Bob', 'Cat', 'Dan'))
-        self.member(crew, ann, 'OPR', pinSlot=1)
+        self.member(crew, ann, 'OPR', pinSlot=1)  # set by an older version; the screen can no longer show it
         for official in (bob, cat, dan):
             self.member(crew, official, 'OPR')
         g1, g2 = self.games('2026-04-12T10:00:00Z', '2026-04-12T11:00:00Z')
@@ -184,12 +185,8 @@ class ProposalTest(CrewTestCase):
         def place(game, slot):
             return next(p for p in proposal[game]['places'] if p['position'] == 'OPR' and p['slot'] == slot)
 
-        self.assertEqual((place(g1, 1)['officialName'], place(g1, 1)['source']), ('Ann', 'pin'))
+        self.assertEqual(place(g1, 1)['source'], 'rotation')
         self.assertEqual((place(g2, 1)['officialName'], place(g2, 1)['source']), ('Dan', 'pin'))
-        self.assertNotIn('Ann', [p['officialName'] for p in proposal[g2]['places'] if p['source'] == 'pin'])
-        # A game pin without an official clears the crew's pin for that game.
-        self.link(g1, crew, pins=[{'position': 'OPR', 'slot': 1, 'officialId': None}])
-        self.assertEqual(self.proposal()[g1]['places'][0]['source'], 'rotation')
 
     def test_an_official_is_not_planned_on_more_than_three_games_in_a_row_if_someone_else_can(self):
         crew = self.crew()

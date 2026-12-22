@@ -67,6 +67,20 @@
           }
         </div>
       </div>
+      @if (addedByHand.length) {
+        <div class="card" data-testid="added-by-hand">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="person"></app-icon> Added by hand ({{ addedByHand.length }})</div>
+          </div>
+          <div class="list">
+            @for (official of addedByHand; track official.id) {
+              <div class="list-item-secondary" data-testid="planning-hand-row">
+                <div class="list-text-secondary">{{ official.derbyName }}</div>
+              </div>
+            }
+          </div>
+        </div>
+      }
     </div>
   }
 </div>

@@ -522,6 +522,8 @@ def crew_totals(request):
         row = row_for(('official', official.id), official.id, official.derby_name, official.pronouns)
         row['status'] = application.status
         row['applied'] = [{'position': code, 'choice': {1: 'first', 2: 'second'}.get(application.position_levels.get(code), 'applied')} for code in application.positions]
+    for official in Official.objects.filter(event=event):  # added by hand: no application, but still part of the event
+        row_for(('official', official.id), official.id, official.derby_name, official.pronouns)
     played = {}
     for entry in CrewAssignment.objects.filter(game__event=event).select_related('game'):
         if not entry.official_id and not entry.official_name.strip():

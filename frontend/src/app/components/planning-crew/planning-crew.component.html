@@ -39,7 +39,9 @@
         <span class="swatch choice-first"></span> first choice <span class="swatch choice-second"></span> second choice
         <span class="swatch choice-not-applied"></span> did not apply
       </div>
-      @if (!canEdit) {
+      @if (canEdit) {
+        <button type="button" class="button-secondary" data-testid="open-proposal" (click)="proposalOpen = true">Generate crews…</button>
+      } @else {
         <div class="list-text-faded" data-testid="crew-view-only">View only</div>
       }
     </div>
@@ -130,35 +132,6 @@
                                   Apply mine
                                 </button>
                               </div>
-                            } @else if (editor.hand !== undefined) {
-                              <input
-                                type="text"
-                                class="field-text"
-                                data-testid="cell-hand-name"
-                                placeholder="Derby name"
-                                aria-label="Derby name"
-                                [value]="editor.hand"
-                                (input)="onHandName($event)"
-                                (keydown.enter)="addByHand()"
-                                (keydown.escape)="cancelHand()"
-                              />
-                              @if (editor.error) {
-                                <div class="field-error" data-testid="cell-error">{{ editor.error }}</div>
-                              }
-                              <div class="editor-actions">
-                                <button
-                                  type="button"
-                                  class="button-secondary"
-                                  data-testid="cell-hand-add"
-                                  [disabled]="!editor.hand.trim()"
-                                  (click)="addByHand()"
-                                >
-                                  Add
-                                </button>
-                                <button type="button" class="button-secondary" data-testid="cell-hand-cancel" (click)="cancelHand()">
-                                  Back
-                                </button>
-                              </div>
                             } @else {
                               @if (editor.changedBy) {
                                 <div class="field-error" data-testid="cell-changed">
@@ -192,9 +165,6 @@
                                 }
                               </div>
                               <div class="editor-actions">
-                                <button type="button" class="button-secondary" data-testid="cell-hand" (click)="startHand()">
-                                  Add by hand…
-                                </button>
                                 @if (editor.entry) {
                                   <button type="button" class="button-secondary" data-testid="cell-clear" (click)="clear()">Clear</button>
                                 }
@@ -243,20 +213,35 @@
           >
             Crews
           </button>
-          @if (canEdit) {
-            <button
-              type="button"
-              class="toggle-button"
-              data-testid="panel-proposal"
-              [class.active]="panel === 'proposal'"
-              (click)="showPanel('proposal')"
-            >
-              Proposal
-            </button>
-          }
         </div>
         @switch (panel) {
           @case ('totals') {
+            @if (canEdit) {
+              <div class="hand-add">
+                @if (handName === undefined) {
+                  <button type="button" class="button-secondary" data-testid="totals-hand" (click)="startHand()">Add official by hand…</button>
+                } @else {
+                  <input
+                    type="text"
+                    class="field-text"
+                    data-testid="totals-hand-name"
+                    placeholder="Derby name"
+                    aria-label="Derby name"
+                    [value]="handName"
+                    (input)="onHandName($event)"
+                    (keydown.enter)="addByHand()"
+                    (keydown.escape)="cancelHand()"
+                  />
+                  @if (handError) {
+                    <div class="field-error" data-testid="totals-hand-error">{{ handError }}</div>
+                  }
+                  <div class="editor-actions">
+                    <button type="button" class="button-secondary" data-testid="totals-hand-add" [disabled]="!handName.trim()" (click)="addByHand()">Add</button>
+                    <button type="button" class="button-secondary" data-testid="totals-hand-cancel" (click)="cancelHand()">Cancel</button>
+                  </div>
+                }
+              </div>
+            }
             <app-planning-crew-totals
               [totals]="totals"
               [hover]="hover"
@@ -278,9 +263,6 @@
               [canEdit]="canEdit"
               (changed)="load()"
             ></app-planning-crew-crews>
-          }
-          @case ('proposal') {
-            <app-planning-crew-proposal [eventId]="eventId" [games]="games" (changed)="load()"></app-planning-crew-proposal>
           }
         }
       </div>
@@ -319,4 +301,14 @@
       </div>
     </form>
   </div>
+}
+@if (proposalOpen) {
+  <app-planning-crew-proposal
+    [eventId]="eventId"
+    [games]="games"
+    [entries]="entries"
+    [positions]="positions"
+    (changed)="load()"
+    (closed)="proposalOpen = false"
+  ></app-planning-crew-proposal>
 }

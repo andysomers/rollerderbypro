@@ -1,4 +1,4 @@
-<div class="crews" data-testid="crew-crews">
+<div class="crews" data-testid="crew-crews" [class.editable]="canEdit">
   @for (crew of crews; track crew.id) {
     <div class="card crew" data-testid="event-crew">
       <div class="crew-header">
@@ -18,46 +18,35 @@
         }
       </div>
       <div class="list-text-faded">{{ crew.gameIds.length }} {{ crew.gameIds.length === 1 ? 'game' : 'games' }}</div>
+      @if (crew.members.length) {
+        <div class="member member-labels list-text-faded">
+          <span class="member-name">Official</span>
+          <span class="member-position">Position</span>
+          @if (canEdit) {
+            <span class="member-remove"></span>
+          }
+        </div>
+      }
       @for (member of crew.members; track member.id) {
         <div class="member" data-testid="crew-member">
           <span class="member-name">{{ member.officialName }}</span>
           <span class="member-position">{{ member.position }}</span>
           @if (canEdit) {
-            <label class="member-head"
-              ><input type="checkbox" data-testid="member-head" [checked]="member.isHead" (change)="toggleHead(member)" /> head</label
-            >
-            <select
-              class="field-text member-pin"
-              data-testid="member-pin"
-              title="Pinned to this place in every game of the crew"
-              (change)="setPin(member, $event)"
-            >
-              <option value="" [selected]="!member.pinSlot">no pin</option>
-              @for (slot of slotsOf(member.position); track slot) {
-                <option [value]="slot" [selected]="member.pinSlot === slot">pin {{ slot }}</option>
-              }
-            </select>
             <button
               type="button"
-              class="button-secondary"
+              class="button-secondary member-remove"
               title="Remove from the crew"
               data-testid="remove-member"
               (click)="removeMember(member)"
             >
               ×
             </button>
-          } @else {
-            @if (member.isHead) {
-              <span class="list-text-faded">head</span>
-            }
-            @if (member.pinSlot) {
-              <span class="list-text-faded">pinned to {{ member.position }} {{ member.pinSlot }}</span>
-            }
           }
         </div>
       }
       @if (canEdit) {
         <div class="member-add">
+          <span class="member-add-label list-text-faded">Add an official</span>
           <app-planning-official-picker
             data-testid="member-official"
             placeholder="Official…"

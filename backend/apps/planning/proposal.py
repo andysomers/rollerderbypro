@@ -77,8 +77,8 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
                 suggested.add(game_id)
 
     def pins_of(game):
-        """{(position, slot): official id or None} for the game: the crew's pins, overridden by the game's own."""
-        pins = {(m.position, m.pin_slot): m.official_id for m in members[crew_of[game.id].id] if m.pin_slot}
+        """{(position, slot): official id or None} for the game's own pins. A crew member's `pin_slot` is ignored: the screen no longer sets it."""
+        pins = {}
         for pin in links[game.id].pins if game.id in links else []:
             pins[(pin['position'], pin['slot'])] = pin['officialId']
         return pins

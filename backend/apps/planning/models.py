@@ -238,7 +238,7 @@ class EventCrew(models.Model):
 class EventCrewMember(models.Model):
     """An official in an event crew for one game position. Four OPRs in a crew rotate over the three OPR places of its games.
 
-    `is_head` marks the crew head ((C)HR, (C)HNSO on the form). `pin_slot` pins the person to that numbered place of the position in
+    The crew heads are the members at HR and HNSO (see `HEAD_POSITIONS`), nobody else. `pin_slot` pins the person to that numbered place of the position in
     every game of the crew (a head's preferred person); a game can override the pin.
     """
     crew = models.ForeignKey(EventCrew, on_delete=models.CASCADE, related_name='members', db_column='crewId')
@@ -246,7 +246,6 @@ class EventCrewMember(models.Model):
     official_name = models.CharField(max_length=100, blank=True, default='', db_column='officialName')
     pronouns = models.CharField(max_length=50, blank=True, default='')
     position = models.CharField(max_length=10)
-    is_head = models.BooleanField(default=False, db_column='isHead')
     pin_slot = models.PositiveSmallIntegerField(null=True, blank=True, db_column='pinSlot')
 
     class Meta:

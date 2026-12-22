@@ -60,10 +60,6 @@ export interface CellEditor {
   error?: string;
   /** Where the popup is shown (fixed on the screen, so no surrounding scroll area or header covers it). */
   style: Record<string, string>;
-  /** Adding someone by hand: the derby name typed. */
-  hand?: string;
-  /** The official created for the typed name, kept in case the save failed: a retry uses them instead of creating the name again. */
-  handCreated?: {name: string; id: number};
   conflict?: {message: string; current?: CrewAssignment | null; officialId: number | null};
   changedBy?: string;
 }
@@ -76,7 +72,7 @@ export interface Suggestion {
   choice: CrewChoice;
 }
 
-type SidePanel = 'totals' | 'history' | 'crews' | 'proposal';
+type SidePanel = 'totals' | 'history' | 'crews';
 
 const POLL_SECONDS = 5;
 const NOTICE_SECONDS = 3;
@@ -139,6 +135,8 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   loading = true;
   narrow = false;
   panel: SidePanel = 'totals';
+  /** The crew proposal wizard is open. */
+  proposalOpen = false;
   view: GridView = {all: false, kind: 'so'};
   /** The official whose cells are highlighted (the mouse is over one of their cells). */
   hover?: string;
@@ -391,7 +389,29 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       query: '',
       style: this.popupStyle((event?.currentTarget as HTMLElement | null) ?? undefined)
     };
-    setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=cell-search]')?.focus());
+    setTimeout(() => this.focusAndFit('cell-search'));
+  }
+
+  /** Focuses a field of the popup (without scrolling the page away from the cell) and pulls the popup back inside the window. */
+  private focusAndFit(testId: string): void {
+    document.querySelector<HTMLInputElement>(`[data-testid=${testId}]`)?.focus({preventScroll: true});
+    this.fitPopup();
+  }
+
+  /** The popup is measured after it is shown: when its content (for instance the Add / Back buttons) ends below the window, it moves up. */
+  private fitPopup(): void {
+    const popup = document.querySelector<HTMLElement>('[data-testid=cell-editor]');
+    if (!popup || !this.editor) {
+      return;
+    }
+    popup.scrollTop = 0;
+    const rect = popup.getBoundingClientRect();
+    const overflow = rect.bottom - (window.innerHeight - 8);
+    if (overflow > 0) {
+      const top = Math.max(8, rect.top - overflow);
+      const left = this.editor.style['left'];
+      this.editor.style = {left, top: `${top}px`, maxHeight: `${Math.max(window.innerHeight - top - 8, 160)}px`};
+    }
   }
 
   /** Puts the popup under the cell (above it when there is no room below), inside the window. */
@@ -407,44 +427,37 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       : {left: `${left}px`, bottom: `${window.innerHeight - rect.top}px`, maxHeight: `${Math.max(rect.top - 8, 160)}px`};
   }
 
+  /** Adding someone by hand (totals panel): the derby name typed, or undefined while the form is closed. */
+  public handName?: string;
+  public handError?: string;
+
   public startHand(): void {
-    if (this.editor) {
-      this.editor.hand = '';
-      this.editor.error = undefined;
-      setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=cell-hand-name]')?.focus());
-    }
+    this.handName = '';
+    this.handError = undefined;
   }
 
   public cancelHand(): void {
-    if (this.editor) {
-      this.editor.hand = undefined;
-      this.editor.error = undefined;
-    }
+    this.handName = undefined;
+    this.handError = undefined;
   }
 
   public onHandName(event: Event): void {
-    if (this.editor) {
-      this.editor.hand = (event.target as HTMLInputElement).value;
-    }
+    this.handName = (event.target as HTMLInputElement).value;
   }
 
-  /** Adds the typed derby name as an official of this event (they did not apply) and puts them in the place. */
+  /** Adds the typed derby name as an official of this event (they did not apply), without putting them anywhere: they show in the totals and the pickers. */
   public addByHand(): void {
-    const editor = this.editor;
-    const name = editor?.hand?.trim();
-    if (!editor || !name) {
-      return;
-    }
-    if (editor.handCreated?.name === name) {
-      this.save(editor.handCreated.id);
+    const name = this.handName?.trim();
+    if (!name) {
       return;
     }
     this.planningService.createOfficial(this.eventId, name).subscribe({
       next: official => {
-        editor.handCreated = {name, id: official.id};
-        this.save(official.id);
+        this.officials = [...this.officials, official];
+        this.cancelHand();
+        this.planningService.getCrewTotals(this.eventId).subscribe(totals => (this.totals = totals));
       },
-      error: error => (editor.error = errorText(error))
+      error: error => (this.handError = errorText(error))
     });
   }
 
@@ -460,10 +473,11 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** The officials with an active application for this event: the only ones the pickers offer (anyone else is added by hand). */
+  /** The officials the pickers offer: those with an active application, and those added by hand (no application at all). */
   get applicants(): Official[] {
     const active = new Set(this.applications.filter(a => a.status === 'active').map(a => a.officialId));
-    return this.officials.filter(o => active.has(o.id));
+    const applied = new Set(this.applications.map(a => a.officialId));
+    return this.officials.filter(o => active.has(o.id) || !applied.has(o.id));
   }
 
   /** Officials matching what was typed. Applicants for the position come first (first choice, then second, then the rest), non-applicants after. */

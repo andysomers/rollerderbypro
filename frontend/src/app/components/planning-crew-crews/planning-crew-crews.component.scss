@@ -1,32 +1,90 @@
 .crews {
   display: flex;
   flex-direction: column;
+  gap: 20px;
+}
+
+.crew:not(:last-child) {
+  border-bottom: 6px solid rgba(128, 128, 128, 0.6);
+  margin-bottom: 16px;
+  padding-bottom: 28px;
+}
+
+.crew {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
 .crew-header,
-.crew-add,
-.member-add,
-.member {
-  display: flex;
+.crew-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+}
+
+.crew-header .field-text {
+  font-weight: bold;
+}
+
+/* One grid for the header and every row, so the columns line up; the remove column only exists while editing. */
+.member {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+}
+
+.editable .member {
+  grid-template-columns: minmax(0, 1fr) 64px 32px;
 }
 
 .member-name {
-  flex: 1 1 90px;
+  min-width: 0;
 }
 
 .member-position {
   font-weight: bold;
 }
 
-.member-pin {
-  width: 80px;
+.member-remove {
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
 }
 
-.member-add app-select {
-  flex: 0 0 auto;
-  min-width: 160px;
+/* The header row uses the same grid as the rows, in one plain weight. */
+.member-labels span {
+  font-weight: normal;
+}
+
+/* Add an official: label on its own row, then picker, position and button; the picker takes a row of its own on narrow screens. */
+.member-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 200px) auto;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+
+  .member-add-label {
+    grid-column: 1 / -1;
+  }
+
+  app-planning-official-picker,
+  app-select {
+    min-width: 0;
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    app-planning-official-picker {
+      grid-column: 1 / -1;
+    }
+  }
 }

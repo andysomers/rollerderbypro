@@ -99,6 +99,9 @@
             @if (charters.length === 0) {
               <div class="list-item-secondary"><div class="list-text-message">No charters yet</div></div>
             }
+            @if (canEdit) {
+              <button class="button-secondary" type="button" data-testid="add-charter" (click)="addCharter()">New charter</button>
+            }
           </div>
         </div>
       }

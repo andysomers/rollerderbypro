@@ -141,6 +141,13 @@ describe('PlanningEventComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'games', 'new'], {queryParams: {date: '2026-04-13'}});
   });
 
+  it('the new charter button sits in the charters section, not in the page buttons', () => {
+    const comp = configure(5);
+    expect(action('New Charter')).toBeUndefined();
+    comp.addCharter();
+    expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'charters', 'new']);
+  });
+
   it('has Officials and Import buttons next to Save and Delete', () => {
     configure(5);
     action('Officials').onClick!();

@@ -170,6 +170,10 @@ export class PlanningEventComponent implements OnInit {
 
   readonly charterLabel = charterLabel;
 
+  public addCharter(): void {
+    RouterTools.goToPlanningCharter(this.router, this.eventId!, 'new');
+  }
+
   public goToCharter(id: number): void {
     RouterTools.goToPlanningCharter(this.router, this.eventId!, id);
   }
@@ -225,15 +229,6 @@ export class PlanningEventComponent implements OnInit {
             active: false,
             primary: false,
             onClick: () => RouterTools.goToPlanningEventImport(this.router, this.eventId!)
-          },
-          {
-            text: 'New Charter',
-            icon: 'add',
-            visible: this.canEdit && hasEvent,
-            enabled: true,
-            active: false,
-            primary: false,
-            onClick: () => RouterTools.goToPlanningCharter(this.router, this.eventId!, 'new')
           }
         ])
     );

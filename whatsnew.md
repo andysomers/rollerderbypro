@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-22
+
+### Planning: new charter button
+
+- In the event details, the New Charter button now sits in the Charters section instead of with the buttons on the right.
+
 ## 2026-12-21
 
 ### Planning: fixes after review

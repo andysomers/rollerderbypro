@@ -140,6 +140,8 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   /** The official whose cells are highlighted (the mouse is over one of their cells). */
   hover?: string;
   editor?: CellEditor;
+  /** The notes dialog of an official. */
+  notesDialog?: {application: OfficialApplication; name: string; notes: string};
   /** Shows a small "someone else has made edits" note for a few seconds. */
   othersEdited = false;
   /** Cells that changed under you, shown highlighted for a few seconds. */
@@ -588,6 +590,41 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
 
   public crewName(gameId: number): string {
     return this.crews.find(c => c.id === this.crewOfGame(gameId))?.name ?? '';
+  }
+
+  //
+  // Notes of an official
+  //
+
+  /** The notes of each official for this event (from their application), shown in the totals. */
+  get notes(): Record<number, string> {
+    return Object.fromEntries(this.applications.filter(a => a.statusNote).map(a => [a.officialId, a.statusNote]));
+  }
+
+  public openNotes(officialId?: number | null): void {
+    const application = this.applications.find(a => a.officialId === officialId);
+    if (this.canEdit && application) {
+      this.closeEditor();
+      this.notesDialog = {application, name: this.officials.find(o => o.id === officialId)?.derbyName ?? '?', notes: application.statusNote};
+      setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=status-note]')?.focus());
+    }
+  }
+
+  public onNotesInput(event: Event): void {
+    this.notesDialog!.notes = (event.target as HTMLInputElement).value;
+  }
+
+  public closeNotes(): void {
+    this.notesDialog = undefined;
+  }
+
+  public saveNotes(remove = false): void {
+    const {application, notes} = this.notesDialog!;
+    this.notesDialog = undefined;
+    this.planningService.updateApplication(application.id, {statusNote: remove ? '' : notes.trim()}).subscribe({
+      next: updated => (this.applications = this.applications.map(a => (a.id === updated.id ? updated : a))),
+      error: () => this.notificationService.show(Message.error('Failed to save the notes'))
+    });
   }
 
   public goToEvent(): void {

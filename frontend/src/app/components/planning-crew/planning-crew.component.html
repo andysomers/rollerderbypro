@@ -257,7 +257,14 @@
         </div>
         @switch (panel) {
           @case ('totals') {
-            <app-planning-crew-totals [totals]="totals" [hover]="hover" (hoverChange)="hoverOfficial($event)"></app-planning-crew-totals>
+            <app-planning-crew-totals
+              [totals]="totals"
+              [hover]="hover"
+              [notes]="notes"
+              [canEdit]="canEdit"
+              (hoverChange)="hoverOfficial($event)"
+              (editNotes)="openNotes($event)"
+            ></app-planning-crew-totals>
           }
           @case ('history') {
             <app-planning-crew-history [changes]="changes" [canEdit]="canEdit" (changed)="load()"></app-planning-crew-history>
@@ -280,3 +287,36 @@
     </div>
   }
 </div>
+@if (notesDialog; as dialog) {
+  <div class="dialog-glass-pane">
+    <form class="dialog" (submit)="$event.preventDefault(); saveNotes()">
+      <div class="dialog-header">
+        {{ dialog.name }}: notes
+        <div class="dialog-close">
+          <button type="button" class="button-icon-secondary" (click)="closeNotes()"><app-icon name="close"></app-icon></button>
+        </div>
+      </div>
+      <div class="dialog-content">
+        <div class="field">
+          <label class="field-label">Notes (optional)</label>
+          <input
+            type="text"
+            class="field-text"
+            aria-label="Notes"
+            data-testid="status-note"
+            maxlength="200"
+            [value]="dialog.notes"
+            (input)="onNotesInput($event)"
+          />
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="button-primary" data-testid="save-notes">Save</button>
+        @if (dialog.application.statusNote) {
+          <button type="button" class="button-secondary" data-testid="remove-notes" (click)="saveNotes(true)">Remove notes</button>
+        }
+        <button type="button" class="button-secondary" (click)="closeNotes()">Cancel</button>
+      </div>
+    </form>
+  </div>
+}

@@ -9,7 +9,16 @@
       (mouseleave)="hoverChange.emit(undefined)"
     >
       <div class="list-text-secondary">
-        <div>{{ total.name }}</div>
+        <div>
+          @if (canEdit && total.officialId) {
+            <button type="button" class="link" data-testid="total-name" title="Edit notes" (click)="editNotes.emit(total.officialId!)">{{ total.name }}</button>
+          } @else {
+            {{ total.name }}
+          }
+        </div>
+        @if (total.officialId && notes[total.officialId]) {
+          <div class="list-text-faded" data-testid="total-notes">{{ notes[total.officialId] }}</div>
+        }
         <div class="list-text-faded">
           <span data-testid="total-games">{{ total.gamesWorked }} {{ total.gamesWorked === 1 ? 'game' : 'games' }}</span>
           ({{ days(total) }} per day),
@@ -38,7 +47,16 @@
     @for (total of unplanned; track keyOf(total)) {
       <div class="list-item-secondary total" data-testid="crew-total-unplanned">
         <div class="list-text-secondary">
-          <div>{{ total.name }}</div>
+          <div>
+          @if (canEdit && total.officialId) {
+            <button type="button" class="link" data-testid="total-name" title="Edit notes" (click)="editNotes.emit(total.officialId!)">{{ total.name }}</button>
+          } @else {
+            {{ total.name }}
+          }
+        </div>
+        @if (total.officialId && notes[total.officialId]) {
+          <div class="list-text-faded" data-testid="total-notes">{{ notes[total.officialId] }}</div>
+        }
           <div class="applied">
             @for (applied of total.applied; track applied.position) {
               <span class="chip" [class]="'chip choice-' + applied.choice">{{ applied.position }}</span>

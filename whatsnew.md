@@ -12,6 +12,10 @@ The yellow box with an OK button in the crew grid is now a small grey line sayin
 
 There is no shared pool of officials any more. Every official belongs to a single event, so someone who applies to several events has a separate record in each (their derby name only has to be unique within an event). Importing the officials sheet matches only against this event, and "Add by hand…" in the crew grid adds the official to this event only. Existing officials were split per event, with their applications, crews, roles and pins moved along; officials used by no event were dropped. Deleting an event now deletes its officials too.
 
+### Planning: notes in the crew grid, tighter totals panel
+
+In the crew planning view you can add, edit or remove an official's notes: click their name in the totals panel. Notes show under the name in the totals. The totals panel now sits right next to the grid instead of at the far edge of the page.
+
 ### Planning: notes on officials
 
 Every official who applied for an event can now have notes. Click the official's name to add, edit or remove them, also for active officials. Choosing Withdrawn or Not considered opens a small overlay with an optional note instead of leaving a reason field on the page. The status is no longer repeated in brackets behind the name, the status dropdown already shows it.

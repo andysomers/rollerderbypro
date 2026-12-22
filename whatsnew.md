@@ -6,7 +6,7 @@
 
 ### Planning: officials belong to one event
 
-There is no shared pool of officials any more. Every official belongs to a single event, so someone who applies to several events has a separate record in each (their derby name only has to be unique within an event). Importing the officials sheet matches only against this event, and "Add by hand…" in the crew grid adds the official to this event only. Existing officials were split per event, with their applications, crews, roles and pins moved along.
+There is no shared pool of officials any more. Every official belongs to a single event, so someone who applies to several events has a separate record in each (their derby name only has to be unique within an event). Importing the officials sheet matches only against this event, and "Add by hand…" in the crew grid adds the official to this event only. Existing officials were split per event, with their applications, crews, roles and pins moved along; officials used by no event were dropped. Deleting an event now deletes its officials too.
 
 ### Planning: notes on officials
 

@@ -13,7 +13,7 @@ test('planning: crew grid', async ({page}) => {
   }
   const names = [`Quagga ${s}`, `Denial ${s}`];
   for (const [index, derbyName] of names.entries()) {
-    const official = await api.post('planning/officials/', {derbyName});
+    const official = await api.post('planning/officials/', {eventId: event.id, derbyName});
     await api.post('planning/applications/', {eventId: event.id, officialId: official.id, appliesSo: true, positions: ['HR', 'OPR'], positionLevels: {HR: index + 1}});
   }
   const cell = (gameIndex: number, label: string) => page.locator(`[data-cell="${games[gameIndex].id}|${label}"]`);

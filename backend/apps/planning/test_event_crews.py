@@ -108,8 +108,7 @@ class EventCrewsTest(CrewTestCase):
         def post(code, official):
             return self.client.post(f'{BASE}/event-roles/', {'eventId': self.event['id'], 'role': code, 'officialId': official}, format='json')
 
-        post('STATS', ann)
-        post('STATS', bob)
+        post('STATS', ann), post('STATS', bob)
         head = post('THREF', ann).data
         moved = self.client.put(f'{BASE}/event-roles/?id={head["id"]}', {'role': 'STATS'}, format='json')
         self.assertEqual(moved.status_code, 400)  # Ann has STATS already

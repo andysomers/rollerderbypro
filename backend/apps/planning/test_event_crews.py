@@ -104,8 +104,12 @@ class EventCrewsTest(CrewTestCase):
 
     def test_an_event_role_moved_to_another_role_gets_a_place_that_role_has(self):
         ann, bob = self.official('Ann', ['OPR']), self.official('Bob', ['OPR'])
-        post = lambda code, official: self.client.post(f'{BASE}/event-roles/', {'eventId': self.event['id'], 'role': code, 'officialId': official}, format='json')
-        post('STATS', ann), post('STATS', bob)
+
+        def post(code, official):
+            return self.client.post(f'{BASE}/event-roles/', {'eventId': self.event['id'], 'role': code, 'officialId': official}, format='json')
+
+        post('STATS', ann)
+        post('STATS', bob)
         head = post('THREF', ann).data
         moved = self.client.put(f'{BASE}/event-roles/?id={head["id"]}', {'role': 'STATS'}, format='json')
         self.assertEqual(moved.status_code, 400)  # Ann has STATS already

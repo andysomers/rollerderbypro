@@ -13,6 +13,7 @@ import {Scope} from '../../models/scope';
 import {SelectInfo} from '../../models/select-info';
 import {
   Charter,
+  charterLabel,
   CrewAssignment,
   CrewChange,
   Official,
@@ -86,13 +87,20 @@ export class PlanningGameComponent implements OnInit {
   positionCodes = (): string[] => this.positions.map(p => p.code);
   positionRenderer = (code: unknown) => SelectInfo.of([this.positions.find(p => p.code === code)?.name ?? 'Choose a position']);
   officialRenderer = (id: unknown) => SelectInfo.of([this.officials.find(o => o.id === id)?.derbyName ?? 'Choose an official']);
-  charterRenderer = (id: unknown) => SelectInfo.of([this.charters.find(c => c.id === id)?.teamName ?? 'None']);
+  charterRenderer = (id: unknown) => {
+    const charter = this.charters.find(c => c.id === id);
+    return SelectInfo.of([charter ? charterLabel(charter) : 'None']);
+  };
+  readonly charterLabel = charterLabel;
 
   constructor() {
-    this.sessionService.hasScope(Scope.PLANNING_WRITE).subscribe(canEdit => {
-      this.canEdit = canEdit;
-      this.updatePage();
-    });
+    this.sessionService
+      .hasScope(Scope.PLANNING_WRITE)
+      .pipe(takeUntilDestroyed())
+      .subscribe(canEdit => {
+        this.canEdit = canEdit;
+        this.updatePage();
+      });
   }
 
   ngOnInit(): void {
@@ -100,6 +108,11 @@ export class PlanningGameComponent implements OnInit {
       this.eventId = RouterTools.toNumber(params, 'eventId')!;
       this.gameId = RouterTools.toNumber(params, 'gameId');
     });
+    // "Add game" under a day of the event comes with that day; the time is left to be set.
+    const date = this.route.snapshot.queryParamMap?.get('date');
+    if (!this.gameId && date && /^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      this.startTime = `${date}T09:00`;
+    }
     this.refresh();
     if (this.gameId) {
       interval(PlanningGameComponent.POLL_MS)
@@ -306,7 +319,7 @@ export class PlanningGameComponent implements OnInit {
     const hasGame = !!this.game;
     this.pageService.invoke(page =>
       page
-        .reset(hasGame ? `${this.game!.homeTeamName || 'TBD'} vs ${this.game!.awayTeamName || 'TBD'}` : 'New Game')
+        .reset(hasGame ? `${this.game!.homeTeamName || 'TBD'} vs ${this.game!.awayTeamName || 'TBD'}` : this.gameId ? 'Game' : 'New Game')
         .withBackButton(() => RouterTools.goToPlanningEvent(this.router, this.eventId))
         .withActions([
           {

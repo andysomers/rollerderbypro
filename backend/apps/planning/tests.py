@@ -1,4 +1,5 @@
 """Planning: events, games, charters and rosters, scoping, and that tracked data is never touched."""
+from django.utils import timezone
 from rest_framework import status
 
 from apps.stats.models import Game, Skater
@@ -11,8 +12,9 @@ BASE = '/api/planning'
 
 class PlanningTestCase(StatsAPITestCase):
     def make_event(self, name='Spring Triple Header'):
+        today = timezone.localdate().isoformat()  # a running event: its officials' emails are still kept
         response = self.client.post(f'{BASE}/events/', {
-            'name': name, 'startDate': '2026-04-12', 'endDate': '2026-04-12', 'venue': 'Sporthal Kiel'}, format='json')
+            'name': name, 'startDate': today, 'endDate': today, 'venue': 'Sporthal Kiel'}, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
         return response.data
 

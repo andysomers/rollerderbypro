@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {Router} from '@angular/router';
-import {of, throwError} from 'rxjs';
+import {of, Subject, throwError} from 'rxjs';
 import {PlanningComponent} from './planning.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -72,5 +72,26 @@ describe('PlanningComponent', () => {
     const comp = configure(true, throwError(() => new Error('x')) as any);
     expect(comp.loading).toBe(false);
     expect(notificationService.show).toHaveBeenCalled();
+  });
+
+  it('a page that was left cannot change the header of the page opened afterwards when the session is refreshed', () => {
+    const session$ = new Subject<boolean>();
+    const invoke = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [
+        PlanningComponent,
+        {provide: PlanningService, useValue: {getEvents: () => of(events)}},
+        {provide: NotificationService, useValue: {show: vi.fn()}},
+        {provide: SessionService, useValue: {hasScope: () => session$}},
+        {provide: PageService, useValue: {invoke}},
+        {provide: Router, useValue: {navigate: vi.fn()}}
+      ]
+    });
+    TestBed.inject(PlanningComponent);
+    session$.next(true);
+    const calls = invoke.mock.calls.length;
+    TestBed.resetTestingModule(); // leaving the page destroys the component
+    session$.next(true);
+    expect(invoke.mock.calls.length).toBe(calls);
   });
 });

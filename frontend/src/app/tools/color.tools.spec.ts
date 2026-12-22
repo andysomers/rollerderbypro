@@ -1,42 +1,14 @@
-import { ColorTools } from './color.tools';
+import {ColorTools} from './color.tools';
 
 const SURFACE = '#1f252a';
-const ORIGINAL = [
-  '#000000',
-  '#3333ff',
-  '#aa5500',
-  '#55aa00',
-  '#ffa500',
-  '#ff77cc',
-  '#990099',
-  '#cc0000',
-  '#ffffff',
-  '#eeee00',
-];
-const DARK = [
-  '#000000',
-  '#36454f',
-  '#0a0a0a',
-  '#1f252a',
-  '#000080',
-  '#2b0000',
-  '#003300',
-];
+const ORIGINAL = ['#000000', '#3333ff', '#aa5500', '#55aa00', '#ffa500', '#ff77cc', '#990099', '#cc0000', '#ffffff', '#eeee00'];
+const DARK = ['#000000', '#36454f', '#0a0a0a', '#1f252a', '#000080', '#2b0000', '#003300'];
 
 describe('ColorTools', () => {
   it('makes every color readable on the dark background', () => {
     for (const hex of [...ORIGINAL, ...DARK]) {
-      expect(
-        ColorTools.contrast(ColorTools.readable(hex), SURFACE),
-        hex,
-      ).toBeGreaterThanOrEqual(3);
-      expect(
-        ColorTools.contrast(
-          ColorTools.readable(hex, ColorTools.TEXT_CONTRAST),
-          SURFACE,
-        ),
-        hex,
-      ).toBeGreaterThanOrEqual(4.5);
+      expect(ColorTools.contrast(ColorTools.readable(hex), SURFACE), hex).toBeGreaterThanOrEqual(3);
+      expect(ColorTools.contrast(ColorTools.readable(hex, ColorTools.TEXT_CONTRAST), SURFACE), hex).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -48,9 +20,7 @@ describe('ColorTools', () => {
 
   it('lightens black and charcoal more, as they have no hue to stand out with', () => {
     for (const hex of ['#000000', '#36454f']) {
-      expect(
-        ColorTools.contrast(ColorTools.readable(hex), SURFACE),
-      ).toBeGreaterThanOrEqual(4.5);
+      expect(ColorTools.contrast(ColorTools.readable(hex), SURFACE)).toBeGreaterThanOrEqual(4.5);
     }
     // #cc0000 has a hue, so it only needs the shape contrast (3). Its own contrast
     // is 2.63 (< 3), so it is lightened, but only until it passes 3, not 4.5.
@@ -86,14 +56,9 @@ describe('ColorTools', () => {
     for (const hex1 of colors) {
       for (const hex2 of colors) {
         const [color1, color2] = ColorTools.teamColors(hex1, hex2);
-        expect(ColorTools.isSimilar(color1, color2), hex1 + ' vs ' + hex2).toBe(
-          false,
-        );
+        expect(ColorTools.isSimilar(color1, color2), hex1 + ' vs ' + hex2).toBe(false);
         for (const color of [color1, color2]) {
-          expect(
-            ColorTools.contrast(color, SURFACE),
-            hex1 + ' vs ' + hex2,
-          ).toBeGreaterThanOrEqual(3);
+          expect(ColorTools.contrast(color, SURFACE), hex1 + ' vs ' + hex2).toBeGreaterThanOrEqual(3);
         }
       }
     }
@@ -106,8 +71,8 @@ describe('ColorTools', () => {
     for (const hex of [...ORIGINAL, '#36454f']) {
       const readable = ColorTools.readable(hex);
       expect(
-        [...palette, '#ff77cc'].some((kept) => ColorTools.isSimilar(readable, kept)),
-        hex,
+        [...palette, '#ff77cc'].some(kept => ColorTools.isSimilar(readable, kept)),
+        hex
       ).toBe(true);
     }
     expect(palette).toContain('#ffffff');
@@ -115,14 +80,7 @@ describe('ColorTools', () => {
     expect(palette).toContain('#8c8c8c');
     expect(palette).not.toContain('#000000');
     palette.forEach((color, i) =>
-      palette
-        .slice(i + 1)
-        .forEach((other) =>
-          expect(
-            ColorTools.isSimilar(color, other),
-            color + ' vs ' + other,
-          ).toBe(false),
-        ),
+      palette.slice(i + 1).forEach(other => expect(ColorTools.isSimilar(color, other), color + ' vs ' + other).toBe(false))
     );
   });
 

@@ -6,26 +6,31 @@ describe('TestTools', () => {
   // Question 1: answers 0 and 2 are correct. Question 2: only answer 1 is correct.
   const questions: TestQuestion[] = [
     {
-      id: 1, testId: 1, question: 'Q1',
+      id: 1,
+      testId: 1,
+      question: 'Q1',
       answers: [
         {text: 'a', isCorrect: true},
         {text: 'b', isCorrect: false},
-        {text: 'c', isCorrect: true},
-      ],
+        {text: 'c', isCorrect: true}
+      ]
     },
     {
-      id: 2, testId: 1, question: 'Q2',
+      id: 2,
+      testId: 1,
+      question: 'Q2',
       answers: [
         {text: 'a', isCorrect: false},
-        {text: 'b', isCorrect: true},
-      ],
-    },
+        {text: 'b', isCorrect: true}
+      ]
+    }
   ];
 
   // n answers to question 2, the first `correct` of them right (answer 1), the rest wrong (answer 0).
   const submission = (n: number, correct: number): TestSubmission => ({
-    userId: 1, isFinished: true,
-    answers: Array.from({length: n}, (_, i) => ({testQuestionId: 2, answers: [i < correct ? 1 : 0]})),
+    userId: 1,
+    isFinished: true,
+    answers: Array.from({length: n}, (_, i) => ({testQuestionId: 2, answers: [i < correct ? 1 : 0]}))
   });
 
   describe('hasPassed', () => {
@@ -77,13 +82,14 @@ describe('TestTools', () => {
 
     it('counts only the completely correct answers', () => {
       const s: TestSubmission = {
-        userId: 1, isFinished: true,
+        userId: 1,
+        isFinished: true,
         answers: [
-          {testQuestionId: 1, answers: [0, 2]},  // right
-          {testQuestionId: 2, answers: [0]},     // wrong
-          {testQuestionId: 2, answers: [1]},     // right
-          {testQuestionId: 1, answers: [0]},     // incomplete
-        ],
+          {testQuestionId: 1, answers: [0, 2]}, // right
+          {testQuestionId: 2, answers: [0]}, // wrong
+          {testQuestionId: 2, answers: [1]}, // right
+          {testQuestionId: 1, answers: [0]} // incomplete
+        ]
       };
       expect(TestTools.getCorrectAnswerCount(s, questions)).toBe(2);
     });
@@ -104,9 +110,9 @@ describe('TestTools', () => {
     });
 
     it('rounds to the nearest percent', () => {
-      expect(TestTools.getScore(submission(3, 2), questions)).toBe(67);   // 66.67
-      expect(TestTools.getScore(submission(6, 1), questions)).toBe(17);   // 16.67
-      expect(TestTools.getScore(submission(8, 5), questions)).toBe(63);   // 62.5 rounds up
+      expect(TestTools.getScore(submission(3, 2), questions)).toBe(67); // 66.67
+      expect(TestTools.getScore(submission(6, 1), questions)).toBe(17); // 16.67
+      expect(TestTools.getScore(submission(8, 5), questions)).toBe(63); // 62.5 rounds up
     });
 
     it('gives exactly 70 for 7 of 10 and 69 for 69 of 100, which decides pass or fail', () => {
@@ -129,7 +135,10 @@ describe('TestTools', () => {
 
   describe('findAnswerIndex', () => {
     it('finds the index by text and returns -1 when missing', () => {
-      const answers = [{text: 'x', isCorrect: false}, {text: 'y', isCorrect: true}];
+      const answers = [
+        {text: 'x', isCorrect: false},
+        {text: 'y', isCorrect: true}
+      ];
       expect(TestTools.findAnswerIndex(answers, 'y')).toBe(1);
       expect(TestTools.findAnswerIndex(answers, 'z')).toBe(-1);
       expect(TestTools.findAnswerIndex([], 'x')).toBe(-1);
@@ -139,7 +148,9 @@ describe('TestTools', () => {
   describe('toShuffledAnswers / shuffleAnswers', () => {
     it('places answer i at newIndices[i]', () => {
       const answers = [
-        {text: 'a', isCorrect: true}, {text: 'b', isCorrect: false}, {text: 'c', isCorrect: false},
+        {text: 'a', isCorrect: true},
+        {text: 'b', isCorrect: false},
+        {text: 'c', isCorrect: false}
       ];
       const result = TestTools.toShuffledAnswers(answers, [2, 0, 1]);
       expect(result.map(a => a.text)).toEqual(['b', 'c', 'a']);

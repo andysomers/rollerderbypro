@@ -4,6 +4,18 @@
 
 ## 2026-12-20
 
+### Planning: game reports with struck-through skaters, one charter per team in an event
+
+- A skater whose derby name or number is struck through in the game report (IGRF) is not skating that game: they stay on the team's charter but are left off the game's roster, and the import result lists them.
+- A team that plays several games of an event (a triple header) keeps one charter, even when its name is spelled slightly differently between game reports (case, spaces, punctuation).
+- The game report is now also read from the sheet's web page, which fixes imports that failed with "error from Google (500)" and is how struck-through names are seen.
+- Clicking in the sheet link field on the import page selects the whole link, so pasting another link replaces it.
+
+### Planning: charters shown as "league: charter"
+
+- Wherever a charter is listed or picked in planning (the game charter dropdowns, the charters on an event, the roster header and the charter page title) it now reads "league: charter", so charters with the same team name from different leagues are easy to tell apart. A charter without a league shows just its name.
+- Choosing a charter for a game still prefills the team name with the charter name.
+
 ### Planning: events, games, charters and rosters
 
 - A new "Planning" menu entry (for people who can manage a league) to plan events with several games on a day.
@@ -13,7 +25,7 @@
 
 ### Planning: officials and crews
 
-- A pool of officials (referees and non-skating officials together) with derby name, pronouns, league and CV link. No legal names or phone numbers are stored.
+- Officials (referees and non-skating officials together) are kept with derby name, pronouns, league and CV link, and come in through the import. No legal names or phone numbers are stored.
 - On an event you record which officials applied and for which positions.
 - On a game you plan the crew. One official can hold several positions, but never both skating and non-skating positions in the same game; the app says why when you try.
 - An application can be marked as withdrawn or not considered, with a reason. It stays in the list, clearly marked, and that official cannot be put in a crew. If they are already in a crew you get a warning and the place is kept until you remove it.
@@ -26,6 +38,21 @@
 - Legal names, phone numbers and the community question from the form are not imported.
 - If an official who applied has already been put in a crew, importing again does not change their application. The import shows what the sheet would change, and you choose whether to apply it.
 - Applications marked as withdrawn or not considered are never brought back by an import; the import lists them as left as they are.
+
+### Planning: officials' email addresses are removed after the event
+
+- Email addresses that officials give in the form are only kept to contact them. They are removed automatically a number of weeks after the event ends (2 by default, set per event). Their name, positions and CV link stay.
+- The clean-up runs by itself once a day inside the app, no separate scheduled job is needed.
+
+### Planning: games per day and a separate officials screen
+
+- Games are listed per day on every event, one-day events included, with an "Add game on <date>" button under each day that fills in that date. The separate "New Game" button on the event is gone.
+- The officials who applied and their status are on their own screen, opened with the "Officials" button next to Save and Delete on the event.
+- One "Import" button on the event reads a public Google Sheet, shows which tabs it recognises (officials responses, team rosters, a game report/IGRF) and imports what you tick. An IGRF creates both charters with their skaters, the game with date, time and number, and its roster, and fills in the venue if the event has none. Officials in the form are never read.
+- A new event can start from the sheet: "New Event" has an "Import from a sheet" button. After you paste the link, the venue (the most common one, with a warning when the game reports differ) and the first and last game date are filled in, you type the name, and one button creates the event and imports what you ticked.
+- Officials can no longer be added by hand on the officials screen; they only come in through the import of the Google form answers.
+- A captain on a charter is marked with the same captain icon and a "(C)" next to the name as elsewhere in the app, instead of a star (a star suggests a jammer).
+- Going back to an event, game, charter or official no longer shows "New ..." as its title while it loads.
 
 ## 2026-12-16
 

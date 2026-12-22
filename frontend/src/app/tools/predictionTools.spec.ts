@@ -54,8 +54,8 @@ describe('PredictionTools', () => {
   });
 
   describe('predictNextJam', () => {
-    const skater = (id: number, isJammer: boolean) => ({id, isJammer} as any);
-    const line = (id: number) => ({id} as any);
+    const skater = (id: number, isJammer: boolean) => ({id, isJammer}) as any;
+    const line = (id: number) => ({id}) as any;
 
     it('starts at period 1, jam 1 with no predictions when there are no jams', () => {
       const result = PredictionTools.predictNextJam([], [[line(1)], [line(2)]], [[skater(1, true)], [skater(2, true)]]);
@@ -67,23 +67,29 @@ describe('PredictionTools', () => {
     });
 
     it('continues the period and numbering of the last jam', () => {
-      const jams = [{period: 1, jamNumber: 20}, {period: 2, jamNumber: 4}] as any[];
+      const jams = [
+        {period: 1, jamNumber: 20},
+        {period: 2, jamNumber: 4}
+      ] as any[];
       const result = PredictionTools.predictNextJam(jams, [[], []], [[], []]);
       expect(result.period).toBe(2);
       expect(result.jamNumber).toBe(5);
     });
 
-    it('predicts per team from that team\'s own history', () => {
+    it("predicts per team from that team's own history", () => {
       const jams = [
         {period: 1, jamNumber: 1, team1LineId: 5, team2LineId: 7, team1JammerId: 11, team2JammerId: 21},
         {period: 1, jamNumber: 2, team1LineId: 6, team2LineId: 8, team1JammerId: 12, team2JammerId: 22},
         {period: 1, jamNumber: 3, team1LineId: 5, team2LineId: 7, team1JammerId: 11, team2JammerId: 21},
-        {period: 1, jamNumber: 4, team1LineId: 6, team2LineId: 8, team1JammerId: 12, team2JammerId: 22},
+        {period: 1, jamNumber: 4, team1LineId: 6, team2LineId: 8, team1JammerId: 12, team2JammerId: 22}
       ] as any[];
-      const lines = [[line(5), line(6)], [line(7), line(8)]];
+      const lines = [
+        [line(5), line(6)],
+        [line(7), line(8)]
+      ];
       const skaters = [
         [skater(11, true), skater(12, true), skater(13, false)],
-        [skater(21, true), skater(22, true), skater(23, false)],
+        [skater(21, true), skater(22, true), skater(23, false)]
       ];
 
       const result = PredictionTools.predictNextJam(jams, lines, skaters);
@@ -103,10 +109,23 @@ describe('PredictionTools', () => {
 
     it('jammer: only skaters flagged as jammers are candidates; undefined without any', () => {
       const jams = [{team1JammerId: 1}, {team1JammerId: 2}, {team1JammerId: 1}, {team1JammerId: 2}] as any[];
-      const none = [[{id: 1, isJammer: false}, {id: 2, isJammer: false}], []] as any;
+      const none = [
+        [
+          {id: 1, isJammer: false},
+          {id: 2, isJammer: false}
+        ],
+        []
+      ] as any;
       expect(PredictionTools.predictNextJammerId(jams, none, 0)).toBeUndefined();
 
-      const some = [[{id: 1, isJammer: true}, {id: 2, isJammer: true}, {id: 3, isJammer: false}], []] as any;
+      const some = [
+        [
+          {id: 1, isJammer: true},
+          {id: 2, isJammer: true},
+          {id: 3, isJammer: false}
+        ],
+        []
+      ] as any;
       expect(PredictionTools.predictNextJammerId(jams, some, 0)).toBe(1);
     });
 

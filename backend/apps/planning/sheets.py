@@ -1,12 +1,17 @@
 """
 Reading public Google Sheets for the planning import.
 
-Only the `docs.google.com` gviz CSV endpoint is used (the xlsx export redirects to a host cloud containers can't reach). The sheet
+Only `docs.google.com` is used (the xlsx export redirects to a host cloud containers can't reach): the gviz CSV endpoint for the cell
+values, and the `htmlview` page of a tab when the CSV answers with an error or when the formatting matters (a struck-through name in
+an IGRF means the skater is not skating). The sheet
 must be public; a private, missing or unrecognised sheet gives a `SheetProblem` with a message that says what to check ("needs manual
 review"). Columns are found by header text (trimmed, case-insensitive), never by position. No AI is involved anywhere.
 """
 import csv
+import datetime
+import html.parser
 import io
+import json
 import re
 import urllib.error
 import urllib.parse
@@ -16,7 +21,7 @@ from .positions import KIND
 
 TIMEOUT = 30
 SHEET_ID = re.compile(r'docs\.google\.com/spreadsheets/d/([A-Za-z0-9_-]{20,})')
-TAB = re.compile(r'items\.push\(\{name: "(.*?)",.*?gid: "(\d+)"', re.S)
+TAB = re.compile(r'items\.push\(\{name: "((?:[^"\\]|\\.)*)",.*?gid: "(\d+)"', re.S)
 
 
 class SheetProblem(Exception):
@@ -42,19 +47,118 @@ def _get(url):
         raise SheetProblem('The sheet could not be reached. Try again later.') from error
 
 
+def _unescape(name):
+    """A tab name as the page writes it inside a JavaScript string (\\u0026, \\/, \\\")."""
+    try:
+        return json.loads(f'"{name}"')
+    except ValueError:
+        return name.replace('\\/', '/')
+
+
 def fetch_tabs(sheet_id):
     """The tabs of a sheet as [(name, gid)]."""
-    html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview')
-    tabs = [(name.replace('\\/', '/'), gid) for name, gid in TAB.findall(html)]
+    try:
+        html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview')
+    except SheetProblem:
+        # An uploaded .xlsx kept in Drive answers the plain address with an error, but not this one.
+        html = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview?usp=sharing')
+    tabs = [(_unescape(name), gid) for name, gid in TAB.findall(html)]
     if not tabs:
         raise SheetProblem('No tabs found: is the sheet public?')
     return tabs
 
 
+def _is_private(problem):
+    return 'private or does not exist' in str(problem)
+
+
 def fetch_rows(sheet_id, gid):
-    """One tab as a list of rows (lists of strings)."""
-    text = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={urllib.parse.quote(str(gid))}')
-    return list(csv.reader(io.StringIO(text)))
+    """One tab as a list of rows (lists of strings); the page of the tab is read when the CSV export fails."""
+    try:
+        text = _get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/gviz/tq?tqx=out:csv&gid={urllib.parse.quote(str(gid))}')
+        return list(csv.reader(io.StringIO(text)))
+    except SheetProblem as problem:
+        if _is_private(problem):
+            raise
+        return fetch_grid(sheet_id, gid)[0]
+
+
+def fetch_grid(sheet_id, gid):
+    """One tab from its web page as (rows, struck): the rows as with the CSV and the (row, column) of every struck-through cell."""
+    return parse_grid(_get(f'https://docs.google.com/spreadsheets/d/{sheet_id}/htmlview/sheet?headers=true&gid={urllib.parse.quote(str(gid))}'))
+
+
+STRIKE_CLASS = re.compile(r'\.(s\d+)\{[^}]*text-decoration:\s*line-through')
+
+
+class _GridParser(html.parser.HTMLParser):
+    """The cells of the first table of a tab's page; colspan and rowspan are filled in, text only in the first covered cell."""
+
+    def __init__(self, struck_classes):
+        super().__init__()
+        self.struck_classes, self.rows, self._row, self._cell, self._pending = struck_classes, [], None, None, {}
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'tr':
+            self._row = []
+        elif tag in ('td', 'th') and self._row is not None:
+            struck = bool(set((attrs.get('class') or '').split()) & self.struck_classes) or 'line-through' in (attrs.get('style') or '')
+            self._cell = {'text': '', 'struck': struck, 'cs': int(attrs.get('colspan') or 1), 'rs': int(attrs.get('rowspan') or 1)}
+        elif self._cell is not None:
+            if tag == 'br':
+                self._cell['text'] += ' '
+            if 'line-through' in (attrs.get('style') or '') or set((attrs.get('class') or '').split()) & self.struck_classes:
+                self._cell['struck'] = True
+
+    def handle_data(self, data):
+        if self._cell is not None:
+            self._cell['text'] += data
+
+    def handle_endtag(self, tag):
+        if tag in ('td', 'th') and self._cell is not None and self._row is not None:
+            self._row.append(self._cell)
+            self._cell = None
+        elif tag == 'tr' and self._row is not None:
+            self.rows.append(self._row)
+            self._row = None
+
+
+def parse_grid(page):
+    """(rows, struck) from the page of one tab. The first row (column letters) and the first column (row numbers) are left out."""
+    parser = _GridParser(set(STRIKE_CLASS.findall(page)))
+    parser.feed(page)
+    rows, struck, spans = [], set(), {}
+    for r, cells in enumerate(parser.rows[1:]):
+        row, col = [], 0
+        for cell in cells[1:]:
+            while spans.get((r, col)):
+                row.append('')
+                col += 1
+            text = cell['text'].replace('\xa0', ' ').strip()
+            row.append(text)
+            if cell['struck'] and text:
+                struck.add((r, col))
+            for dr in range(cell['rs']):
+                for dc in range(cell['cs']):
+                    if dr or dc:
+                        spans[(r + dr, col + dc)] = True
+            row.extend([''] * (cell['cs'] - 1))
+            col += cell['cs']
+        rows.append(row)
+    if not rows:
+        raise SheetProblem('The tab could not be read.')
+    return rows, struck
+
+
+def fetch_igrf(sheet_id, gid):
+    """(rows, struck) of an IGRF tab: from the page of the tab (it shows what is struck through), else from the CSV without that information."""
+    try:
+        return fetch_grid(sheet_id, gid)
+    except SheetProblem as problem:
+        if _is_private(problem):
+            raise
+        return fetch_rows(sheet_id, gid), None
 
 
 def normalise(text):
@@ -235,3 +339,116 @@ def parse_rosters(rows):
         if skaters and name and normalise(name) != 'team name':
             charters.append({'team_name': name, 'league_name': block['league_name'], 'skaters': skaters})
     return charters, warnings
+
+
+# --- IGRF (WFTDA game report form) ---------------------------------------------------------------------------------------------------
+
+def _first_filled(row, start=0):
+    return next((c.strip() for c in row[start:] if c.strip()), '')
+
+
+def _parse_date(text):
+    for pattern in ('%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%d-%m-%Y', '%B %d, %Y', '%d %B %Y'):
+        try:
+            return datetime.datetime.strptime(text.strip(), pattern).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _parse_time(text):
+    for pattern in ('%I:%M %p', '%H:%M', '%I %p', '%I:%M%p'):
+        try:
+            return datetime.datetime.strptime(text.strip().upper(), pattern).time()
+        except ValueError:
+            continue
+    return None
+
+
+def parse_igrf(rows, struck=None):
+    """Venue, game number, date/time, both teams and their skaters from the IGRF tab; found by its labels, not by position.
+
+    `struck` is the set of (row, column) of struck-through cells (None when the formatting could not be read). A skater whose name or
+    number is struck through is not skating this game (`'skating': False`) but stays on the charter.
+
+    Returns ({'venue', 'game_number', 'start' (naive datetime or None), 'charters': [{'team_name', 'league_name', 'skaters': [...]}]}, warnings).
+    Names of officials, legal names and signatures in the form are never read.
+    """
+    warnings = []
+    header_index = next((i for i, r in enumerate(rows) if sum(1 for c in r if normalise(c) == 'skater #') >= 2), None)
+    if header_index is None:
+        raise SheetProblem('This does not look like an IGRF tab: no "Skater #" columns for two teams were found.')
+    header = [normalise(c) for c in rows[header_index]]
+    number_cols = [i for i, c in enumerate(header) if c == 'skater #'][:2]
+    name_cols = [i for i, c in enumerate(header) if c == 'skater name'][:2]
+    if len(name_cols) < 2:
+        raise SheetProblem('This does not look like an IGRF tab: no "Skater Name" columns for two teams were found.')
+
+    def labelled(label):
+        """The values of the row that starts with `label` (above the skaters), one per team, in the columns of the skater numbers."""
+        row = next((r for r in rows[:header_index] if r and normalise(r[0]) == label), None)
+        if row is None:
+            return ['', '']
+        return [row[c].strip() if len(row) > c else '' for c in number_cols]
+
+    leagues, teams = labelled('league'), labelled('team')
+    if not all(teams):
+        raise SheetProblem('The IGRF has no team name for both teams.')
+
+    top = rows[0] if rows else []
+    venue = ''
+    for cell in top:
+        if 'venue name' in normalise(cell):
+            venue = re.split(r'(?i)\s*venue name', cell)[0].strip()
+            break
+    game_number = None
+    for cell in top:
+        found = re.match(r'\s*(\d+)\s+game\s*#', cell, re.I)
+        if found:
+            game_number = int(found.group(1))
+    for r in range(1, header_index):  # the page of a tab has the value in the row above its label (the CSV merges both into the top cell)
+        for c, cell in enumerate(rows[r]):
+            above = rows[r - 1][c].strip() if c < len(rows[r - 1]) else ''
+            if not venue and normalise(cell) == 'venue name':
+                venue = above
+            if game_number is None and normalise(cell) == 'game #' and above.isdigit():
+                game_number = int(above)
+    start = None
+    for row in rows[:header_index]:
+        if row and normalise(row[0]) == 'date:':
+            raw = _first_filled(row, 1)
+            day = _parse_date(raw)
+            slash = re.match(r'^\s*(\d{1,2})[/-](\d{1,2})[/-]\d{4}\s*$', raw)
+            if day and slash and slash.group(1) != slash.group(2) and int(slash.group(1)) <= 12 and int(slash.group(2)) <= 12:
+                warnings.append(f'The date "{raw.strip()}" could be day/month or month/day; it was read as day/month. Check the game date.')
+            when = next((t for t in (_parse_time(c) for c in row[2:] if c.strip()) if t), None)
+            if day:
+                start = datetime.datetime.combine(day, when or datetime.time(0, 0))
+            if when is None:
+                warnings.append('The IGRF has no start time; the game starts at 00:00.')
+            break
+    if start is None:
+        warnings.append('The IGRF has no date; the game was not given a start time.')
+
+    charters = []
+    for side in range(2):
+        skaters = []
+        for row_index, row in enumerate(rows[header_index + 1:], start=header_index + 1):
+            if not row or not row[0].strip().isdigit():
+                if skaters or (row and normalise(row[0]).startswith('section')):
+                    break
+                continue
+            name = row[name_cols[side]].strip() if len(row) > name_cols[side] else ''
+            if not name:
+                continue
+            number = row[number_cols[side]].strip().rstrip('*').strip() if len(row) > number_cols[side] else ''
+            label = f'IGRF {teams[side]}: {name[:30]}'
+            skaters.append({
+                'derby_name': clip(name, 100, label, warnings), 'derby_number': clip(number, 20, label, warnings),
+                'is_captain': False, 'pronouns': '',
+                'skating': not (struck and ((row_index, name_cols[side]) in struck or (row_index, number_cols[side]) in struck)),
+            })
+        charters.append({'team_name': clip(teams[side], 100, 'IGRF team name', warnings), 'league_name': clip(leagues[side], 100, 'IGRF league', warnings), 'skaters': skaters})
+    if normalise(charters[0]['team_name']) == normalise(charters[1]['team_name']):
+        raise SheetProblem('Both teams in the IGRF have the same name.')
+    return {'venue': clip(venue, 200, 'IGRF venue', warnings), 'game_number': game_number, 'start': start, 'charters': charters}, warnings

@@ -11,7 +11,7 @@ import {Action} from '../../models/action';
 
 const event = {id: 5, name: 'Spring', startDate: '2026-04-12', endDate: '2026-04-12', venue: 'Kiel', notes: '', contactRetentionWeeks: 2};
 const game = {id: 9, eventId: 5, sequence: 1, startTime: '2026-04-12T10:00:00Z', venue: '', homeTeamName: 'POD', awayTeamName: 'Wet City'};
-const charter = {id: 3, eventId: 5, teamName: 'POD', leagueName: '', skaters: [{id: 1}, {id: 2}]};
+const charter = {id: 3, eventId: 5, teamName: 'POD', leagueName: 'Rainy Rollers', skaters: [{id: 1}, {id: 2}]};
 const input = (value: string) => ({target: {value}}) as unknown as Event;
 
 describe('PlanningEventComponent', () => {
@@ -45,20 +45,6 @@ describe('PlanningEventComponent', () => {
           {code: 'JT', name: 'Jam Timer', kind: 'nso'}
         ])
       ),
-      importSheet: vi.fn().mockReturnValue(
-        of({
-          status: 'ok',
-          tab: 'Officials responses',
-          officialsCreated: 2,
-          officialsUpdated: 1,
-          applicationsCreated: 3,
-          applicationsUpdated: 0,
-          cvTextOnly: ['Bob'],
-          warnings: ['Row 3: unknown position']
-        })
-      ),
-      createApplication: vi.fn().mockReturnValue(of({})),
-      deleteApplication: vi.fn().mockReturnValue(of(undefined)),
       createEvent: vi.fn().mockReturnValue(of({...event, id: 77})),
       updateEvent: vi.fn().mockReturnValue(of(event)),
       deleteEvent: vi.fn().mockReturnValue(of(undefined))
@@ -93,8 +79,9 @@ describe('PlanningEventComponent', () => {
     expect(comp.name).toBe('Spring');
     expect(comp.games.length).toBe(1);
     expect(comp.charters[0].skaters.length).toBe(2);
+    expect(comp.charterLabel(comp.charters[0])).toBe('Rainy Rollers: POD');
     expect(pageState.data.title).toBe('Spring');
-    expect(action('New Game').visible).toBe(true);
+    expect(action('New Game')).toBeUndefined();
   });
 
   it('a new event is saved when the name and dates are filled in, and opens afterwards', () => {
@@ -143,85 +130,29 @@ describe('PlanningEventComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/planning']);
   });
 
-  it('lists the officials who applied and offers only those who did not apply yet', () => {
+  it('games are listed per day, for a one-day event too, with an add button per day that pre-fills the day', () => {
     const comp = configure(5);
-    expect(comp.officialName(1)).toBe('Quagga');
-    expect(comp.availableOfficialIds).toEqual([2]);
+    expect(comp.days.map(d => d.date)).toEqual(['2026-04-12']);
+    service.getEvent.mockReturnValue(of({...event, startDate: '2026-04-12', endDate: '2026-04-14'}));
+    comp.refresh();
+    expect(comp.days.map(d => d.date)).toEqual(['2026-04-12', '2026-04-13', '2026-04-14']);
+    expect(comp.days[0].games.length).toBe(1);
+    expect(comp.days[1].games.length).toBe(0);
+    comp.addGame('2026-04-13');
+    expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'games', 'new'], {queryParams: {date: '2026-04-13'}});
   });
 
-  it('marks an application as withdrawn and warns when that official is still in a crew', () => {
-    const comp = configure(5);
-    comp.setStatus(comp.applications[0], 'withdrawn');
-    expect(service.updateApplication).toHaveBeenCalledWith(8, {status: 'withdrawn'});
-    expect(comp.applications[0].status).toBe('withdrawn');
-    expect(notificationService.show).toHaveBeenCalled();
+  it('has Officials and Import buttons next to Save and Delete', () => {
+    configure(5);
+    action('Officials').onClick!();
+    expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'officials']);
+    action('Import').onClick!();
+    expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'import']);
   });
 
-  it('adds an official with chosen positions, marking skating or non-skating from them, and removes one', () => {
-    const comp = configure(5);
-    comp.applyOfficialId = 2;
-    comp.togglePosition('HR', true);
-    comp.addApplication();
-    expect(service.createApplication).toHaveBeenCalledWith({
-      eventId: 5,
-      officialId: 2,
-      appliesSo: true,
-      appliesNso: false,
-      positions: ['HR']
-    });
-    comp.removeApplication(8);
-    expect(service.deleteApplication).toHaveBeenCalledWith(8);
-  });
-
-  it('imports officials from the sheet and reports what happened, including warnings', () => {
-    const comp = configure(5);
-    comp.sheetUrl = ' https://docs.google.com/spreadsheets/d/abc/edit ';
-    comp.importFromSheet('officials');
-    expect(service.importSheet).toHaveBeenCalledWith('officials', {
-      eventId: 5,
-      sheetUrl: 'https://docs.google.com/spreadsheets/d/abc/edit',
-      tab: '',
-      applyFor: []
-    });
-    expect(comp.importFailed).toBe(false);
-    expect(comp.importLines[0]).toContain('2 new officials, 1 updated, 3 applications');
-    expect(comp.importLines).toContain('CV given as text, not a link: Bob.');
-    expect(comp.importLines).toContain('Row 3: unknown position');
-    expect(service.getApplications).toHaveBeenCalledTimes(2);
-  });
-
-  it('shows "needs manual review" when the sheet cannot be read', () => {
-    const comp = configure(5);
-    service.importSheet.mockReturnValue(of({status: 'needs-review', message: 'The sheet is private or does not exist.'}));
-    comp.importFromSheet('rosters');
-    expect(comp.importFailed).toBe(true);
-    expect(comp.importLines).toEqual(['Needs manual review: The sheet is private or does not exist.']);
-  });
-
-  it('shows what the sheet would change for officials already in a crew and updates only the ticked ones', () => {
-    const comp = configure(5);
-    const conflict = {
-      applicationId: 8,
-      official: 'Quagga',
-      current: {positions: ['HNSO', 'JT']},
-      incoming: {positions: ['JT'], appliesSo: false}
-    };
-    service.importSheet.mockReturnValue(
-      of({
-        status: 'ok',
-        tab: 'T',
-        officialsCreated: 0,
-        officialsUpdated: 0,
-        applicationsCreated: 0,
-        applicationsUpdated: 0,
-        conflicts: [conflict]
-      })
-    );
-    comp.importFromSheet('officials');
-    expect(comp.importConflicts.length).toBe(1);
-    expect(comp.describeConflict(conflict)).toBe('positions: HNSO, JT → JT; appliesSo: - → no');
-    comp.toggleConflict(8, true);
-    comp.applyChosenConflicts();
-    expect(service.importSheet).toHaveBeenLastCalledWith('officials', expect.objectContaining({eventId: 5, applyFor: [8]}));
+  it('people without edit rights see Officials but not Import', () => {
+    configure(5, [Action.READ]);
+    expect(action('Import').visible).toBe(false);
+    expect(action('Officials').visible).toBe(true);
   });
 });

@@ -7,6 +7,10 @@ from .models import (
     MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame,
 )
 from .positions import KIND, NAMES, SLOTS
+from .purge import contacts_expired
+
+
+KIND_WORDS = {'so': 'skating', 'nso': 'non-skating'}
 
 
 def fill_blank(attrs, field, value):
@@ -201,7 +205,9 @@ class OfficialApplicationSerializer(serializers.ModelSerializer):
         for code in attrs.get('positions', getattr(self.instance, 'positions', [])):
             if (KIND[code] == 'so' and not so) or (KIND[code] == 'nso' and not nso):
                 raise serializers.ValidationError({'positions': f'{code} does not match what the official applied as'})
-        event = attrs.get('event')
+        event = attrs.get('event', getattr(self.instance, 'event', None))
+        if attrs.get('email') and contacts_expired(event):
+            attrs['email'] = ''  # past the retention period no email address is kept
         official = attrs.get('official')
         if self.instance is None and OfficialApplication.objects.filter(event=event, official=official).exists():
             raise serializers.ValidationError({'officialId': 'This official already applied for the event'})
@@ -266,9 +272,13 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
             name = (attrs.get('official_name') or getattr(self.instance, 'official_name', '')).strip()
             if not name:
                 raise serializers.ValidationError({'officialName': 'Choose an official or enter a name'})
-            same = CrewAssignment.objects.filter(game=game, official__isnull=True, official_name__iexact=name, position=position)
+            same = CrewAssignment.objects.filter(game=game, official__isnull=True, official_name__iexact=name)
             if self.instance is not None:
                 same = same.exclude(pk=self.instance.pk)
-            if same.exists():
+            if same.filter(position=position).exists():
                 raise serializers.ValidationError({'position': f'{name} already has this position in the game'})
+            mixed = [a.position for a in same if KIND[a.position] != KIND[position]]
+            if mixed:
+                raise serializers.ValidationError({'position': f'{name} is already planned as {KIND_WORDS[KIND[mixed[0]]]} official ({mixed[0]}) in this game '
+                                                               f'and cannot also be a {KIND_WORDS[KIND[position]]} official'})
         return attrs

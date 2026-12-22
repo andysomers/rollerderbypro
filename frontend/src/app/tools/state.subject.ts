@@ -1,10 +1,10 @@
-import {BehaviorSubject, distinctUntilChanged, map, Observable, Observer, Subscribable, Unsubscribable} from "rxjs";
+import {BehaviorSubject, distinctUntilChanged, map, Observable, Observer, Subscribable, Unsubscribable} from 'rxjs';
 import equal from 'fast-deep-equal';
-import {toSignal} from "@angular/core/rxjs-interop";
-import {Signal} from "@angular/core";
+import {toSignal} from '@angular/core/rxjs-interop';
+import {Signal} from '@angular/core';
 
 export class StateSubject<S> implements Subscribable<S> {
-  private state$: BehaviorSubject<S>
+  private state$: BehaviorSubject<S>;
 
   constructor(initialState: S) {
     this.state$ = new BehaviorSubject<S>(initialState);

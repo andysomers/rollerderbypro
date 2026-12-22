@@ -44,15 +44,27 @@
             @for (skater of charter.skaters; track skater.id) {
               <div class="list-item-secondary" data-testid="charter-skater-row">
                 <div class="list-text-secondary">
-                  <div>{{ skater.derbyNumber }} {{ skater.derbyName }}</div>
+                  <div>
+                    {{ skater.derbyNumber }} {{ skater.derbyName }}
+                    @if (skater.isCaptain) {
+                      <b data-testid="captain-badge" title="Captain">(C)</b>
+                    }
+                  </div>
                   @if (skater.pronouns) {
                     <div class="list-text-faded">{{ skater.pronouns }}</div>
                   }
                 </div>
                 @if (canEdit) {
                   <div class="list-icons">
-                    <button class="list-action-icon" type="button" title="Captain" (click)="toggleCaptain(skater.id, !skater.isCaptain)">
-                      <app-icon [name]="skater.isCaptain ? 'star_full' : 'star'"></app-icon>
+                    <button
+                      class="list-action-icon"
+                      type="button"
+                      data-testid="toggle-captain"
+                      [title]="skater.isCaptain ? 'Captain (click to remove)' : 'Make captain'"
+                      [style.opacity]="skater.isCaptain ? 1 : 0.35"
+                      (click)="toggleCaptain(skater.id, !skater.isCaptain)"
+                    >
+                      <app-icon name="captain"></app-icon>
                     </button>
                     <button
                       class="list-action-icon"
@@ -72,6 +84,9 @@
             }
           </div>
           @if (canEdit && charter.skaters.length < maxSkaters) {
+            <div class="card-header">
+              <div class="subtitle"><app-icon name="add"></app-icon> Add new skater</div>
+            </div>
             <div class="form">
               <div class="field">
                 <label class="field-label" for="newName">Derby name</label>

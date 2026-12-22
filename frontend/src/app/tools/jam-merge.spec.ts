@@ -7,7 +7,7 @@ function jam(id: number, period: number, jamNumber: number, updatedOn?: string):
     gameId: 1,
     period,
     jamNumber,
-    updatedOn: updatedOn as unknown as Date,
+    updatedOn: updatedOn as unknown as Date
   };
 }
 
@@ -16,7 +16,7 @@ describe('JamMerge.merge', () => {
     const current = [jam(1, 1, 1), jam(2, 1, 2)];
     const delta: JamDelta = {
       jams: [{...jam(2, 1, 2), team1Score: 5}],
-      allIds: [1, 2],
+      allIds: [1, 2]
     };
 
     const merged = JamMerge.merge(current, delta);
@@ -50,7 +50,11 @@ describe('JamMerge.merge', () => {
 
     const merged = JamMerge.merge(current, delta);
 
-    expect(merged.map(j => [j.period, j.jamNumber])).toEqual([[1, 1], [1, 2], [2, 1]]);
+    expect(merged.map(j => [j.period, j.jamNumber])).toEqual([
+      [1, 1],
+      [1, 2],
+      [2, 1]
+    ]);
   });
 
   it('returns the unchanged set when the delta is empty', () => {
@@ -104,7 +108,10 @@ describe('JamMerge.merge edge cases', () => {
 
     const merged = JamMerge.merge(current, delta);
 
-    expect(merged.map(j => [j.id, j.period, j.jamNumber])).toEqual([[2, 1, 2], [1, 2, 1]]);
+    expect(merged.map(j => [j.id, j.period, j.jamNumber])).toEqual([
+      [2, 1, 2],
+      [1, 2, 1]
+    ]);
   });
 
   it('still adds a delta jam whose id is missing from allIds', () => {
@@ -128,19 +135,13 @@ describe('JamMerge.merge edge cases', () => {
 
 describe('JamMerge.latestUpdatedOn edge cases', () => {
   it('returns the later entry when two timestamps are the same instant', () => {
-    const jams = [
-      jam(1, 1, 1, '2024-01-01T10:00:00Z'),
-      jam(2, 1, 2, '2024-01-01T10:00:00.000Z'),
-    ];
+    const jams = [jam(1, 1, 1, '2024-01-01T10:00:00Z'), jam(2, 1, 2, '2024-01-01T10:00:00.000Z')];
 
     expect(JamMerge.latestUpdatedOn(jams)).toBe('2024-01-01T10:00:00.000Z');
   });
 
   it('ignores an invalid date string', () => {
-    const jams = [
-      jam(1, 1, 1, '2024-01-01T10:00:00Z'),
-      jam(2, 1, 2, 'not-a-date'),
-    ];
+    const jams = [jam(1, 1, 1, '2024-01-01T10:00:00Z'), jam(2, 1, 2, 'not-a-date')];
 
     expect(JamMerge.latestUpdatedOn(jams)).toBe('2024-01-01T10:00:00Z');
     expect(JamMerge.latestUpdatedOn([jam(3, 1, 3, 'not-a-date')])).toBeUndefined();
@@ -148,20 +149,13 @@ describe('JamMerge.latestUpdatedOn edge cases', () => {
 
   it('compares offsets by instant, not by string', () => {
     // 11:00+01:00 is 10:00Z, earlier than 10:30Z although its text sorts later
-    const jams = [
-      jam(1, 1, 1, '2024-01-01T10:30:00Z'),
-      jam(2, 1, 2, '2024-01-01T11:00:00+01:00'),
-    ];
+    const jams = [jam(1, 1, 1, '2024-01-01T10:30:00Z'), jam(2, 1, 2, '2024-01-01T11:00:00+01:00')];
 
     expect(JamMerge.latestUpdatedOn(jams)).toBe('2024-01-01T10:30:00Z');
   });
 
   it('finds the latest regardless of the order of the jams', () => {
-    const jams = [
-      jam(1, 1, 1, '2024-01-01T10:09:00Z'),
-      jam(2, 1, 2, '2024-01-01T10:01:00Z'),
-      jam(3, 1, 3, '2024-01-01T10:05:00Z'),
-    ];
+    const jams = [jam(1, 1, 1, '2024-01-01T10:09:00Z'), jam(2, 1, 2, '2024-01-01T10:01:00Z'), jam(3, 1, 3, '2024-01-01T10:05:00Z')];
 
     expect(JamMerge.latestUpdatedOn(jams)).toBe('2024-01-01T10:09:00Z');
   });
@@ -172,7 +166,7 @@ describe('JamMerge.latestUpdatedOn', () => {
     const jams = [
       jam(1, 1, 1, '2024-01-01T10:00:00.000000Z'),
       jam(2, 1, 2, '2024-01-01T10:05:00.123456Z'),
-      jam(3, 1, 3, '2024-01-01T10:02:00.000000Z'),
+      jam(3, 1, 3, '2024-01-01T10:02:00.000000Z')
     ];
 
     expect(JamMerge.latestUpdatedOn(jams)).toBe('2024-01-01T10:05:00.123456Z');

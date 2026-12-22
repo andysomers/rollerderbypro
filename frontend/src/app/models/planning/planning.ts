@@ -19,6 +19,11 @@ export interface CharterSkater {
   skaterId?: number | null;
 }
 
+/** How a charter is shown in lists and dropdowns: "<league>: <charter>", or just the charter when it has no league. */
+export function charterLabel(charter: {teamName: string; leagueName?: string}): string {
+  return charter.leagueName ? `${charter.leagueName}: ${charter.teamName}` : charter.teamName;
+}
+
 export interface Charter {
   id: number;
   eventId: number;
@@ -117,6 +122,24 @@ export interface ImportConflict {
   incoming: Partial<OfficialApplication>;
 }
 
+export type ImportKind = 'officials' | 'rosters' | 'igrf';
+
+/** One tab of the sheet that was recognised as importable. */
+export interface ImportPreviewItem {
+  tab: string;
+  kind: ImportKind;
+  summary: string;
+  warnings: string[];
+}
+
+export interface ImportPreview {
+  status: 'ok' | 'needs-review';
+  message?: string;
+  items?: ImportPreviewItem[];
+  proposal?: {venue: string; startDate: string; endDate: string};
+  warnings?: string[];
+}
+
 export interface SheetImportResult {
   status: 'ok' | 'needs-review';
   message?: string;
@@ -132,4 +155,7 @@ export interface SheetImportResult {
   chartersCreated?: number;
   skatersAdded?: number;
   skatersSkipped?: string[];
+  gameCreated?: boolean;
+  rosterSkaters?: number;
+  rosterKept?: boolean;
 }

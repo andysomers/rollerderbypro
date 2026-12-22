@@ -11,7 +11,7 @@ import {PageState} from '../../models/page.state';
 
 const skaters = [1, 2, 3].map(id => ({id, charterId: 3, derbyName: `Skater ${id}`, derbyNumber: `0${id}`, pronouns: '', isCaptain: false}));
 const homeCharter = {id: 3, eventId: 5, teamName: 'POD', leagueName: '', skaters};
-const awayCharter = {id: 4, eventId: 5, teamName: 'Wet City', leagueName: '', skaters: []};
+const awayCharter = {id: 4, eventId: 5, teamName: 'Wet City', leagueName: 'Rainy Rollers', skaters: []};
 const game = {
   id: 9,
   eventId: 5,
@@ -27,7 +27,7 @@ const game = {
 describe('PlanningGameComponent', () => {
   let service: any, notificationService: any, router: any, pageState: PageState;
 
-  function configure(gameId?: number) {
+  function configure(gameId?: number, date?: string) {
     service = {
       getGame: vi.fn().mockReturnValue(of(game)),
       getCharters: vi.fn().mockReturnValue(of([homeCharter, awayCharter])),
@@ -73,7 +73,10 @@ describe('PlanningGameComponent', () => {
         {provide: DialogService, useValue: {show: vi.fn()}},
         {provide: SessionService, useValue: {hasScope: () => of(true)}},
         {provide: PageService, useValue: pageService},
-        {provide: ActivatedRoute, useValue: {paramMap: of(params), snapshot: {paramMap: params}}},
+        {
+          provide: ActivatedRoute,
+          useValue: {paramMap: of(params), snapshot: {paramMap: params, queryParamMap: convertToParamMap(date ? {date} : {})}}
+        },
         {provide: Router, useValue: router}
       ]
     });
@@ -112,6 +115,9 @@ describe('PlanningGameComponent', () => {
     comp.startTime = '2026-04-12T12:00';
     comp.setCharter('home', 3);
     comp.setCharter('away', 4);
+    expect(comp.charterRenderer(4).text).toEqual(['Rainy Rollers: Wet City']);
+    expect(comp.charterRenderer(3).text).toEqual(['POD']);
+    expect(comp.awayTeamName).toBe('Wet City');
     expect(comp.homeTeamName).toBe('POD');
     comp.save();
     const body = service.createGame.mock.calls[0][0];
@@ -158,5 +164,11 @@ describe('PlanningGameComponent', () => {
     comp.removeCrew(comp.crew[0]);
     expect(notificationService.show).toHaveBeenCalled();
     expect(service.getCrew.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('a new game added under a day of the event starts on that day', () => {
+    const comp = configure(undefined, '2026-04-13');
+    expect(comp.startTime).toBe('2026-04-13T09:00');
+    expect(comp.canSave).toBe(true);
   });
 });

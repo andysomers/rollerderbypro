@@ -1,9 +1,8 @@
-import {ActivatedRoute, ParamMap, Router} from "@angular/router";
-import {Objects} from "./objects";
-import {LiveMode} from "../components/live/live.state";
+import {ActivatedRoute, ParamMap, Router} from '@angular/router';
+import {Objects} from './objects';
+import {LiveMode} from '../components/live/live.state';
 
 export class RouterTools {
-
   public static observeParamMap(route: ActivatedRoute, handler: (params: ParamMap) => void): void {
     route.paramMap.subscribe(params => {
       handler(params);
@@ -29,14 +28,6 @@ export class RouterTools {
     router.navigate(['/planning']);
   }
 
-  public static goToPlanningOfficials(router: Router): void {
-    router.navigate(['/planning/officials']);
-  }
-
-  public static goToPlanningOfficial(router: Router, officialId: number | 'new'): void {
-    router.navigate(['/planning/officials', officialId]);
-  }
-
   public static goToPlanningEvent(router: Router, eventId: number): void {
     router.navigate(['/planning', eventId]);
   }
@@ -45,8 +36,25 @@ export class RouterTools {
     router.navigate(['/planning/new']);
   }
 
-  public static goToPlanningGame(router: Router, eventId: number, gameId: number | 'new'): void {
-    router.navigate(['/planning', eventId, 'games', gameId]);
+  public static goToPlanningEventNewImport(router: Router): void {
+    router.navigate(['/planning/new/import']);
+  }
+
+  public static goToPlanningEventImport(router: Router, eventId: number): void {
+    router.navigate(['/planning', eventId, 'import']);
+  }
+
+  public static goToPlanningEventOfficials(router: Router, eventId: number): void {
+    router.navigate(['/planning', eventId, 'officials']);
+  }
+
+  /** `date` (YYYY-MM-DD) pre-fills the day of a new game. */
+  public static goToPlanningGame(router: Router, eventId: number, gameId: number | 'new', date?: string): void {
+    if (date) {
+      router.navigate(['/planning', eventId, 'games', gameId], {queryParams: {date}});
+    } else {
+      router.navigate(['/planning', eventId, 'games', gameId]);
+    }
   }
 
   public static goToPlanningCharter(router: Router, eventId: number, charterId: number | 'new'): void {
@@ -213,7 +221,6 @@ export class RouterTools {
   // Courses
   //
 
-
   public static goToCourses(router: Router): void {
     router.navigate(['/courses']);
   }
@@ -253,5 +260,4 @@ export class RouterTools {
   public static goToCourseSkillNew(router: Router, courseId: number): void {
     router.navigate(['/courses', courseId, 'skills', 'new']);
   }
-
 }

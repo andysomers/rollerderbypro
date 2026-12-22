@@ -1,7 +1,10 @@
 import {StateSubject} from './state.subject';
 
 describe('StateSubject', () => {
-  interface S {list: number[]; name: string}
+  interface S {
+    list: number[];
+    name: string;
+  }
   let subject: StateSubject<S>;
 
   beforeEach(() => {
@@ -47,9 +50,9 @@ describe('StateSubject', () => {
       const lists: number[][] = [];
       subject.get(s => s.list).subscribe(l => lists.push(l));
 
-      subject.invoke(s => ({...s, name: 'b'}));          // list untouched
-      subject.invoke(s => ({...s, list: [1]}));          // equal list
-      subject.invoke(s => ({...s, list: [1, 2]}));       // changed
+      subject.invoke(s => ({...s, name: 'b'})); // list untouched
+      subject.invoke(s => ({...s, list: [1]})); // equal list
+      subject.invoke(s => ({...s, list: [1, 2]})); // changed
 
       expect(lists).toEqual([[1], [1, 2]]);
     });

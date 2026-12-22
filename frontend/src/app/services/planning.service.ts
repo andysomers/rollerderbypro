@@ -5,6 +5,8 @@ import {environment} from '../../environment';
 import {Action} from '../models/action';
 import {
   Charter,
+  ImportKind,
+  ImportPreview,
   CharterSkater,
   CrewAssignment,
   CrewChange,
@@ -120,10 +122,6 @@ export class PlanningService {
     return this.http.get<Official>(`${this.base}/officials/?id=${id}`);
   }
 
-  public createOfficial(official: Partial<Official>): Observable<Official> {
-    return this.http.post<Official>(`${this.base}/officials/`, official);
-  }
-
   public updateOfficial(id: number, official: Partial<Official>): Observable<Official> {
     return this.http.put<Official>(`${this.base}/officials/?id=${id}`, official);
   }
@@ -134,10 +132,6 @@ export class PlanningService {
 
   public getApplications(eventId: number): Observable<OfficialApplication[]> {
     return this.http.get<OfficialApplication[]>(`${this.base}/applications/?eventId=${eventId}`);
-  }
-
-  public createApplication(application: Partial<OfficialApplication>): Observable<OfficialApplication> {
-    return this.http.post<OfficialApplication>(`${this.base}/applications/`, application);
   }
 
   public updateApplication(id: number, application: Partial<OfficialApplication>): Observable<OfficialApplication> {
@@ -168,9 +162,13 @@ export class PlanningService {
     return this.http.get<CrewChange[]>(`${this.base}/crew/changes/?gameId=${gameId}${after === undefined ? '' : `&after=${after}`}`);
   }
 
+  public previewImport(body: {eventId?: number; sheetUrl?: string}): Observable<ImportPreview> {
+    return this.http.post<ImportPreview>(`${this.base}/import/preview/`, body);
+  }
+
   public importSheet(
-    kind: 'officials' | 'rosters',
-    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]}
+    kind: ImportKind,
+    body: {eventId: number; sheetUrl?: string; tab?: string; applyFor?: number[]; timeZone?: string}
   ): Observable<SheetImportResult> {
     return this.http.post<SheetImportResult>(`${this.base}/import/${kind}/`, body);
   }

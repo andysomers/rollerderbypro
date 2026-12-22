@@ -54,8 +54,20 @@ describe('DateTools', () => {
       for (let m = 0; m < 12; m++) {
         names.push(DateTools.toMonthName(m));
       }
-      expect(names).toEqual(['January', 'February', 'March', 'April', 'May', 'June', 'July',
-        'August', 'September', 'October', 'November', 'December']);
+      expect(names).toEqual([
+        'January',
+        'February',
+        'March',
+        'April',
+        'May',
+        'June',
+        'July',
+        'August',
+        'September',
+        'October',
+        'November',
+        'December'
+      ]);
     });
 
     it('is empty out of range', () => {

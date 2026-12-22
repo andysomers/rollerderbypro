@@ -17,8 +17,9 @@ describe('MarkdownTools.toHtml', () => {
     });
 
     it('escapes & < > " and \' in a paragraph', () => {
-      expect(MarkdownTools.toHtml(`a & b < c > d "e" 'f'`))
-        .toBe(wrap('<p class="md-p">a &amp; b &lt; c &gt; d &quot;e&quot; &#39;f&#39;</p>'));
+      expect(MarkdownTools.toHtml(`a & b < c > d "e" 'f'`)).toBe(
+        wrap('<p class="md-p">a &amp; b &lt; c &gt; d &quot;e&quot; &#39;f&#39;</p>')
+      );
     });
 
     it('escapes ampersands first so entities are not double decoded', () => {
@@ -32,21 +33,20 @@ describe('MarkdownTools.toHtml', () => {
     });
 
     it('escapes HTML inside bold, italic, lists and code', () => {
-      expect(MarkdownTools.toHtml('**<img src=x onerror=1>**'))
-        .toBe(wrap('<p class="md-p"><strong class="md-bold">&lt;img src=x onerror=1&gt;</strong></p>'));
-      expect(MarkdownTools.toHtml('- <b>x</b>'))
-        .toBe(wrap('<ul class="md-ul"><li class="md-li">&lt;b&gt;x&lt;/b&gt;</li></ul>'));
-      expect(MarkdownTools.toHtml('`<i>`'))
-        .toBe(wrap('<p class="md-p"><code class="md-code">&lt;i&gt;</code></p>'));
-      expect(MarkdownTools.toHtml('```\n<script>\n```'))
-        .toBe(wrap('<pre class="md-pre"><code class="md-code-block">&lt;script&gt;</code></pre>'));
+      expect(MarkdownTools.toHtml('**<img src=x onerror=1>**')).toBe(
+        wrap('<p class="md-p"><strong class="md-bold">&lt;img src=x onerror=1&gt;</strong></p>')
+      );
+      expect(MarkdownTools.toHtml('- <b>x</b>')).toBe(wrap('<ul class="md-ul"><li class="md-li">&lt;b&gt;x&lt;/b&gt;</li></ul>'));
+      expect(MarkdownTools.toHtml('`<i>`')).toBe(wrap('<p class="md-p"><code class="md-code">&lt;i&gt;</code></p>'));
+      expect(MarkdownTools.toHtml('```\n<script>\n```')).toBe(
+        wrap('<pre class="md-pre"><code class="md-code-block">&lt;script&gt;</code></pre>')
+      );
     });
 
     it('strips NUL characters so they cannot fake the inline-code placeholder', () => {
       const html = MarkdownTools.toHtml('a\x00b');
       expect(html).toBe(wrap('<p class="md-p">ab</p>'));
-      expect(MarkdownTools.toHtml('`x` \x00CODE0\x00'))
-        .toBe(wrap('<p class="md-p"><code class="md-code">x</code> CODE0</p>'));
+      expect(MarkdownTools.toHtml('`x` \x00CODE0\x00')).toBe(wrap('<p class="md-p"><code class="md-code">x</code> CODE0</p>'));
     });
   });
 
@@ -56,45 +56,41 @@ describe('MarkdownTools.toHtml', () => {
     });
 
     it('joins consecutive lines with <br> and splits paragraphs on blank lines', () => {
-      expect(MarkdownTools.toHtml('one\ntwo\n\nthree'))
-        .toBe(wrap('<p class="md-p">one<br>two</p><p class="md-p">three</p>'));
+      expect(MarkdownTools.toHtml('one\ntwo\n\nthree')).toBe(wrap('<p class="md-p">one<br>two</p><p class="md-p">three</p>'));
     });
 
     it('renders unordered lists with - or *', () => {
-      expect(MarkdownTools.toHtml('- a\n* b'))
-        .toBe(wrap('<ul class="md-ul"><li class="md-li">a</li><li class="md-li">b</li></ul>'));
+      expect(MarkdownTools.toHtml('- a\n* b')).toBe(wrap('<ul class="md-ul"><li class="md-li">a</li><li class="md-li">b</li></ul>'));
     });
 
     it('renders ordered lists', () => {
-      expect(MarkdownTools.toHtml('1. a\n2. b'))
-        .toBe(wrap('<ol class="md-ol"><li class="md-li">a</li><li class="md-li">b</li></ol>'));
+      expect(MarkdownTools.toHtml('1. a\n2. b')).toBe(wrap('<ol class="md-ol"><li class="md-li">a</li><li class="md-li">b</li></ol>'));
     });
 
     it('ends a paragraph where a list starts', () => {
-      expect(MarkdownTools.toHtml('intro\n- a'))
-        .toBe(wrap('<p class="md-p">intro</p><ul class="md-ul"><li class="md-li">a</li></ul>'));
+      expect(MarkdownTools.toHtml('intro\n- a')).toBe(wrap('<p class="md-p">intro</p><ul class="md-ul"><li class="md-li">a</li></ul>'));
     });
 
     it('renders fenced code verbatim, without inline formatting', () => {
-      expect(MarkdownTools.toHtml('```\nline **1**\nline 2\n```'))
-        .toBe(wrap('<pre class="md-pre"><code class="md-code-block">line **1**\nline 2</code></pre>'));
+      expect(MarkdownTools.toHtml('```\nline **1**\nline 2\n```')).toBe(
+        wrap('<pre class="md-pre"><code class="md-code-block">line **1**\nline 2</code></pre>')
+      );
     });
 
     it('treats an unclosed fence as code until the end', () => {
-      expect(MarkdownTools.toHtml('```\nabc'))
-        .toBe(wrap('<pre class="md-pre"><code class="md-code-block">abc</code></pre>'));
+      expect(MarkdownTools.toHtml('```\nabc')).toBe(wrap('<pre class="md-pre"><code class="md-code-block">abc</code></pre>'));
     });
   });
 
   describe('inline', () => {
     it('renders bold, italic and code', () => {
-      expect(MarkdownTools.toHtml('**b** and *i* and `c`')).toBe(wrap(
-        '<p class="md-p"><strong class="md-bold">b</strong> and <em class="md-italic">i</em> and <code class="md-code">c</code></p>'));
+      expect(MarkdownTools.toHtml('**b** and *i* and `c`')).toBe(
+        wrap('<p class="md-p"><strong class="md-bold">b</strong> and <em class="md-italic">i</em> and <code class="md-code">c</code></p>')
+      );
     });
 
     it('does not format inside inline code', () => {
-      expect(MarkdownTools.toHtml('`**x** *y*`'))
-        .toBe(wrap('<p class="md-p"><code class="md-code">**x** *y*</code></p>'));
+      expect(MarkdownTools.toHtml('`**x** *y*`')).toBe(wrap('<p class="md-p"><code class="md-code">**x** *y*</code></p>'));
     });
 
     it('leaves unmatched markers as text', () => {

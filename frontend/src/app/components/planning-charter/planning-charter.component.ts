@@ -1,4 +1,5 @@
 import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -8,7 +9,7 @@ import {SessionService} from '../../services/session.service';
 import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Scope} from '../../models/scope';
-import {Charter, MAX_CHARTER_SKATERS} from '../../models/planning/planning';
+import {Charter, charterLabel, MAX_CHARTER_SKATERS} from '../../models/planning/planning';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
@@ -45,10 +46,13 @@ export class PlanningCharterComponent implements OnInit {
   newPronouns = '';
 
   constructor() {
-    this.sessionService.hasScope(Scope.PLANNING_WRITE).subscribe(canEdit => {
-      this.canEdit = canEdit;
-      this.updatePage();
-    });
+    this.sessionService
+      .hasScope(Scope.PLANNING_WRITE)
+      .pipe(takeUntilDestroyed())
+      .subscribe(canEdit => {
+        this.canEdit = canEdit;
+        this.updatePage();
+      });
   }
 
   ngOnInit(): void {
@@ -167,7 +171,7 @@ export class PlanningCharterComponent implements OnInit {
     const hasCharter = !!this.charter;
     this.pageService.invoke(page =>
       page
-        .reset(this.charter?.teamName || 'New Charter')
+        .reset((this.charter ? charterLabel(this.charter) : '') || (this.charterId ? 'Charter' : 'New Charter'))
         .withBackButton(() => RouterTools.goToPlanningEvent(this.router, this.eventId))
         .withActions([
           {

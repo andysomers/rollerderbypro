@@ -63,7 +63,7 @@ test('planning: crew grid', async ({page}) => {
   // An event role (tournament head) is picked from the app's dropdown with search, or added by hand there too.
   await page.getByTestId('role-THREF').getByText('Add official…').click();
   await page.getByTestId('select-search').fill('Quagga');
-  await page.locator('.list-item-secondary').filter({hasText: names[0]}).click();
+  await page.locator('.dialog .list-item-secondary').filter({hasText: names[0]}).click();
   await expect(page.getByTestId('role-THREF').getByTestId('role-person')).toContainText(names[0]);
 
   // Skating and non-skating officials can be shown together.

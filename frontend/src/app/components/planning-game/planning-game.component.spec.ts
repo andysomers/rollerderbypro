@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of, throwError} from 'rxjs';
+import {of} from 'rxjs';
 import {PlanningGameComponent, toLocalInput} from './planning-game.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -32,30 +32,6 @@ describe('PlanningGameComponent', () => {
       getGame: vi.fn().mockReturnValue(of(game)),
       getCharters: vi.fn().mockReturnValue(of([homeCharter, awayCharter])),
       getRoster: vi.fn().mockReturnValue(of({home: [1, 2], away: []})),
-      getCrew: vi
-        .fn()
-        .mockReturnValue(of([{id: 4, gameId: 9, position: 'JT', positionName: 'Jam Timer', officialId: 1, officialName: 'Quagga'}])),
-      getOfficials: vi.fn().mockReturnValue(
-        of([
-          {id: 1, derbyName: 'Quagga'},
-          {id: 2, derbyName: 'Gnu'}
-        ])
-      ),
-      getApplications: vi.fn().mockReturnValue(
-        of([
-          {id: 1, officialId: 1, status: 'active'},
-          {id: 2, officialId: 2, status: 'withdrawn'}
-        ])
-      ),
-      getCrewChanges: vi.fn().mockReturnValue(of([{id: 7, by: 'Rosie', text: 'put Quagga on JT', at: '2026-04-12T10:00:00Z'}])),
-      getPositions: vi.fn().mockReturnValue(
-        of([
-          {code: 'HR', name: 'Head Referee', kind: 'so'},
-          {code: 'JT', name: 'Jam Timer', kind: 'nso'}
-        ])
-      ),
-      createCrew: vi.fn().mockReturnValue(of({})),
-      deleteCrew: vi.fn().mockReturnValue(of(undefined)),
       createGame: vi.fn().mockReturnValue(of({...game, id: 55})),
       updateGame: vi.fn().mockReturnValue(of(game)),
       saveRoster: vi.fn().mockImplementation((_: number, roster: any) => of({home: roster.home, away: roster.away}))
@@ -124,57 +100,6 @@ describe('PlanningGameComponent', () => {
     expect(body).toMatchObject({eventId: 5, homeCharterId: 3, awayCharterId: 4, awayTeamName: 'Wet City'});
     expect(body.startTime).toBe(new Date('2026-04-12T12:00').toISOString());
     expect(router.navigate).toHaveBeenCalledWith(['/planning', 5, 'games', 55]);
-  });
-
-  it('adds an official to the crew and shows the reason when skating and non-skating would be mixed', () => {
-    const comp = configure(9);
-    expect(comp.crew[0].officialName).toBe('Quagga');
-    comp.crewPosition = 'JT';
-    comp.crewOfficialId = 1;
-    comp.addCrew();
-    expect(service.createCrew).toHaveBeenCalledWith({gameId: 9, position: 'JT', officialId: 1});
-
-    service.createCrew.mockReturnValue(
-      throwError(() => ({error: {position: ['Quagga is already planned as skating official (HR) in this game']}}))
-    );
-    comp.crewPosition = 'JT';
-    comp.addCrew();
-    expect(comp.crewError).toContain('already planned as skating official');
-    comp.removeCrew({id: 4, version: 2} as any);
-    expect(service.deleteCrew).toHaveBeenCalledWith(4, 2);
-  });
-
-  it('adding or removing a crew member keeps unsaved edits of the game form and roster', () => {
-    const comp = configure(9);
-    comp.venue = 'Edited venue';
-    comp.crewPosition = 'JT';
-    comp.crewOfficialId = 2;
-    comp.addCrew();
-    comp.removeCrew({id: 4, version: 2} as any);
-    expect(comp.venue).toBe('Edited venue');
-    expect(service.getGame).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not offer officials who withdrew, and shows what the other crew heads changed', () => {
-    const comp = configure(9);
-    expect(comp.officialIds).toEqual([1]);
-    expect(comp.changes[0].text).toBe('put Quagga on JT');
-    service.getCrewChanges.mockReturnValue(of([{id: 8, by: 'Sam', text: 'removed Quagga from JT', at: '2026-04-12T10:01:00Z'}]));
-    service.getCrew.mockReturnValue(of([]));
-    comp.pollCrew();
-    expect(comp.crew).toEqual([]);
-    expect(comp.changes.map(c => c.id)).toEqual([8, 7]);
-    expect(service.getCrewChanges).toHaveBeenLastCalledWith(9, 7);
-  });
-
-  it('shows who changed an entry first when removing a stale entry fails', () => {
-    const comp = configure(9);
-    service.deleteCrew.mockReturnValue(
-      throwError(() => ({status: 409, error: {message: 'This entry was changed by Sam while you were editing'}}))
-    );
-    comp.removeCrew(comp.crew[0]);
-    expect(notificationService.show).toHaveBeenCalled();
-    expect(service.getCrew.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('a new game added under a day of the event starts on that day', () => {

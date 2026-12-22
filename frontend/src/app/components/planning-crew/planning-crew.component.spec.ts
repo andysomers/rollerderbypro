@@ -207,6 +207,27 @@ describe('PlanningCrewComponent', () => {
     expect(comp.editor).toBeUndefined();
   });
 
+  it('lets you apply your change over someone who filled the same empty place', () => {
+    configure();
+    service.createCrew.mockReturnValueOnce(throwError(() => ({status: 409, error: {message: 'OPR 1 was just filled by someone else.'}})));
+    comp.openEditor(1, row('OPR'));
+    comp.pick(officials[1] as never);
+    entries.push(entry(20, 1, 'OPR', 1, 3, 'Zebra', 'applied', 4)); // what the reload shows
+    comp.load();
+    comp.applyMine();
+    expect(service.updateCrew).toHaveBeenCalledWith(20, {officialId: 2, version: 4});
+  });
+
+  it('ignores an answer to a poll that started before the grid was loaded again', () => {
+    configure();
+    let answer: (feed: unknown) => void = () => undefined;
+    service.getEventChanges.mockReturnValueOnce({subscribe: (observer: {next: (feed: unknown) => void}) => (answer = observer.next)});
+    comp.poll();
+    comp.load();
+    answer({changes: [{id: 9, gameId: 1, by: 'Me', text: 'added Quagga as HR 1', at: '', after: {position: 'HR', slot: 1}}], cursor: 9});
+    expect(comp.notices).toEqual([]);
+  });
+
   it('keeps their change when you choose to', () => {
     configure();
     service.updateCrew.mockReturnValueOnce(throwError(() => ({status: 409, error: {message: 'Changed by Ann', current: null}})));

@@ -140,6 +140,10 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   private poller?: Subscription;
   private screenSubscription?: Subscription;
   private pollBusy = false;
+  private loadSubscription?: Subscription;
+  /** Counts the loads: an answer to a poll that started before a load is out of date (the load sets the cursor again). */
+  private generation = 0;
+  private timers: ReturnType<typeof setTimeout>[] = [];
 
   ngOnInit(): void {
     RouterTools.observeParamMap(this.route, params => {
@@ -158,12 +162,17 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.poller?.unsubscribe();
     this.screenSubscription?.unsubscribe();
+    this.loadSubscription?.unsubscribe();
+    this.timers.forEach(clearTimeout);
   }
 
   /** Loads everything the grid shows. Used at the start and again after every change (yours or someone else's). */
   public load(): void {
     const id = this.eventId;
-    forkJoin([
+    this.generation++;
+    // A newer load replaces an older one that is still on its way, so a slow answer can never put old data back.
+    this.loadSubscription?.unsubscribe();
+    this.loadSubscription = forkJoin([
       this.planningService.getEvent(id),
       this.planningService.getEventActions(),
       this.planningService.getGames(id),
@@ -207,9 +216,13 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       return;
     }
     this.pollBusy = true;
+    const generation = this.generation;
     this.planningService.getEventChanges(this.eventId, this.cursor).subscribe({
       next: feed => {
         this.pollBusy = false;
+        if (generation !== this.generation) {
+          return; // the grid was loaded meanwhile (after your own change, say): that load has the newer cursor
+        }
         this.cursor = feed.cursor;
         if (feed.changes.length) {
           this.onChangedByOthers(feed.changes);
@@ -231,7 +244,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       this.editor.changedBy = underEditor.change.by;
     }
     this.load();
-    setTimeout(() => touched.forEach(t => this.touched.delete(t.key)), 8000);
+    this.timers.push(setTimeout(() => touched.forEach(t => this.touched.delete(t.key)), 8000));
   }
 
   public dismissNotices(): void {
@@ -462,9 +475,10 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     if (!editor?.conflict) {
       return;
     }
-    const {current, officialId} = editor.conflict;
-    // Their change may have removed the cell: then the place is simply filled again.
-    editor.entry = current ?? undefined;
+    // Their change may have removed the cell (then the place is filled again), or someone filled an empty place meanwhile (no current in the answer).
+    const officialId = editor.conflict.officialId;
+    const current = editor.conflict.current ?? this.entryMap.get(editor.key);
+    editor.entry = current;
     editor.version = current?.version;
     editor.conflict = undefined;
     this.save(officialId, current?.version);

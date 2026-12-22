@@ -9,7 +9,15 @@ import {PageService} from '../../services/page.service';
 import {PageState} from '../../models/page.state';
 
 const events = [
-  {id: 1, name: 'Spring Triple Header', startDate: '2026-04-12', endDate: '2026-04-12', venue: 'Sporthal Kiel', notes: '', contactRetentionWeeks: 2},
+  {
+    id: 1,
+    name: 'Spring Triple Header',
+    startDate: '2026-04-12',
+    endDate: '2026-04-12',
+    venue: 'Sporthal Kiel',
+    notes: '',
+    contactRetentionWeeks: 2
+  },
   {id: 2, name: 'Autumn Scrimmage', startDate: '2026-10-03', endDate: '2026-10-04', venue: 'Rink', notes: '', contactRetentionWeeks: 2}
 ];
 

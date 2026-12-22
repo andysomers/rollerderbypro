@@ -17,9 +17,11 @@ describe('PlanningCharterComponent', () => {
 
   function configure(charterId?: number) {
     service = {
-      getCharter: vi.fn().mockImplementation(() =>
-        of({id: 3, eventId: 5, teamName: 'POD', leagueName: 'ARD', skaters: Array.from({length: count}, (_, i) => skater(i + 1))})
-      ),
+      getCharter: vi
+        .fn()
+        .mockImplementation(() =>
+          of({id: 3, eventId: 5, teamName: 'POD', leagueName: 'ARD', skaters: Array.from({length: count}, (_, i) => skater(i + 1))})
+        ),
       createCharter: vi.fn().mockReturnValue(of({id: 66})),
       updateCharter: vi.fn().mockReturnValue(of({})),
       createCharterSkater: vi.fn().mockReturnValue(of({})),

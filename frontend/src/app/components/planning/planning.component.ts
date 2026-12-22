@@ -75,7 +75,24 @@ export class PlanningComponent implements OnInit {
         .withBackButton(() => RouterTools.goHome(this.router))
         .withSearch((query?: string) => this.search(query))
         .withActions([
-          {text: 'New Event', icon: 'add', visible: this.canWrite, enabled: true, active: true, primary: true, onClick: () => this.newEvent()}
+          {
+            text: 'Officials',
+            icon: 'person',
+            visible: true,
+            enabled: true,
+            active: false,
+            primary: false,
+            onClick: () => RouterTools.goToPlanningOfficials(this.router)
+          },
+          {
+            text: 'New Event',
+            icon: 'add',
+            visible: this.canWrite,
+            enabled: true,
+            active: true,
+            primary: true,
+            onClick: () => this.newEvent()
+          }
         ])
     );
   }

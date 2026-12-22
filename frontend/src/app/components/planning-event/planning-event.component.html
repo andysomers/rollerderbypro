@@ -17,7 +17,14 @@
           </div>
           <div class="field">
             <label class="field-label" for="eventStart">First day</label>
-            <input type="date" class="field-text" id="eventStart" [disabled]="!canEdit" [value]="startDate" (input)="set('startDate', $event)" />
+            <input
+              type="date"
+              class="field-text"
+              id="eventStart"
+              [disabled]="!canEdit"
+              [value]="startDate"
+              (input)="set('startDate', $event)"
+            />
           </div>
           <div class="field">
             <label class="field-label" for="eventEnd">Last day</label>
@@ -85,6 +92,105 @@
               <div class="list-item-secondary"><div class="list-text-message">No charters yet</div></div>
             }
           </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="subtitle"><app-icon name="person"></app-icon> Officials who applied ({{ applications.length }})</div>
+          </div>
+          <div class="list">
+            @for (application of applications; track application.id) {
+              <div
+                class="list-item-secondary"
+                data-testid="planning-application-row"
+                [class.list-item-disabled]="application.status !== 'active'"
+              >
+                <div class="list-text-secondary">
+                  <div>
+                    {{ officialName(application.officialId) }}
+                    @if (application.status !== 'active') {
+                      <span data-testid="application-status">({{ statusText(application) }})</span>
+                    }
+                  </div>
+                  <div class="list-text-faded">{{ positionNames(application.positions) }}</div>
+                  @if (application.status !== 'active' && application.crewCount > 0) {
+                    <div class="field-error" data-testid="application-crew-warning">
+                      Still planned in {{ application.crewCount }} crew place(s) - remove them there.
+                    </div>
+                  }
+                </div>
+                @if (canEdit) {
+                  <div class="list-icons">
+                    <app-select
+                      title="Status"
+                      [selection]="application.status"
+                      [values]="statuses"
+                      [renderer]="statusRenderer"
+                      [includeEmpty]="false"
+                      (selectEvent)="setStatus(application, $event)"
+                    ></app-select>
+                    <button
+                      class="list-action-icon"
+                      type="button"
+                      title="Remove"
+                      data-testid="remove-application"
+                      (click)="removeApplication(application.id)"
+                    >
+                      <app-icon name="delete"></app-icon>
+                    </button>
+                  </div>
+                }
+              </div>
+              @if (canEdit && application.status !== 'active') {
+                <div class="form">
+                  <div class="field">
+                    <label class="field-label">Reason (optional)</label>
+                    <input
+                      type="text"
+                      class="field-text"
+                      data-testid="status-note"
+                      [value]="application.statusNote"
+                      (change)="setStatusNote(application, $event)"
+                    />
+                  </div>
+                </div>
+              }
+            }
+            @if (applications.length === 0) {
+              <div class="list-item-secondary"><div class="list-text-message">No officials yet</div></div>
+            }
+          </div>
+          @if (canEdit) {
+            <div class="form">
+              <div class="field">
+                <label class="field-label">Add an official</label>
+                <app-select
+                  title="Official"
+                  [selection]="applyOfficialId"
+                  [values]="availableOfficialIds"
+                  [renderer]="officialRenderer"
+                  (selectEvent)="applyOfficialId = $event"
+                ></app-select>
+              </div>
+              <div class="field">
+                @for (position of positions; track position.code) {
+                  <app-checkbox
+                    [text]="position.name"
+                    [checked]="applyPositions.has(position.code)"
+                    (checked)="togglePosition(position.code, $event)"
+                  ></app-checkbox>
+                }
+              </div>
+              <button
+                class="button-primary"
+                type="button"
+                data-testid="add-application"
+                [disabled]="!applyOfficialId"
+                (click)="addApplication()"
+              >
+                Add official
+              </button>
+            </div>
+          }
         </div>
       }
     </div>

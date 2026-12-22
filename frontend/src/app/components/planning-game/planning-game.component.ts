@@ -1,6 +1,7 @@
-import {ChangeDetectionStrategy, Component, inject, OnInit} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ActivatedRoute, Router} from '@angular/router';
-import {forkJoin, of} from 'rxjs';
+import {forkJoin, interval, of} from 'rxjs';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
 import {DialogService} from '../../services/dialog.service';
@@ -10,7 +11,15 @@ import {Message} from '../../models/message';
 import {DialogOptions} from '../../models/dialog-options';
 import {Scope} from '../../models/scope';
 import {SelectInfo} from '../../models/select-info';
-import {Charter, PlannedGame} from '../../models/planning/planning';
+import {
+  Charter,
+  CrewAssignment,
+  CrewChange,
+  Official,
+  OfficialApplication,
+  PlannedGame,
+  PlanningPosition
+} from '../../models/planning/planning';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
@@ -41,12 +50,25 @@ export class PlanningGameComponent implements OnInit {
   private sessionService = inject(SessionService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  /** Crew heads work at the same time: the crew is reloaded this often to show each other's changes. */
+  static readonly POLL_MS = 5000;
 
   readonly sides: Side[] = ['home', 'away'];
   eventId!: number;
   gameId?: number;
   game?: PlannedGame;
   charters: Charter[] = [];
+  crew: CrewAssignment[] = [];
+  officials: Official[] = [];
+  applications: OfficialApplication[] = [];
+  changes: CrewChange[] = [];
+  lastChangeId = 0;
+  positions: PlanningPosition[] = [];
+  crewPosition?: string;
+  crewOfficialId?: number;
+  crewError = '';
   charterIds: number[] = [];
   canEdit = false;
   loading = true;
@@ -61,6 +83,9 @@ export class PlanningGameComponent implements OnInit {
   roster: Record<Side, Set<number>> = {home: new Set(), away: new Set()};
   errors: Record<string, string> = {};
 
+  positionCodes = (): string[] => this.positions.map(p => p.code);
+  positionRenderer = (code: unknown) => SelectInfo.of([this.positions.find(p => p.code === code)?.name ?? 'Choose a position']);
+  officialRenderer = (id: unknown) => SelectInfo.of([this.officials.find(o => o.id === id)?.derbyName ?? 'Choose an official']);
   charterRenderer = (id: unknown) => SelectInfo.of([this.charters.find(c => c.id === id)?.teamName ?? 'None']);
 
   constructor() {
@@ -76,6 +101,28 @@ export class PlanningGameComponent implements OnInit {
       this.gameId = RouterTools.toNumber(params, 'gameId');
     });
     this.refresh();
+    if (this.gameId) {
+      interval(PlanningGameComponent.POLL_MS)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.pollCrew());
+    }
+  }
+
+  /** Reloads the crew and the list of recent changes, so crew heads see what the others did. */
+  public pollCrew(): void {
+    if (!this.gameId) {
+      return;
+    }
+    forkJoin([this.planningService.getCrew(this.gameId), this.planningService.getCrewChanges(this.gameId, this.lastChangeId)]).subscribe({
+      next: ([crew, changes]) => {
+        this.crew = crew;
+        if (changes.length) {
+          this.lastChangeId = changes[changes.length - 1].id;
+          this.changes = [...changes.reverse(), ...this.changes].slice(0, 5);
+        }
+      },
+      error: () => undefined // a failed poll is simply tried again
+    });
   }
 
   get canSave(): boolean {
@@ -92,9 +139,20 @@ export class PlanningGameComponent implements OnInit {
     forkJoin([
       this.gameId ? this.planningService.getGame(this.gameId) : of(undefined),
       this.planningService.getCharters(this.eventId),
-      this.gameId ? this.planningService.getRoster(this.gameId) : of({home: [], away: []})
+      this.gameId ? this.planningService.getRoster(this.gameId) : of({home: [], away: []}),
+      this.gameId ? this.planningService.getCrew(this.gameId) : of([]),
+      this.gameId ? this.planningService.getOfficials() : of([]),
+      this.gameId ? this.planningService.getPositions() : of([]),
+      this.gameId ? this.planningService.getApplications(this.eventId) : of([]),
+      this.gameId ? this.planningService.getCrewChanges(this.gameId) : of([])
     ]).subscribe({
-      next: ([game, charters, roster]) => {
+      next: ([game, charters, roster, crew, officials, positions, applications, changes]) => {
+        this.applications = applications;
+        this.changes = changes.slice(-5).reverse();
+        this.lastChangeId = changes.length ? changes[changes.length - 1].id : 0;
+        this.crew = crew;
+        this.officials = officials;
+        this.positions = positions;
         this.game = game;
         this.charters = charters;
         this.charterIds = charters.map(c => c.id);
@@ -162,6 +220,48 @@ export class PlanningGameComponent implements OnInit {
     });
   }
 
+  /** Officials who can be put in the crew: not withdrawn and not excluded by the crew organisers. */
+  get officialIds(): number[] {
+    const unavailable = new Set(this.applications.filter(a => a.status !== 'active').map(a => a.officialId));
+    return this.officials.filter(o => !unavailable.has(o.id)).map(o => o.id);
+  }
+
+  public changedBy(assignment: CrewAssignment): string {
+    return assignment.updatedBy
+      ? `${assignment.updatedBy}, ${new Date(assignment.updatedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}`
+      : '';
+  }
+
+  public addCrew(): void {
+    if (!this.game || !this.crewPosition || !this.crewOfficialId) {
+      return;
+    }
+    this.planningService.createCrew({gameId: this.game.id, position: this.crewPosition, officialId: this.crewOfficialId}).subscribe({
+      next: () => {
+        this.crewError = '';
+        this.crewPosition = undefined;
+        this.refresh();
+      },
+      error: error => {
+        const message = error?.error?.message ?? error?.error?.position ?? error?.error?.officialId;
+        this.crewError = (Array.isArray(message) ? message[0] : message) || 'Failed to add to the crew';
+        if (error?.status === 409) {
+          this.pollCrew(); // somebody else changed the crew meanwhile: show how it looks now
+        }
+      }
+    });
+  }
+
+  public removeCrew(assignment: CrewAssignment): void {
+    this.planningService.deleteCrew(assignment.id, assignment.version).subscribe({
+      next: () => this.refresh(),
+      error: error => {
+        this.notificationService.show(Message.error(error?.error?.message ?? 'Failed to remove from the crew'));
+        this.pollCrew();
+      }
+    });
+  }
+
   public toggleRoster(side: Side, charterSkaterId: number, playing: boolean): void {
     const next = new Set(this.roster[side]);
     if (playing) {
@@ -209,8 +309,24 @@ export class PlanningGameComponent implements OnInit {
         .reset(hasGame ? `${this.game!.homeTeamName || 'TBD'} vs ${this.game!.awayTeamName || 'TBD'}` : 'New Game')
         .withBackButton(() => RouterTools.goToPlanningEvent(this.router, this.eventId))
         .withActions([
-          {text: 'Save', icon: 'save', visible: this.canEdit, enabled: this.canSave, active: true, primary: true, onClick: () => this.save()},
-          {text: 'Delete', icon: 'delete', visible: this.canEdit && hasGame, enabled: hasGame, active: false, primary: false, onClick: () => this.delete()}
+          {
+            text: 'Save',
+            icon: 'save',
+            visible: this.canEdit,
+            enabled: this.canSave,
+            active: true,
+            primary: true,
+            onClick: () => this.save()
+          },
+          {
+            text: 'Delete',
+            icon: 'delete',
+            visible: this.canEdit && hasGame,
+            enabled: hasGame,
+            active: false,
+            primary: false,
+            onClick: () => this.delete()
+          }
         ])
     );
   }

@@ -48,3 +48,63 @@ export interface Roster {
 }
 
 export const MAX_CHARTER_SKATERS = 20;
+
+export interface Official {
+  id: number;
+  derbyName: string;
+  pronouns: string;
+  leagueName: string;
+  cvUrl: string;
+  notes: string;
+}
+
+export interface OfficialApplication {
+  id: number;
+  eventId: number;
+  officialId: number;
+  appliesSo: boolean;
+  appliesNso: boolean;
+  positions: string[];
+  remarks: string;
+  email: string;
+  status: ApplicationStatus;
+  statusNote: string;
+  /** In how many crew places the official is planned in this event. */
+  crewCount: number;
+}
+
+export type ApplicationStatus = 'active' | 'withdrawn' | 'not-considered';
+
+export const APPLICATION_STATUS_TEXT: Record<ApplicationStatus, string> = {
+  active: 'Active',
+  withdrawn: 'Withdrawn',
+  'not-considered': 'Not considered'
+};
+
+export interface CrewAssignment {
+  id: number;
+  gameId: number;
+  position: string;
+  positionName: string;
+  officialId?: number | null;
+  officialName: string;
+  pronouns: string;
+  slot: number;
+  /** Changes with every edit; an edit made on an older version is refused. */
+  version: number;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export interface CrewChange {
+  id: number;
+  by: string;
+  text: string;
+  at: string;
+}
+
+export interface PlanningPosition {
+  code: string;
+  name: string;
+  kind: 'so' | 'nso';
+}

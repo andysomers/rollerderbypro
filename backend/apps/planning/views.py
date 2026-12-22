@@ -4,7 +4,9 @@ Planning views: events, planned games, charters, charter skaters and rosters.
 Same conventions as the stats app: query parameters (`?id=`, `?eventId=`), scopes from the user's roles,
 everything limited to the active tenant.
 """
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -13,8 +15,12 @@ from rest_framework.response import Response
 from apps.stats.views import scoped_skaters, scoped_teams
 from apps.users.scopes import Scope, get_scopes_for_user
 
-from .models import Charter, CharterSkater, Event, PlannedGame, RosterEntry
-from .serializers import CharterSerializer, CharterSkaterSerializer, EventSerializer, PlannedGameSerializer
+from .models import Charter, CharterSkater, CrewAssignment, CrewChange, Event, Official, OfficialApplication, PlannedGame, RosterEntry
+from .positions import POSITIONS, SLOTS
+from .serializers import (
+    CharterSerializer, CharterSkaterSerializer, CrewAssignmentSerializer, EventSerializer, OfficialApplicationSerializer,
+    OfficialSerializer, PlannedGameSerializer,
+)
 
 
 def can(user, scope):
@@ -48,6 +54,20 @@ def scoped_charter_skaters(user):
     return CharterSkater.objects.filter(charter__in=scoped_charters(user))
 
 
+def scoped_officials(user):
+    if not user.current_tenant_id:
+        return Official.objects.none()
+    return Official.objects.filter(tenant_id=user.current_tenant_id)
+
+
+def scoped_applications(user):
+    return OfficialApplication.objects.filter(event__in=scoped_events(user))
+
+
+def scoped_crew(user):
+    return CrewAssignment.objects.filter(game__in=scoped_games(user))
+
+
 def check_in_scope(serializer, user):
     """Related ids in a payload must point at the active tenant's own records."""
     data = serializer.validated_data
@@ -56,6 +76,7 @@ def check_in_scope(serializer, user):
         ('home_charter', 'homeCharterId', scoped_charters(user)), ('away_charter', 'awayCharterId', scoped_charters(user)),
         ('team', 'teamId', scoped_teams(user)), ('home_team', 'homeTeamId', scoped_teams(user)),
         ('away_team', 'awayTeamId', scoped_teams(user)), ('skater', 'skaterId', scoped_skaters(user)),
+        ('official', 'officialId', scoped_officials(user)), ('game', 'gameId', scoped_games(user)),
     ]
     for field, api_name, qs in checks:
         value = data.get(field)
@@ -64,7 +85,26 @@ def check_in_scope(serializer, user):
     return None
 
 
-def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, delete_guard=None):
+SCOPED_IDS = [
+    ('eventId', scoped_events), ('charterId', scoped_charters), ('homeCharterId', scoped_charters), ('awayCharterId', scoped_charters),
+    ('officialId', scoped_officials), ('gameId', scoped_games),
+]
+
+
+def foreign_id_error(data, user):
+    """Ids from another league are refused before any validation can reveal something about them."""
+    if not isinstance(data, dict):
+        return None
+    for api_name, scope in SCOPED_IDS:
+        value = data.get(api_name)
+        if value is None or isinstance(value, bool) or not isinstance(value, int):
+            continue
+        if not scope(user).filter(pk=value).exists():
+            return Response({api_name: 'Not found in the active tenant'}, status=status.HTTP_400_BAD_REQUEST)
+    return None
+
+
+def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, on_update=None):
     """Shared GET / POST / PUT / DELETE for one resource."""
     user = request.user
     write = request.method in ('POST', 'PUT', 'DELETE')
@@ -81,8 +121,13 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         qs = list_filter(model_qs, request.query_params) if list_filter else model_qs
         return Response(serializer_class(qs, many=True).data)
 
+    if request.method in ('POST', 'PUT'):
+        error = foreign_id_error(request.data, user)
+        if error:
+            return error
+
     if request.method == 'POST':
-        serializer = serializer_class(data=request.data)
+        serializer = serializer_class(data=request.data, context={'tenant_id': user.current_tenant_id})
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         error = check_in_scope(serializer, user)
@@ -99,13 +144,14 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         return not_found()
 
     if request.method == 'PUT':
-        serializer = serializer_class(instance, data=request.data, partial=True)
+        serializer = serializer_class(instance, data=request.data, partial=True, context={'tenant_id': user.current_tenant_id})
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         error = check_in_scope(serializer, user)
         if error:
             return error
-        return Response(serializer_class(serializer.save()).data)
+        extra = on_update(instance, serializer) if on_update else {}
+        return Response(serializer_class(serializer.save(**extra)).data)
 
     instance.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
@@ -138,6 +184,182 @@ def event_actions(request):
     if not can(request.user, Scope.PLANNING_READ):
         return forbidden()
     return Response(['edit', 'delete'] if can(request.user, Scope.PLANNING_WRITE) else [])
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def positions(request):
+    if not can(request.user, Scope.PLANNING_READ):
+        return forbidden()
+    return Response([{'code': code, 'name': name, 'kind': kind} for code, name, kind in POSITIONS])
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def officials(request):
+    def on_update(instance, serializer):
+        # Fields changed by hand are protected from later sheet imports.
+        data = serializer.validated_data
+        fields = {f for f in ('derby_name', 'pronouns', 'league_name', 'cv_url') if f in data and data[f] != getattr(instance, f)}
+        return {'manual_fields': sorted(set(instance.manual_fields) | fields)}
+
+    return crud(
+        request, scoped_officials(request.user), OfficialSerializer,
+        on_create=lambda user, serializer: {'tenant_id': user.current_tenant_id}, on_update=on_update)
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def applications(request):
+    return crud(request, scoped_applications(request.user), OfficialApplicationSerializer, list_filter=by_event)
+
+
+def actor_name(user):
+    return (user.display_name or user.username)[:150]
+
+
+def log_change(game, user, text):
+    CrewChange.objects.create(game=game, by_name=actor_name(user), text=text[:300])
+
+
+def crew_conflict(message, current=None):
+    data = CrewAssignmentSerializer(current).data if current is not None else None
+    return Response({'error': 'conflict', 'message': message, 'current': data}, status=status.HTTP_409_CONFLICT)
+
+
+def describe_entry(entry):
+    return f'{entry.official_name or "someone"} as {entry.position} {entry.slot}'
+
+
+@api_view(['GET', 'POST', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
+def crew(request):
+    """Crew places of a game. Several crew heads edit at once, so entries are changed one at a time:
+
+    - a place (`position` + `slot`) can only be filled once (database constraint; a clash answers 409);
+    - POST picks the lowest free place of the position unless a `slot` is sent;
+    - PUT needs the `version` the client saw; if someone changed the entry meanwhile the answer is 409 with the current entry;
+    - DELETE may carry `?version=` with the same meaning.
+    """
+    user = request.user
+    write = request.method != 'GET'
+    if not can(user, Scope.PLANNING_WRITE if write else Scope.PLANNING_READ):
+        return forbidden()
+    entries = scoped_crew(user)
+    object_id = request.query_params.get('id')
+
+    if request.method == 'GET':
+        if object_id:
+            try:
+                return Response(CrewAssignmentSerializer(entries.get(id=object_id)).data)
+            except (CrewAssignment.DoesNotExist, ValueError):
+                return not_found()
+        game_id = int_param(request.query_params, 'gameId')
+        return Response(CrewAssignmentSerializer(entries if game_id is None else entries.filter(game_id=game_id), many=True).data)
+
+    if request.method == 'POST':
+        error = foreign_id_error(request.data, user)
+        if error:
+            return error
+        serializer = CrewAssignmentSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        error = check_in_scope(serializer, user)
+        if error:
+            return error
+        data = serializer.validated_data
+        game, position = data['game'], data['position']
+        try:
+            with transaction.atomic():
+                taken = set(CrewAssignment.objects.filter(game=game, position=position).values_list('slot', flat=True))
+                slot = data.get('slot') or next((n for n in range(1, SLOTS[position] + 1) if n not in taken), None)
+                if slot is None:
+                    return Response({'position': f'All {SLOTS[position]} place(s) for {position} are filled'}, status=status.HTTP_400_BAD_REQUEST)
+                if slot in taken:
+                    return crew_conflict(f'{position} {slot} was just filled by someone else.')
+                entry = serializer.save(slot=slot, updated_by_name=actor_name(user))
+                log_change(game, user, f'added {describe_entry(entry)}')
+        except IntegrityError:
+            return crew_conflict(f'{position} was just changed by someone else. Reload and try again.')
+        return Response(CrewAssignmentSerializer(entry).data, status=status.HTTP_201_CREATED)
+
+    if not object_id:
+        return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        entry = entries.get(id=object_id)
+    except (CrewAssignment.DoesNotExist, ValueError):
+        return not_found()
+
+    if request.method == 'PUT':
+        version = request.data.get('version') if isinstance(request.data, dict) else None
+        if not isinstance(version, int) or isinstance(version, bool):
+            return Response({'version': 'Send the version of the entry you are changing'}, status=status.HTTP_400_BAD_REQUEST)
+        error = foreign_id_error(request.data, user)
+        if error:
+            return error
+        serializer = CrewAssignmentSerializer(entry, data=request.data, partial=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        error = check_in_scope(serializer, user)
+        if error:
+            return error
+        before = describe_entry(entry)
+        try:
+            with transaction.atomic():
+                bumped = CrewAssignment.objects.filter(pk=entry.pk, version=version).update(
+                    version=F('version') + 1, updated_by_name=actor_name(user), updated_at=timezone.now())
+                if not bumped:
+                    current = CrewAssignment.objects.filter(pk=entry.pk).first()
+                    who = f' by {current.updated_by_name}' if current and current.updated_by_name else ''
+                    return crew_conflict(f'This entry was changed{who} while you were editing. Your change was not saved.', current)
+                entry.refresh_from_db()
+                extra = {}
+                new_position = serializer.validated_data.get('position', entry.position)
+                if new_position != entry.position and 'slot' not in serializer.validated_data:
+                    # Moving to another position takes its lowest free place.
+                    taken = set(CrewAssignment.objects.filter(game=entry.game, position=new_position).values_list('slot', flat=True))
+                    free = next((n for n in range(1, SLOTS[new_position] + 1) if n not in taken), None)
+                    if free is None:
+                        transaction.set_rollback(True)
+                        return Response({'position': f'All {SLOTS[new_position]} place(s) for {new_position} are filled'}, status=status.HTTP_400_BAD_REQUEST)
+                    extra['slot'] = free
+                entry = serializer.save(**extra)
+                log_change(entry.game, user, f'changed {before} to {describe_entry(entry)}')
+        except IntegrityError:
+            return crew_conflict('That place was just filled by someone else.', CrewAssignment.objects.filter(pk=entry.pk).first())
+        return Response(CrewAssignmentSerializer(entry).data)
+
+    version = request.query_params.get('version')
+    with transaction.atomic():
+        if version is not None and not version.isdigit():
+            return Response({'version': 'The version must be a number'}, status=status.HTTP_400_BAD_REQUEST)
+        # The version is checked by the delete itself, so an edit that lands in between cannot be removed unseen.
+        matching = CrewAssignment.objects.filter(pk=entry.pk)
+        if version is not None:
+            matching = matching.filter(version=int(version))
+        if not matching.delete()[0]:
+            current = CrewAssignment.objects.filter(pk=entry.pk).first()
+            who = f' by {current.updated_by_name}' if current and current.updated_by_name else ''
+            return crew_conflict(f'This entry was changed{who} while you were looking at it. It was not removed.', current)
+        log_change(entry.game, user, f'removed {describe_entry(entry)}')
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def crew_changes(request):
+    """The latest changes to a game's crew (newest 50), optionally only those after a change id."""
+    if not can(request.user, Scope.PLANNING_READ):
+        return forbidden()
+    game_id = int_param(request.query_params, 'gameId')
+    changes = CrewChange.objects.filter(game__in=scoped_games(request.user))
+    if game_id is not None:
+        changes = changes.filter(game_id=game_id)
+    after = int_param(request.query_params, 'after')
+    if after is not None:
+        changes = changes.filter(id__gt=after)
+    rows = list(changes.order_by('-id')[:50])[::-1]
+    return Response([{'id': c.id, 'by': c.by_name, 'text': c.text, 'at': c.at} for c in rows])
 
 
 @api_view(['GET', 'POST', 'PUT', 'DELETE'])

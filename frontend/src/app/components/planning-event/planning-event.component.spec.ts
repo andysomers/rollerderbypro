@@ -23,6 +23,30 @@ describe('PlanningEventComponent', () => {
       getGames: vi.fn().mockReturnValue(of([game])),
       getCharters: vi.fn().mockReturnValue(of([charter])),
       getEventActions: vi.fn().mockReturnValue(of(actions)),
+      getOfficials: vi.fn().mockReturnValue(
+        of([
+          {id: 1, derbyName: 'Quagga'},
+          {id: 2, derbyName: 'Denial'}
+        ])
+      ),
+      getApplications: vi
+        .fn()
+        .mockReturnValue(
+          of([{id: 8, eventId: 5, officialId: 1, positions: ['HNSO', 'JT'], status: 'active', statusNote: '', crewCount: 0}])
+        ),
+      updateApplication: vi
+        .fn()
+        .mockImplementation((id: number, body: any) =>
+          of({id, eventId: 5, officialId: 1, positions: ['HNSO'], status: 'active', statusNote: '', crewCount: 2, ...body})
+        ),
+      getPositions: vi.fn().mockReturnValue(
+        of([
+          {code: 'HR', name: 'Head Referee', kind: 'so'},
+          {code: 'JT', name: 'Jam Timer', kind: 'nso'}
+        ])
+      ),
+      createApplication: vi.fn().mockReturnValue(of({})),
+      deleteApplication: vi.fn().mockReturnValue(of(undefined)),
       createEvent: vi.fn().mockReturnValue(of({...event, id: 77})),
       updateEvent: vi.fn().mockReturnValue(of(event)),
       deleteEvent: vi.fn().mockReturnValue(of(undefined))
@@ -104,5 +128,35 @@ describe('PlanningEventComponent', () => {
     options.onConfirm();
     expect(service.deleteEvent).toHaveBeenCalledWith(5);
     expect(router.navigate).toHaveBeenCalledWith(['/planning']);
+  });
+
+  it('lists the officials who applied and offers only those who did not apply yet', () => {
+    const comp = configure(5);
+    expect(comp.officialName(1)).toBe('Quagga');
+    expect(comp.availableOfficialIds).toEqual([2]);
+  });
+
+  it('marks an application as withdrawn and warns when that official is still in a crew', () => {
+    const comp = configure(5);
+    comp.setStatus(comp.applications[0], 'withdrawn');
+    expect(service.updateApplication).toHaveBeenCalledWith(8, {status: 'withdrawn'});
+    expect(comp.applications[0].status).toBe('withdrawn');
+    expect(notificationService.show).toHaveBeenCalled();
+  });
+
+  it('adds an official with chosen positions, marking skating or non-skating from them, and removes one', () => {
+    const comp = configure(5);
+    comp.applyOfficialId = 2;
+    comp.togglePosition('HR', true);
+    comp.addApplication();
+    expect(service.createApplication).toHaveBeenCalledWith({
+      eventId: 5,
+      officialId: 2,
+      appliesSo: true,
+      appliesNso: false,
+      positions: ['HR']
+    });
+    comp.removeApplication(8);
+    expect(service.deleteApplication).toHaveBeenCalledWith(8);
   });
 });

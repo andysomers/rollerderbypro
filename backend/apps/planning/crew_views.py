@@ -144,7 +144,7 @@ def game_crews(request):
     data = request.data if isinstance(request.data, dict) else {}
     link = GameCrew.objects.filter(game=game).first()
     crew = link.crew if link else None
-    pins = link.pins if link else []
+    pins = old_pins = link.pins if link else []
     if 'crewId' in data:
         if data['crewId'] is None:
             crew = None
@@ -158,7 +158,10 @@ def game_crews(request):
         if error:
             return Response({'pins': error}, status=status.HTTP_400_BAD_REQUEST)
     before = link.crew if link else None
-    link, _ = GameCrew.objects.update_or_create(game=game, defaults={'crew': crew, 'pins': pins})
+    changes = {**({'crew': crew} if 'crewId' in data else {}), **({'pins': pins} if 'pins' in data else {})}  # what was not sent is not written back
+    link, _ = GameCrew.objects.update_or_create(game=game, defaults=changes)
+    if 'pins' in data and pins != old_pins:
+        log_event_change(game.event, user, f'changed the pins of {game_label(game)}')
     if crew != before:
         log_event_change(game.event, user, f'put {game_label(game)} in crew {crew.name}' if crew else f'took {game_label(game)} out of its crew')
     return Response(game_crew_data(link))
@@ -219,10 +222,11 @@ def crew_proposal_accept(request):
     if error:
         return error
     event, options = found
-    wanted_games = set(ids) if ids is not None else {i.get('gameId') for i in items if isinstance(i, dict)}
-    options['game_ids'] = {g for g in wanted_games if isinstance(g, int) and not isinstance(g, bool)}
+    wanted_games = ids if ids is not None else [i.get('gameId') for i in items if isinstance(i, dict)]
+    options['game_ids'] = {g for g in wanted_games if isinstance(g, int) and not isinstance(g, bool)}  # anything else (also lists or objects) is ignored
     proposal = {p['gameId']: p for p in build_proposal(event, **options)}
-    wanted = None if ids is not None else {(i.get('gameId'), i.get('position'), i.get('slot')): i.get('officialId') for i in items if isinstance(i, dict)}
+    wanted = None if ids is not None else {(i.get('gameId'), i.get('position'), i.get('slot')): i.get('officialId')
+                                            for i in items if isinstance(i, dict) and all(isinstance(i.get(k), (str, int, type(None))) for k in ('gameId', 'position', 'slot'))}
     applied, skipped = 0, []
     games = {g.id: g for g in scoped_games(user).filter(id__in=options['game_ids'])}
     for game_id in sorted(options['game_ids']):
@@ -246,6 +250,7 @@ def accept_game(game, item, event, user, wanted, skipped):
     if item['crewSuggested'] and (wanted is None or any(key[0] == game_id for key in wanted)):
         GameCrew.objects.update_or_create(game=game, defaults={'crew_id': item['crewId']})
         log_event_change(event, user, f'put {game_label(game)} in crew {item["crewName"]}')
+    todo = []
     for place in item['places']:
         key = (game_id, place['position'], place['slot'])
         if wanted is not None and key not in wanted:
@@ -253,12 +258,33 @@ def accept_game(game, item, event, user, wanted, skipped):
         if wanted is not None and wanted[key] != place['officialId']:
             skipped.append({'gameId': game_id, 'position': place['position'], 'slot': place['slot'], 'reason': 'The proposal changed, look again'})
             continue
+        todo.append(place)
+    freed = free_moving_officials(game, todo)
+    for place in todo:
         reason = apply_place(game, user, place)
         if reason:
             skipped.append({'gameId': game_id, 'position': place['position'], 'slot': place['slot'], 'reason': reason})
         else:
             applied += 1
+    for entry_id, official_id in freed.items():  # a place that was skipped keeps its official
+        CrewAssignment.objects.filter(pk=entry_id, official__isnull=True).update(official_id=official_id)
     return applied
+
+
+def free_moving_officials(game, places):
+    """Officials who swap places within one position (A/B/C becomes B/A/C) would clash with themselves, as an official can hold a position
+    once per game. So that each change can go through on its own, the places that are about to get someone else are emptied first (inside
+    the game's transaction). Returns {entry id: official id} to put back where the place ends up not being changed."""
+    entries = {(e.position, e.slot): e for e in CrewAssignment.objects.filter(game=game, official__isnull=False)}
+    changing = {(p['position'], p['slot']) for p in places if (p['position'], p['slot']) in entries and entries[(p['position'], p['slot'])].official_id != p['officialId']}
+    wanted = {p['officialId'] for p in places if (p['position'], p['slot']) in changing}
+    freed = {}
+    for key in changing:
+        entry = entries[key]
+        if entry.official_id in wanted:  # someone else is moving into the place after this official
+            freed[entry.pk] = entry.official_id
+            CrewAssignment.objects.filter(pk=entry.pk).update(official=None)
+    return freed
 
 
 def apply_place(game, user, place):

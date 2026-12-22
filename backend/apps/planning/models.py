@@ -5,6 +5,8 @@ Planning is separate from live tracking (the stats app). Links to stats records 
 SET_NULL, and the names and numbers are copied next to them, so editing or deleting a league, team or
 skater never rewrites or breaks a plan (and planning never touches tracked games).
 """
+import zoneinfo
+
 from django.db import models
 
 from apps.stats.models import Team, Skater
@@ -23,6 +25,8 @@ class Event(models.Model):
     notes = models.TextField(blank=True, default='')
     # Personal data (official emails, parsed CVs) is removed this many weeks after the event ends.
     contact_retention_weeks = models.PositiveSmallIntegerField(default=2, db_column='contactRetentionWeeks')
+    # IANA name (set by the first IGRF import or by hand); the days of games are counted in this zone, UTC while blank.
+    time_zone = models.CharField(max_length=64, blank=True, default='', db_column='timeZone')
 
     class Meta:
         db_table = 'planningEvent'
@@ -30,6 +34,14 @@ class Event(models.Model):
 
     def __str__(self):
         return self.name
+
+    def local_day(self, moment):
+        """The calendar day of a moment in the time zone of the event."""
+        try:
+            zone = zoneinfo.ZoneInfo(self.time_zone or 'UTC')
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+            zone = zoneinfo.ZoneInfo('UTC')
+        return moment.astimezone(zone).date()
 
 
 class Charter(models.Model):

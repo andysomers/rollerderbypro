@@ -102,6 +102,34 @@ class EventCrewsTest(CrewTestCase):
         totals = {r['name']: r for r in self.client.get(f'{BASE}/crew/totals/?eventId={self.event["id"]}').data}
         self.assertEqual(totals['Ann']['gamesWorked'], 1)
 
+    def test_an_event_role_moved_to_another_role_gets_a_place_that_role_has(self):
+        ann, bob = self.official('Ann', ['OPR']), self.official('Bob', ['OPR'])
+        post = lambda code, official: self.client.post(f'{BASE}/event-roles/', {'eventId': self.event['id'], 'role': code, 'officialId': official}, format='json')
+        post('STATS', ann), post('STATS', bob)
+        head = post('THREF', ann).data
+        moved = self.client.put(f'{BASE}/event-roles/?id={head["id"]}', {'role': 'STATS'}, format='json')
+        self.assertEqual(moved.status_code, 400)  # Ann has STATS already
+        carol = self.official('Carol', ['OPR'])
+        other = post('THNSO', carol).data
+        self.assertEqual(other['slot'], 1)
+        moved = self.client.put(f'{BASE}/event-roles/?id={other["id"]}', {'role': 'STATS'}, format='json')
+        self.assertEqual((moved.status_code, moved.data['role'], moved.data['slot']), (200, 'STATS', 3))
+
+    def test_game_pins_changes_are_in_the_feed_and_choosing_a_crew_keeps_the_pins(self):
+        crew, other, ann = self.crew(), self.crew('Crew B'), self.official('Ann', ['HR'])
+        (game,) = self.games('2026-04-12T10:00:00Z')
+        self.link(game, crew, pins=[{'position': 'HR', 'slot': 1, 'officialId': ann}])
+        self.link(game, other)  # only the crew is sent
+        self.assertEqual(self.client.get(f'{BASE}/game-crews/?eventId={self.event["id"]}').data[0]['pins'][0]['officialId'], ann)
+        texts = [c['text'] for c in self.client.get(f'{BASE}/changes/?eventId={self.event["id"]}').data['changes']]
+        self.assertTrue(any('pins' in t for t in texts), texts)
+
+    def test_a_proposal_with_nonsense_game_ids_is_a_clean_400_or_ignored(self):
+        game = self.games('2026-04-12T10:00:00Z')[0]
+        for body in ({'gameIds': [[1], {'a': 1}, game]}, {'items': [{'gameId': [1], 'position': {}, 'slot': [2]}, {'gameId': game, 'position': 'HR', 'slot': 1}]}):
+            response = self.client.post(f'{BASE}/crew-proposal/accept/', {'eventId': self.event['id'], **body}, format='json')
+            self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+
 
 class ProposalTest(CrewTestCase):
     def test_four_oprs_rotate_over_three_places_and_accepting_goes_through_the_history(self):
@@ -216,3 +244,24 @@ class ProposalTest(CrewTestCase):
         self.assertEqual(self.client.get(f'{BASE}/event-crews/?id={crew}').status_code, 404)
         self.assertEqual(self.client.get(f'{BASE}/crew-proposal/?eventId={self.event["id"]}').status_code, 404)
         self.assertEqual(self.client.post(f'{BASE}/event-crew-members/', {'crewId': crew, 'officialId': 1, 'position': 'HR'}, format='json').status_code, 400)
+
+    def test_officials_swapping_places_within_a_position_are_accepted_when_replacing(self):
+        crew, ann, bob = self.crew(), self.official('Ann', ['OPR']), self.official('Bob', ['OPR'])
+        self.member(crew, bob, 'OPR', pinSlot=1)
+        self.member(crew, ann, 'OPR', pinSlot=2)
+        (game,) = self.games('2026-04-12T10:00:00Z')
+        self.link(game, crew)
+        self.assign(game, ann, 'OPR', slot=1)
+        self.assign(game, bob, 'OPR', slot=2)
+        result = self.accept(gameIds=[game], replace=True)
+        self.assertEqual(result['skipped'], [])
+        self.assertEqual(list(CrewAssignment.objects.filter(game_id=game, position='OPR').order_by('slot').values_list('official_name', flat=True)), ['Bob', 'Ann'])
+
+    def test_days_follow_the_time_zone_of_the_event_not_utc(self):
+        ann = self.official('Ann', ['HR'])
+        self.assertEqual(self.client.put(f'{BASE}/events/?id={self.event["id"]}', {'timeZone': 'Mars/Olympus'}, format='json').status_code, 400)
+        self.client.put(f'{BASE}/events/?id={self.event["id"]}', {'timeZone': 'Europe/Brussels'}, format='json')
+        (late,) = self.games('2026-04-11T23:30:00Z')  # 01:30 on the 12th in Brussels
+        self.assign(late, ann, 'HR')
+        totals = {r['name']: r for r in self.client.get(f'{BASE}/crew/totals/?eventId={self.event["id"]}').data}
+        self.assertEqual(totals['Ann']['gamesPerDay'], {'2026-04-12': 1})

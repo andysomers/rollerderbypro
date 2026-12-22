@@ -16,7 +16,6 @@ changed by hand afterwards. A tournament head role (THREF, THNSO, STATS) is neve
 """
 from collections import defaultdict
 
-from django.utils import timezone
 
 from .models import CrewAssignment, EventCrew, EventCrewMember, GameCrew, Official, OfficialApplication, PlannedGame
 from .positions import POSITIONS, SLOTS
@@ -34,11 +33,11 @@ def choice_of(application, position):
     return {1: 'first', 2: 'second'}.get(application.position_levels.get(position), 'applied')
 
 
-def suggested_crews(games, crews, links):
+def suggested_crews(games, crews, links, event):
     """{game id: crew} for the games without a crew: handed round within each day, the starting crew moving on every day."""
     suggestions, days = {}, {}
     for game in games:
-        day = timezone.localtime(game.start_time).date()
+        day = event.local_day(game.start_time)
         days.setdefault(day, []).append(game)
     for day_index, day in enumerate(sorted(days)):
         for number, game in enumerate(days[day]):
@@ -73,7 +72,7 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
         usable = [c for c in sorted(crews.values(), key=lambda c: (c.sort_order, c.id)) if members[c.id]]
         if usable:
             linked = {game_id for game_id, link in links.items() if link.crew_id in crews}
-            for game_id, crew in suggested_crews(games, usable, linked).items():
+            for game_id, crew in suggested_crews(games, usable, linked, event).items():
                 crew_of[game_id] = crew
                 suggested.add(game_id)
 
@@ -111,14 +110,14 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None):
     def in_a_row(official_id, number, day):
         count = 0
         for before in range(number - 1, -1, -1):
-            if official_id not in assigned[before] or timezone.localtime(games[before].start_time).date() != day:
+            if official_id not in assigned[before] or event.local_day(games[before].start_time) != day:
                 break
             count += 1
         return count
 
     def propose(game):
         number, crew = index[game.id], crew_of[game.id]
-        day = timezone.localtime(game.start_time).date()
+        day = event.local_day(game.start_time)
         used = set(assigned[number])
         places = []
 

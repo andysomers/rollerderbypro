@@ -1,0 +1,105 @@
+"""
+Planning models: events, planned games, charters and per-game rosters.
+
+Planning is separate from live tracking (the stats app). Links to stats records are nullable with
+SET_NULL, and the names and numbers are copied next to them, so editing or deleting a league, team or
+skater never rewrites or breaks a plan (and planning never touches tracked games).
+"""
+from django.db import models
+
+from apps.stats.models import Team, Skater
+from apps.users.models import Tenant
+
+MAX_CHARTER_SKATERS = 20
+
+
+class Event(models.Model):
+    """A day or weekend of games organised by a tenant."""
+    tenant = models.ForeignKey(Tenant, on_delete=models.PROTECT, related_name='planning_events', db_column='tenantId')
+    name = models.CharField(max_length=150)
+    start_date = models.DateField(db_column='startDate')
+    end_date = models.DateField(db_column='endDate')
+    venue = models.CharField(max_length=200, blank=True, default='')
+    notes = models.TextField(blank=True, default='')
+    # Personal data (official emails, parsed CVs) is removed this many weeks after the event ends.
+    contact_retention_weeks = models.PositiveSmallIntegerField(default=2, db_column='contactRetentionWeeks')
+
+    class Meta:
+        db_table = 'planningEvent'
+        ordering = ['-start_date', 'name']
+
+    def __str__(self):
+        return self.name
+
+
+class Charter(models.Model):
+    """The skaters (up to 20) a team brings to an event; games roster a subset of them."""
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='charters', db_column='eventId')
+    team_name = models.CharField(max_length=100, db_column='teamName')
+    league_name = models.CharField(max_length=100, blank=True, default='', db_column='leagueName')
+    team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='teamId')
+
+    class Meta:
+        db_table = 'planningCharter'
+        ordering = ['team_name']
+        unique_together = ['event', 'team_name']
+
+    def __str__(self):
+        return f'{self.team_name} ({self.event_id})'
+
+
+class CharterSkater(models.Model):
+    """A skater on a charter, with name and number copied so later edits don't rewrite the plan."""
+    charter = models.ForeignKey(Charter, on_delete=models.CASCADE, related_name='skaters', db_column='charterId')
+    derby_name = models.CharField(max_length=100, db_column='derbyName')
+    # Text: numbers like 030 or 7777 occur.
+    derby_number = models.CharField(max_length=20, blank=True, default='', db_column='derbyNumber')
+    pronouns = models.CharField(max_length=50, blank=True, default='')
+    is_captain = models.BooleanField(default=False, db_column='isCaptain')
+    skater = models.ForeignKey(Skater, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='skaterId')
+
+    class Meta:
+        db_table = 'planningCharterSkater'
+        ordering = ['id']
+
+    def __str__(self):
+        return f'{self.derby_name} ({self.derby_number})'
+
+
+class PlannedGame(models.Model):
+    """A game in an event: when, where and who plays."""
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='games', db_column='eventId')
+    sequence = models.PositiveSmallIntegerField(default=1)
+    start_time = models.DateTimeField(db_column='startTime')
+    venue = models.CharField(max_length=200, blank=True, default='')
+    home_charter = models.ForeignKey(
+        Charter, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='homeCharterId')
+    away_charter = models.ForeignKey(
+        Charter, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='awayCharterId')
+    home_team_name = models.CharField(max_length=100, blank=True, default='', db_column='homeTeamName')
+    away_team_name = models.CharField(max_length=100, blank=True, default='', db_column='awayTeamName')
+    home_team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='homeTeamId')
+    away_team = models.ForeignKey(Team, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='awayTeamId')
+
+    class Meta:
+        db_table = 'planningGame'
+        ordering = ['event_id', 'start_time', 'sequence']
+
+    def __str__(self):
+        return f'{self.home_team_name} - {self.away_team_name}'
+
+
+class RosterEntry(models.Model):
+    """A charter skater who plays in one game (a skater can be on the charter but out for this game)."""
+    HOME = 'home'
+    AWAY = 'away'
+    SIDES = [(HOME, HOME), (AWAY, AWAY)]
+
+    game = models.ForeignKey(PlannedGame, on_delete=models.CASCADE, related_name='roster', db_column='gameId')
+    side = models.CharField(max_length=4, choices=SIDES)
+    charter_skater = models.ForeignKey(CharterSkater, on_delete=models.CASCADE, related_name='roster_entries', db_column='charterSkaterId')
+
+    class Meta:
+        db_table = 'planningRosterEntry'
+        ordering = ['game_id', 'side', 'charter_skater_id']
+        unique_together = ['game', 'charter_skater']

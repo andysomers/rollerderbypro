@@ -33,6 +33,8 @@ class Scope:
     TENANT_WRITE = 'tenant-write'
     COLORS_WRITE = 'colors-write'
     CATEGORIES_WRITE = 'categories-write'
+    PLANNING_READ = 'planning-read'
+    PLANNING_WRITE = 'planning-write'
 
     @classmethod
     def all_scopes(cls):
@@ -53,6 +55,7 @@ class Scope:
             cls.TENANT_READ, cls.TENANT_WRITE,
             cls.COLORS_WRITE,
             cls.CATEGORIES_WRITE,
+            cls.PLANNING_READ, cls.PLANNING_WRITE,
         ]
 
 
@@ -114,6 +117,9 @@ def get_scopes_for_user(user):
             Scope.JAMS_WRITE,
             Scope.LIVE_READ,
             Scope.USERS_READ,
+            # Planning is open to anyone who can manage a league
+            Scope.PLANNING_READ,
+            Scope.PLANNING_WRITE,
         ])
 
     # Bench coach scopes (stats)

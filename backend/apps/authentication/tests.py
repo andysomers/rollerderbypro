@@ -284,7 +284,7 @@ class ScopeTests(TestCase):
         'leagues-read', 'leagues-write', 'teams-read', 'teams-write',
         'skaters-read', 'skaters-write',
         'games-read', 'games-write', 'jams-read', 'jams-write',
-        'live-read', 'users-read',
+        'live-read', 'users-read', 'planning-read', 'planning-write',
     }
     BENCH = BASIC | {
         'leagues-read', 'teams-read', 'skaters-read',

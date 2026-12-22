@@ -8,7 +8,7 @@ Per game, in the order they are played:
    for it. Preference: someone who is not already on three games in a row that day, then first choice before second choice, then whoever
    has worked the fewest games, then whoever has rested the longest, then the order the members were added in. This rotates a crew's
    extra people (four OPRs over three places) and spreads the games evenly.
-3. One official fills one place per game, so skating and non-skating roles never mix.
+3. One official fills one place per game (a head could also take one more, but the proposal never combines).
 
 Games without a crew are skipped (filled by hand), unless `assign_crews` is set: then they get a suggested crew, handed round per day
 so that with two crews each starts the first game on alternating days. All of this is loose: nothing is refused and everything can be

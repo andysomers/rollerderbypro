@@ -96,15 +96,23 @@ class EventOfficialsTest(OfficialsTestCase):
 
 
 class CrewTest(OfficialsTestCase):
-    def test_official_can_hold_several_positions_of_one_kind(self):
+    def test_official_holds_one_position_per_game_except_a_head_who_may_add_one_more(self):
         _, game = self.make_game()
-        official = self.make_official('Spicy Boy')
-        for position in ('HNSO', 'JT', 'PW'):
+        quokka, wren, otter = (self.make_official(n) for n in ('Quokka', 'Wren', 'Otter'))
+        for official, position in ((quokka, 'HNSO'), (quokka, 'PW'), (wren, 'JT')):
             response = self.assign(game['id'], official['id'], position)
             self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
-        crew = self.client.get(f'{BASE}/crew/?gameId={game["id"]}').data
-        self.assertEqual([c['position'] for c in crew], ['HNSO', 'JT', 'PW'])
-        self.assertEqual(crew[0]['officialName'], 'Spicy Boy')
+        # a head holds at most one other position
+        third = self.assign(game['id'], quokka['id'], 'SK')
+        self.assertEqual(third.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('one position per game', third.data['position'][0])
+        # a non-head cannot take a second position, not even the same one in another slot
+        self.assertEqual(self.assign(game['id'], wren['id'], 'PBM').status_code, status.HTTP_400_BAD_REQUEST)
+        # two non-heads cannot be combined, but a head with an SO position can (HR + IPR)
+        self.assertEqual(self.assign(game['id'], otter['id'], 'IPR').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self.assign(game['id'], otter['id'], 'HR').status_code, status.HTTP_201_CREATED)
+        self.assertEqual(self.assign(game['id'], otter['id'], 'OPR').status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(self.assign(game['id'], otter['id'], 'IPR', slot=2).status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_official_cannot_be_skating_and_non_skating_in_the_same_game(self):
         _, game = self.make_game()
@@ -126,7 +134,8 @@ class CrewTest(OfficialsTestCase):
         second = self.assign(game['id'], official['id'], 'IPR').data
         move = self.client.put(f'{BASE}/crew/?id={second["id"]}', {'position': 'SBO', 'version': second['version']}, format='json')
         self.assertEqual(move.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(self.client.put(f'{BASE}/crew/?id={first["id"]}', {'position': 'JR', 'version': first['version']}, format='json').status_code, status.HTTP_200_OK)
+        # HR + IPR is fine, but moving the head place to JR would leave two non-head positions
+        self.assertEqual(self.client.put(f'{BASE}/crew/?id={first["id"]}', {'position': 'JR', 'version': first['version']}, format='json').status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_crew_can_be_filled_with_a_name_only_and_keeps_names_when_the_official_is_deleted(self):
         _, game = self.make_game()

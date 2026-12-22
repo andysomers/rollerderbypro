@@ -4,6 +4,10 @@
 
 ## 2026-12-22
 
+### Planning: one position per official per game
+
+In a game an official now holds only one position. The exception is a head (Head Referee or Head Non Skating Official), who may also take one other position, for instance HR and IPR or HNSO and PW. Skating and non-skating positions still never mix. The crew grid no longer offers officials who cannot take the place, and a clear message explains it if the API refuses.
+
 ### Planning: officials belong to one event
 
 There is no shared pool of officials any more. Every official belongs to a single event, so someone who applies to several events has a separate record in each (their derby name only has to be unique within an event). Importing the officials sheet matches only against this event, and "Add by hand…" in the crew grid adds the official to this event only. Existing officials were split per event, with their applications, crews, roles and pins moved along; officials used by no event were dropped. Deleting an event now deletes its officials too.

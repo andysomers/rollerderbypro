@@ -9,7 +9,7 @@ from .models import (
     MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Event, EventCrew, EventCrewMember, EventRole, Official,
     OfficialApplication, PlannedGame,
 )
-from .positions import EVENT_ROLE_NAMES, EVENT_ROLE_SLOTS, KIND, LEGACY_POSITIONS, NAMES, SLOTS
+from .positions import EVENT_ROLE_NAMES, HEAD_POSITIONS, EVENT_ROLE_SLOTS, KIND, LEGACY_POSITIONS, NAMES, SLOTS
 from .purge import contacts_expired
 
 
@@ -272,6 +272,21 @@ class OfficialApplicationSerializer(serializers.ModelSerializer):
         return attrs
 
 
+def check_combination(name, held, position):
+    """One official holds one position per game; only a head (HR, HNSO) may be combined with one other position, never skating with non-skating."""
+    if not held:
+        return
+    mixed = [code for code in held if KIND[code] != KIND[position]]
+    if mixed:
+        raise serializers.ValidationError({'position': f'{name} is already planned as {KIND_WORDS[KIND[mixed[0]]]} official ({mixed[0]}) in this game '
+                                                       f'and cannot also be a {KIND_WORDS[KIND[position]]} official'})
+    if position in held:
+        raise serializers.ValidationError({'position': f'{name} already has {position} in this game'})
+    if len(held) > 1 or not ({position, held[0]} & HEAD_POSITIONS):
+        raise serializers.ValidationError({'position': f'{name} already has {" and ".join(held)} in this game: an official holds one position per game, '
+                                                       f'except a head ({", ".join(sorted(HEAD_POSITIONS))}), who may combine it with one other position'})
+
+
 class CrewAssignmentSerializer(serializers.ModelSerializer):
     gameId = serializers.PrimaryKeyRelatedField(source='game', queryset=PlannedGame.objects.all())
     officialId = serializers.PrimaryKeyRelatedField(
@@ -351,13 +366,7 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
             others = CrewAssignment.objects.filter(game=game, official=official)
             if self.instance is not None:
                 others = others.exclude(pk=self.instance.pk)
-            if others.filter(position=position).exists():
-                raise serializers.ValidationError({'position': 'This official already has this position in the game'})
-            mixed = [a.position for a in others if KIND[a.position] != KIND[position]]
-            if mixed:
-                raise serializers.ValidationError({
-                    'position': f'{official.derby_name} is already planned as {"skating" if KIND[mixed[0]] == "so" else "non-skating"} '
-                                f'official ({mixed[0]}) in this game and cannot also be a {"skating" if KIND[position] == "so" else "non-skating"} official'})
+            check_combination(official.derby_name, [o.position for o in others], position)
         else:
             name = (attrs.get('official_name') or getattr(self.instance, 'official_name', '')).strip()
             if not name:
@@ -365,12 +374,7 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
             same = CrewAssignment.objects.filter(game=game, official__isnull=True, official_name__iexact=name)
             if self.instance is not None:
                 same = same.exclude(pk=self.instance.pk)
-            if same.filter(position=position).exists():
-                raise serializers.ValidationError({'position': f'{name} already has this position in the game'})
-            mixed = [a.position for a in same if KIND[a.position] != KIND[position]]
-            if mixed:
-                raise serializers.ValidationError({'position': f'{name} is already planned as {KIND_WORDS[KIND[mixed[0]]]} official ({mixed[0]}) in this game '
-                                                               f'and cannot also be a {KIND_WORDS[KIND[position]]} official'})
+            check_combination(name, [o.position for o in same], position)
         return attrs
 
 

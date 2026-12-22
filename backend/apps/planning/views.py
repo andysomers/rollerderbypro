@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Exists, F, Max, OuterRef, Q
 from django.utils import timezone
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -20,6 +21,7 @@ from .purge import purge_if_due
 from .models import Charter, CharterSkater, CrewAssignment, CrewChange, Event, EventCrew, Official, OfficialApplication, PlannedGame, RosterEntry
 from .positions import KIND, POSITIONS, SLOTS
 from .serializers import (
+    check_combination,
     CharterSerializer, CharterSkaterSerializer, CrewAssignmentSerializer, EventSerializer, OfficialApplicationSerializer,
     OfficialSerializer, PlannedGameSerializer,
 )
@@ -474,9 +476,12 @@ def crew_revert(request):
                     return crew_conflict(f'{before["officialName"] or "This official"} is no longer in this event, so it was not restored.')
                 values = {'official': official, 'official_name': before['officialName'], 'pronouns': before['pronouns'],
                           'position': before['position'], 'slot': before['slot']}
-                same_person = CrewAssignment.objects.filter(game=game, official=official, position=before['position']).exclude(pk=getattr(current, 'pk', None))
-                if official is not None and same_person.exists():
-                    return crew_conflict(f'{official.derby_name} already has {before["position"]} in this game, so it was not restored.')
+                if official is not None:
+                    try:
+                        check_combination(official.derby_name, list(CrewAssignment.objects.filter(game=game, official=official).exclude(
+                            pk=getattr(current, 'pk', None)).values_list('position', flat=True)), before['position'])
+                    except ValidationError:
+                        return crew_conflict(f'{official.derby_name} already has another position in this game that cannot be combined with {before["position"]}, so it was not restored.')
                 if current is None:
                     restored = CrewAssignment.objects.create(game=game, updated_by_name=actor_name(user), **values)
                 else:

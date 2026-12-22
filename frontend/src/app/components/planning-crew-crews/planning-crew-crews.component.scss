@@ -25,3 +25,8 @@
 .member-pin {
   width: 80px;
 }
+
+.member-add app-select {
+  flex: 0 0 auto;
+  min-width: 160px;
+}

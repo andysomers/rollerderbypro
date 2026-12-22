@@ -8,6 +8,7 @@ import {PlannedGame, ProposalGame, ProposalOptions} from '../../models/planning/
 @Component({
   selector: 'app-planning-crew-proposal',
   templateUrl: './planning-crew-proposal.component.html',
+  styles: ['.proposal > label { display: block; }'],
   changeDetection: ChangeDetectionStrategy.Eager
 })
 export class PlanningCrewProposalComponent {

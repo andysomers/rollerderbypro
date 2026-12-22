@@ -69,7 +69,8 @@
 }
 
 .grid-scroll {
-  flex: 1 1 auto;
+  // As wide as the grid itself (not stretched), so the side panel sits right next to it.
+  flex: 0 1 auto;
   min-width: 0;
   overflow: auto;
   max-height: 80vh;

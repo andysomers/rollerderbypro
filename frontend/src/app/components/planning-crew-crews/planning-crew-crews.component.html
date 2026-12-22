@@ -1,4 +1,4 @@
-<div class="crews" data-testid="crew-crews">
+<div class="crews" data-testid="crew-crews" [class.editable]="canEdit">
   @for (crew of crews; track crew.id) {
     <div class="card crew" data-testid="event-crew">
       <div class="crew-header">
@@ -22,7 +22,6 @@
         <div class="member member-labels list-text-faded">
           <span class="member-name">Official</span>
           <span class="member-position">Position</span>
-          <span class="member-head">Head</span>
           @if (canEdit) {
             <span class="member-remove"></span>
           }
@@ -32,11 +31,6 @@
         <div class="member" data-testid="crew-member">
           <span class="member-name">{{ member.officialName }}</span>
           <span class="member-position">{{ member.position }}</span>
-          <span class="member-head">
-            @if (member.isHead) {
-              head
-            }
-          </span>
           @if (canEdit) {
             <button
               type="button"
@@ -51,7 +45,8 @@
         </div>
       }
       @if (canEdit) {
-        <div class="member-add"><span class="list-text-faded">Add an official</span>
+        <div class="member-add">
+          <span class="member-add-label list-text-faded">Add an official</span>
           <app-planning-official-picker
             data-testid="member-official"
             placeholder="Official…"

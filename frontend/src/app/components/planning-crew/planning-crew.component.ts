@@ -72,7 +72,7 @@ export interface Suggestion {
   choice: CrewChoice;
 }
 
-type SidePanel = 'totals' | 'history' | 'crews' | 'proposal';
+type SidePanel = 'totals' | 'history' | 'crews';
 
 const POLL_SECONDS = 5;
 const NOTICE_SECONDS = 3;
@@ -135,6 +135,8 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   loading = true;
   narrow = false;
   panel: SidePanel = 'totals';
+  /** The crew proposal wizard is open. */
+  proposalOpen = false;
   view: GridView = {all: false, kind: 'so'};
   /** The official whose cells are highlighted (the mouse is over one of their cells). */
   hover?: string;

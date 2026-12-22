@@ -4,20 +4,41 @@ import {PlanningCrewProposalComponent} from './planning-crew-proposal.component'
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
 
+const place = (position: string, slot: number, officialId: number, officialName: string, extra: object = {}) => ({
+  position,
+  slot,
+  officialId,
+  officialName,
+  action: 'add',
+  current: null,
+  ...extra
+});
+
 describe('PlanningCrewProposalComponent', () => {
-  let service: any, notificationService: any, comp: PlanningCrewProposalComponent, changed: any;
+  let service: any, notificationService: any, comp: PlanningCrewProposalComponent, changed: any, closed: any;
+
+  const game = (id: number, time: string) =>
+    ({id, startTime: `2026-04-11T${time}:00`, homeTeamName: 'POD', awayTeamName: 'Wet City'}) as never;
 
   beforeEach(() => {
     service = {
       getCrewProposal: vi.fn().mockReturnValue(
         of([
-          {gameId: 1, crewId: 3, crewName: 'Blue', crewSuggested: true, places: [{position: 'HR', slot: 1}]},
-          {gameId: 2, crewId: 3, crewName: 'Blue', crewSuggested: false, places: []}
+          {
+            gameId: 1,
+            crewId: 3,
+            crewName: 'Blue',
+            crewSuggested: true,
+            places: [place('HR', 1, 10, 'Quagga'), place('OPR', 1, 11, 'Denial')]
+          },
+          {gameId: 2, crewId: 3, crewName: 'Blue', crewSuggested: false, places: [place('HR', 1, 10, 'Quagga')]},
+          {gameId: 3, crewId: 3, crewName: 'Blue', crewSuggested: false, places: [place('HR', 1, 10, 'Quagga')]},
+          {gameId: 4, crewId: 3, crewName: 'Blue', crewSuggested: false, places: []}
         ])
       ),
       acceptCrewProposal: vi
         .fn()
-        .mockReturnValue(of({applied: 1, skipped: [{gameId: 1, position: 'HR', slot: 1, reason: 'This place was changed meanwhile'}]}))
+        .mockReturnValue(of({applied: 3, skipped: [{gameId: 1, position: 'HR', slot: 1, reason: 'Changed meanwhile'}]}))
     };
     notificationService = {show: vi.fn()};
     TestBed.configureTestingModule({
@@ -29,30 +50,80 @@ describe('PlanningCrewProposalComponent', () => {
     });
     comp = TestBed.inject(PlanningCrewProposalComponent);
     comp.eventId = 5;
-    comp.games = [{id: 1, startTime: '2026-04-11T10:00:00', homeTeamName: 'POD', awayTeamName: 'Wet City'} as never];
+    comp.games = [game(1, '10:00'), game(2, '12:00'), game(3, '14:00'), game(4, '16:00')];
+    comp.positions = [
+      {code: 'HR', name: 'Head Referee', kind: 'so', slots: 1},
+      {code: 'OPR', name: 'Outside Pack Referee', kind: 'so', slots: 3}
+    ];
     changed = vi.fn();
+    closed = vi.fn();
     comp.changed.subscribe(changed);
+    comp.closed.subscribe(closed);
   });
 
-  it('makes a proposal with the options that were ticked, and saves nothing', () => {
+  it('makes a proposal with the options that were ticked and saves nothing until the last step', () => {
     comp.toggle('assignCrews');
-    comp.propose();
+    comp.next();
     expect(service.getCrewProposal).toHaveBeenCalledWith(5, {assignCrews: true});
-    expect(comp.proposal?.length).toBe(2);
+    expect(comp.step).toBe('preview');
     expect(service.acceptCrewProposal).not.toHaveBeenCalled();
   });
 
-  it('accepts the games that have something to propose and says what was skipped', () => {
-    comp.propose();
-    comp.acceptAll();
-    expect(service.acceptCrewProposal).toHaveBeenCalledWith(5, [1], {});
-    expect(comp.skipped).toEqual(['04-11 POD - Wet City HR 1: This place was changed meanwhile']);
-    expect(changed).toHaveBeenCalled();
-    expect(comp.proposal).toBeUndefined();
+  it('shows the places as columns in position order and ticks the games that have something to accept', () => {
+    comp.next();
+    expect(comp.columns.map(c => c.label)).toEqual(['HR', 'OPR 1']);
+    expect([...comp.selected]).toEqual([1, 2, 3]);
   });
 
-  it('accepts one game', () => {
-    comp.accept([2]);
-    expect(service.acceptCrewProposal).toHaveBeenCalledWith(5, [2], {});
+  it('goes through the steps and back', () => {
+    comp.next();
+    comp.next();
+    expect(comp.step).toBe('totals');
+    comp.next();
+    expect(comp.step).toBe('accept');
+    comp.back();
+    expect(comp.step).toBe('totals');
+  });
+
+  it('totals the officials as they would be and warns for three games in a row', () => {
+    comp.entries = [{id: 90, gameId: 4, officialId: 12, officialName: 'Mosh', position: 'HR', slot: 1} as never];
+    comp.next();
+    expect(comp.officialTotals.map(t => [t.name, t.before, t.after, t.inARow])).toEqual([
+      ['Denial', 0, 1, 1],
+      ['Mosh', 1, 1, 1],
+      ['Quagga', 0, 3, 3]
+    ]);
+    expect(comp.officialTotals.filter(t => comp.warns(t)).map(t => t.name)).toEqual(['Quagga']);
+    comp.toggleGame(2);
+    expect(comp.officialTotals.find(t => t.name === 'Quagga')?.inARow).toBe(1);
+    expect(comp.warningCount).toBe(0);
+  });
+
+  it('counts a replaced official out of the totals', () => {
+    service.getCrewProposal.mockReturnValue(
+      of([
+        {
+          gameId: 1,
+          crewId: 3,
+          crewName: 'Blue',
+          crewSuggested: false,
+          places: [place('HR', 1, 10, 'Quagga', {action: 'replace', current: {id: 90, version: 1}})]
+        }
+      ])
+    );
+    comp.entries = [{id: 90, gameId: 1, officialId: 12, officialName: 'Mosh', position: 'HR', slot: 1} as never];
+    comp.next();
+    expect(comp.officialTotals.map(t => [t.name, t.before, t.after])).toEqual([['Quagga', 0, 1]]);
+    expect(comp.replaceCount).toBe(1);
+  });
+
+  it('accepts only the ticked games, reports what was skipped and closes, so the wizard can be run again', () => {
+    comp.next();
+    comp.toggleGame(3);
+    comp.accept();
+    expect(service.acceptCrewProposal).toHaveBeenCalledWith(5, [1, 2], {});
+    expect(notificationService.show).toHaveBeenCalledTimes(2);
+    expect(changed).toHaveBeenCalled();
+    expect(closed).toHaveBeenCalled();
   });
 });

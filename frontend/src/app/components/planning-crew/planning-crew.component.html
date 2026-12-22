@@ -39,7 +39,9 @@
         <span class="swatch choice-first"></span> first choice <span class="swatch choice-second"></span> second choice
         <span class="swatch choice-not-applied"></span> did not apply
       </div>
-      @if (!canEdit) {
+      @if (canEdit) {
+        <button type="button" class="button-secondary" data-testid="open-proposal" (click)="proposalOpen = true">Generate crews…</button>
+      } @else {
         <div class="list-text-faded" data-testid="crew-view-only">View only</div>
       }
     </div>
@@ -211,24 +213,15 @@
           >
             Crews
           </button>
-          @if (canEdit) {
-            <button
-              type="button"
-              class="toggle-button"
-              data-testid="panel-proposal"
-              [class.active]="panel === 'proposal'"
-              (click)="showPanel('proposal')"
-            >
-              Proposal
-            </button>
-          }
         </div>
         @switch (panel) {
           @case ('totals') {
             @if (canEdit) {
               <div class="hand-add">
                 @if (handName === undefined) {
-                  <button type="button" class="button-secondary" data-testid="totals-hand" (click)="startHand()">Add official by hand…</button>
+                  <button type="button" class="button-secondary" data-testid="totals-hand" (click)="startHand()">
+                    Add official by hand…
+                  </button>
                 } @else {
                   <input
                     type="text"
@@ -245,7 +238,15 @@
                     <div class="field-error" data-testid="totals-hand-error">{{ handError }}</div>
                   }
                   <div class="editor-actions">
-                    <button type="button" class="button-secondary" data-testid="totals-hand-add" [disabled]="!handName.trim()" (click)="addByHand()">Add</button>
+                    <button
+                      type="button"
+                      class="button-secondary"
+                      data-testid="totals-hand-add"
+                      [disabled]="!handName.trim()"
+                      (click)="addByHand()"
+                    >
+                      Add
+                    </button>
                     <button type="button" class="button-secondary" data-testid="totals-hand-cancel" (click)="cancelHand()">Cancel</button>
                   </div>
                 }
@@ -272,9 +273,6 @@
               [canEdit]="canEdit"
               (changed)="load()"
             ></app-planning-crew-crews>
-          }
-          @case ('proposal') {
-            <app-planning-crew-proposal [eventId]="eventId" [games]="games" (changed)="load()"></app-planning-crew-proposal>
           }
         }
       </div>
@@ -313,4 +311,14 @@
       </div>
     </form>
   </div>
+}
+@if (proposalOpen) {
+  <app-planning-crew-proposal
+    [eventId]="eventId"
+    [games]="games"
+    [entries]="entries"
+    [positions]="positions"
+    (changed)="load()"
+    (closed)="proposalOpen = false"
+  ></app-planning-crew-proposal>
 }

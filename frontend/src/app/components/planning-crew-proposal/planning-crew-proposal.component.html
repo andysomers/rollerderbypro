@@ -1,47 +1,165 @@
-<div class="proposal" data-testid="crew-proposal">
-  <label
-    ><input type="checkbox" data-testid="proposal-assign" [checked]="!!options.assignCrews" (change)="toggle('assignCrews')" /> Suggest a
-    crew for games without one</label
-  >
-  <label
-    ><input type="checkbox" data-testid="proposal-replace" [checked]="!!options.replace" (change)="toggle('replace')" /> Also replace places
-    that are filled</label
-  >
-  <button type="button" class="button-secondary" data-testid="make-proposal" (click)="propose()">Make a proposal</button>
-  @if (proposal) {
-    @if (proposal.length === 0) {
-      <div class="list-text-message" data-testid="proposal-empty">Nothing to propose. Put games in a crew with members first.</div>
-    } @else {
-      <button type="button" class="button-secondary" data-testid="accept-all" (click)="acceptAll()">Accept all</button>
-      <div class="list">
-        @for (game of proposal; track game.gameId) {
-          <div class="list-item-secondary" data-testid="proposal-game">
-            <div class="list-text-secondary">
-              <div>
-                {{ gameName(game.gameId) }} ({{ game.crewName }}
-                @if (game.crewSuggested) {
-                  , suggested
+<div class="dialog-glass-pane" data-testid="crew-proposal">
+  <div class="dialog">
+    <div class="dialog-header">
+      Generate crews
+      <div class="dialog-close">
+        <button type="button" class="button-icon-secondary" aria-label="Close" data-testid="wizard-close" (click)="closed.emit()">
+          <app-icon name="close"></app-icon>
+        </button>
+      </div>
+    </div>
+    <div class="steps">
+      @for (s of steps; track s.step; let i = $index) {
+        <div class="step" [attr.data-testid]="'step-' + s.step" [class.active]="step === s.step" [class.done]="i < stepIndex">
+          {{ i + 1 }}. {{ s.label }}
+        </div>
+      }
+    </div>
+    <div class="dialog-content">
+      @switch (step) {
+        @case ('options') {
+          <div class="options">
+            <input
+              type="checkbox"
+              id="opt-assign"
+              data-testid="proposal-assign"
+              [checked]="!!options.assignCrews"
+              (change)="toggle('assignCrews')"
+            />
+            <label for="opt-assign">Suggest a crew for games without one</label>
+            <input
+              type="checkbox"
+              id="opt-replace"
+              data-testid="proposal-replace"
+              [checked]="!!options.replace"
+              (change)="toggle('replace')"
+            />
+            <label for="opt-replace">Also replace places that are filled</label>
+          </div>
+        }
+        @case ('preview') {
+          @if (proposal.length === 0) {
+            <div class="list-text-message" data-testid="proposal-empty">Nothing to propose. Put games in a crew with members first.</div>
+          } @else {
+            <div class="preview-scroll">
+              <div class="preview-row head" [style.grid-template-columns]="gridColumns">
+                <input
+                  type="checkbox"
+                  aria-label="Select all games"
+                  data-testid="select-all"
+                  [checked]="allSelected"
+                  (change)="selectAll(!allSelected)"
+                />
+                <div>Time</div>
+                <div>Game</div>
+                <div>Crew</div>
+                @for (column of columns; track column.label) {
+                  <div>{{ column.label }}</div>
                 }
-                )
               </div>
-              @for (place of game.places; track place.position + place.slot) {
-                <div class="list-text-faded" data-testid="proposal-place">
-                  {{ place.position }} {{ place.slot }}: {{ place.officialName }}
-                  @if (place.action === 'replace') {
-                    (replaces {{ place.current?.officialName }})
+              @for (game of proposal; track game.gameId) {
+                <div
+                  class="preview-row"
+                  data-testid="proposal-game"
+                  [class.off]="!isSelected(game.gameId)"
+                  [style.grid-template-columns]="gridColumns"
+                >
+                  <input
+                    type="checkbox"
+                    data-testid="accept-game"
+                    [attr.aria-label]="'Accept ' + gameName(game.gameId)"
+                    [disabled]="!hasChanges(game)"
+                    [checked]="isSelected(game.gameId)"
+                    (change)="toggleGame(game.gameId)"
+                  />
+                  <div>{{ gameTime(game.gameId) }}</div>
+                  <div>{{ gameTeams(game.gameId) }}</div>
+                  <div>
+                    <span [class.suggested]="game.crewSuggested" [attr.title]="game.crewSuggested ? 'Suggested crew' : null">{{
+                      game.crewName
+                    }}</span>
+                  </div>
+                  @for (column of columns; track column.label) {
+                    <div data-testid="proposal-place">
+                      @if (placeOf(game, column); as place) {
+                        @if (place.action === 'replace') {
+                          <span class="replaced">{{ place.current?.officialName }}</span>
+                        }
+                        <span class="add">{{ place.officialName }}</span>
+                      }
+                    </div>
                   }
                 </div>
               }
             </div>
-            <div class="list-icons">
-              <button type="button" class="button-secondary" data-testid="accept-game" (click)="accept([game.gameId])">Accept</button>
+          }
+        }
+        @case ('totals') {
+          <div class="totals-row head">
+            <div>Official</div>
+            <div>Games now</div>
+            <div>Games after</div>
+            <div>Most in a row</div>
+            <div></div>
+          </div>
+          @for (total of officialTotals; track total.key) {
+            <div class="totals-row" data-testid="wizard-total">
+              <div>{{ total.name }}</div>
+              <div>{{ total.before }}</div>
+              <div>{{ total.after }}</div>
+              <div>{{ total.inARow }}</div>
+              <div>
+                @if (warns(total)) {
+                  <span class="warning" data-testid="in-a-row-warning">⚠ {{ total.inARow }} games in a row</span>
+                }
+              </div>
             </div>
+          } @empty {
+            <div class="list-text-message">Nobody is planned yet.</div>
+          }
+        }
+        @case ('accept') {
+          <div class="summary" data-testid="accept-summary">
+            <div>Games</div>
+            <div data-testid="summary-games">{{ chosen.length }}</div>
+            <div>Places filled</div>
+            <div data-testid="summary-places">{{ placeCount - replaceCount }}</div>
+            <div>Places replaced</div>
+            <div data-testid="summary-replaced">{{ replaceCount }}</div>
+            <div>Crews suggested</div>
+            <div data-testid="summary-crews">{{ crewCount }}</div>
+            <div>Officials with a warning</div>
+            <div data-testid="summary-warnings">{{ warningCount }}</div>
           </div>
         }
-      </div>
-    }
-  }
-  @for (line of skipped; track $index) {
-    <div class="field-error" data-testid="proposal-skipped">{{ line }}</div>
-  }
+      }
+    </div>
+    <div class="dialog-actions">
+      @if (step === 'accept') {
+        <button
+          type="button"
+          class="button-primary"
+          data-testid="wizard-accept"
+          [disabled]="busy || chosen.length === 0"
+          (click)="accept()"
+        >
+          Accept selected
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="button-primary"
+          data-testid="wizard-next"
+          [disabled]="busy || (step === 'preview' && chosen.length === 0)"
+          (click)="next()"
+        >
+          Next
+        </button>
+      }
+      @if (step !== 'options') {
+        <button type="button" class="button-secondary" data-testid="wizard-back" (click)="back()">Back</button>
+      }
+      <button type="button" class="button-secondary" (click)="closed.emit()">Cancel</button>
+    </div>
+  </div>
 </div>

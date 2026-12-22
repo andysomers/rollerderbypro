@@ -6,6 +6,8 @@
 
 .crew:not(:last-child) {
   border-bottom: 6px solid rgba(128, 128, 128, 0.6);
+  margin-bottom: 16px;
+  padding-bottom: 28px;
 }
 
 .crew {
@@ -50,6 +52,16 @@
 
 .member-remove {
   flex: 0 0 32px;
+  box-sizing: border-box;
+  width: 32px;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* The header row uses the same column widths as the rows, in one plain weight. */
+.member-labels span {
+  font-weight: normal;
 }
 
 .member-add {

@@ -33,9 +33,7 @@
           <span class="member-name">{{ member.officialName }}</span>
           <span class="member-position">{{ member.position }}</span>
           <span class="member-head">
-            @if (canEdit) {
-              <input type="checkbox" data-testid="member-head" aria-label="Head" [checked]="member.isHead" (change)="toggleHead(member)" />
-            } @else if (member.isHead) {
+            @if (member.isHead) {
               head
             }
           </span>

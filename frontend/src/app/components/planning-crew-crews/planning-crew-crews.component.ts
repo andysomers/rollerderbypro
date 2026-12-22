@@ -95,10 +95,6 @@ export class PlanningCrewCrewsComponent {
     this.run(this.planningService.deleteCrewMember(member.id));
   }
 
-  public toggleHead(member: EventCrewMember): void {
-    this.run(this.planningService.updateCrewMember(member.id, {isHead: !member.isHead}));
-  }
-
   private run(
     request: {subscribe: (observer: {next: () => void; error: (e: {error?: unknown}) => void}) => unknown},
     after?: () => void

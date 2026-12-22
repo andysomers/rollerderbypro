@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from apps.users.scopes import Scope
 
 from .models import CrewAssignment, CrewChange, EventCrew, EventCrewMember, EventRole, GameCrew, Official
-from .positions import KIND, SLOTS
+from .positions import HEAD_POSITIONS, KIND, SLOTS
 from .proposal import build_proposal
 from .serializers import EventCrewMemberSerializer, EventCrewSerializer, EventRoleSerializer
 from .views import (
@@ -66,7 +66,7 @@ def event_crew_members(request):
         return qs if event_id is None else qs.filter(crew__event_id=event_id)
 
     def describe(member):
-        extras = ', '.join(x for x in ('head' if member.is_head else '', f'pinned to {member.pin_slot}' if member.pin_slot else '') if x)
+        extras = ', '.join(x for x in ('head' if member.position in HEAD_POSITIONS else '', f'pinned to {member.pin_slot}' if member.pin_slot else '') if x)
         return f'{member.official_name} as {member.position}{f" ({extras})" if extras else ""} in crew {member.crew.name}'
 
     def after_save(user, member, previous):

@@ -57,11 +57,12 @@ class EventCrewsTest(CrewTestCase):
         self.assertEqual(renamed.data['name'], 'Fruit Loops')
 
         ann = self.official('Ann', ['HR'])
-        self.assertEqual(self.member(first, ann, 'HR', isHead=True).status_code, 201)
+        self.assertEqual(self.member(first, ann, 'HR').status_code, 201)
         self.assertEqual(self.member(second, ann, 'HR').status_code, 201)  # shared between crews: "1.5 crews"
         crews = {c['name']: c for c in self.client.get(f'{BASE}/event-crews/?eventId={self.event["id"]}').data}
         self.assertEqual([m['officialName'] for m in crews['Fruit Loops']['members']], ['Ann'])
-        self.assertTrue(crews['Fruit Loops']['members'][0]['isHead'])
+        self.assertTrue(crews['Fruit Loops']['members'][0]['isHead'])  # HR is a head
+        self.assertFalse(self.member(first, self.official('Opal', ['OPR']), 'OPR').data['isHead'])  # nobody else is
         self.assertEqual(len(crews['The Lemon Squad']['members']), 1)
 
         self.client.delete(f'{BASE}/event-crews/?id={second}')

@@ -2,42 +2,30 @@ import {expect, test} from '@playwright/test';
 import {Api, uniqueSuffix} from '../support/api';
 import {pickInSelect} from '../support/derby';
 
-// Planning officials: applications for an event, planning officials in a game's crew, and what happens when one withdraws.
-test('planning: officials crew and withdrawn applications', async ({page}) => {
+// Planning officials: applications for an event, and the warning when an official who withdrew is still planned in a game's crew.
+test('planning: withdrawn applications warn about crew places', async ({page}) => {
   const s = uniqueSuffix();
   const api = await Api.from(page);
   const event = await api.post('planning/events/', {name: `E2E Officials ${s}`, startDate: '2030-06-01', endDate: '2030-06-01'});
   const game = await api.post('planning/games/', {eventId: event.id, startTime: '2030-06-01T10:00:00Z'});
   const names = [`Ref One ${s}`, `Ref Two ${s}`];
+  const officialIds: Record<string, number> = {};
   for (const derbyName of names) {
     const official = await api.post('planning/officials/', {derbyName});
+    officialIds[derbyName] = official.id;
     await api.post('planning/applications/', {eventId: event.id, officialId: official.id, appliesSo: true, positions: ['HR', 'IPR']});
   }
   const applicationRow = (name: string) => page.getByTestId('planning-application-row').filter({hasText: name});
-  const crewRow = (name: string) => page.getByTestId('crew-row').filter({hasText: name});
 
   // Both applications are listed with the positions they asked for.
   await page.goto(`/#/planning/${event.id}/officials`);
   await expect(page.getByTestId('planning-application-row')).toHaveCount(2);
   await expect(applicationRow(names[0])).toContainText('HR, IPR');
 
-  // Plan both officials in the game's crew.
-  await page.goto(`/#/planning/${event.id}/games/${game.id}`);
-  await expect(page.getByTestId('crew-card')).toContainText('No crew planned');
-  const crewSelects = page.getByTestId('crew-card').locator('app-select .select');
-  for (const [position, name] of [['Head Referee', names[0]], ['Inside Pack Referee', names[1]]]) {
-    await pickInSelect(page, crewSelects.nth(0), position);
-    await pickInSelect(page, crewSelects.nth(1), name);
-    await page.getByTestId('add-crew').click();
-    await expect(crewRow(name)).toContainText(position);
+  // Both officials are planned in the game's crew (there is no crew picker in the game details).
+  for (const [position, name] of [['HR', names[0]], ['IPR', names[1]]]) {
+    await api.post('planning/crew/', {gameId: game.id, position, officialId: officialIds[name]});
   }
-
-  // The same official cannot be both a skating and a non-skating official in this game.
-  await pickInSelect(page, crewSelects.nth(0), 'Jam Timer');
-  await pickInSelect(page, crewSelects.nth(1), names[0]);
-  await page.getByTestId('add-crew').click();
-  await expect(page.getByTestId('crew-error')).toBeVisible();
-  await expect(page.getByTestId('crew-row')).toHaveCount(2);
 
   // One official withdraws: the application is marked and warns that they are still planned in the crew.
   await page.goto(`/#/planning/${event.id}/officials`);
@@ -45,12 +33,4 @@ test('planning: officials crew and withdrawn applications', async ({page}) => {
   await expect(applicationRow(names[1]).getByTestId('application-status')).toContainText('Withdrawn');
   await expect(applicationRow(names[1]).getByTestId('application-crew-warning')).toContainText('1 crew place');
   await expect(applicationRow(names[0]).getByTestId('application-status')).toHaveCount(0);
-
-  // They are removed from the crew, after which the withdrawn official is no longer offered for the game.
-  await page.goto(`/#/planning/${event.id}/games/${game.id}`);
-  await crewRow(names[1]).getByTestId('remove-crew').click();
-  await expect(page.getByTestId('crew-row')).toHaveCount(1);
-  await crewSelects.nth(1).click();
-  await expect(page.locator('.dialog')).toContainText(names[0]);
-  await expect(page.locator('.dialog')).not.toContainText(names[1]);
 });

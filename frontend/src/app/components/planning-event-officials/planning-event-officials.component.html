@@ -16,11 +16,20 @@
             >
               <div class="list-text-secondary">
                 <div>
-                  {{ officialName(application.officialId) }}
+                  @if (canEdit) {
+                    <button type="button" class="link" data-testid="application-name" title="Edit notes" (click)="openNotes(application)">
+                      {{ officialName(application.officialId) }}
+                    </button>
+                  } @else {
+                    {{ officialName(application.officialId) }}
+                  }
                   @if (application.status !== 'active') {
                     <span data-testid="application-status">({{ statusText(application) }})</span>
                   }
                 </div>
+                @if (application.statusNote) {
+                  <div class="list-text-faded" data-testid="application-notes">{{ application.statusNote }}</div>
+                }
                 <div class="list-text-faded">{{ positionNames(application.positions) }}</div>
                 @if (application.status !== 'active' && application.crewCount > 0) {
                   <div class="field-error" data-testid="application-crew-warning">
@@ -52,20 +61,6 @@
                 </div>
               }
             </div>
-            @if (canEdit && application.status !== 'active') {
-              <div class="form">
-                <div class="field">
-                  <label class="field-label">Reason (optional)</label>
-                  <input
-                    type="text"
-                    class="field-text"
-                    data-testid="status-note"
-                    [value]="application.statusNote"
-                    (change)="setStatusNote(application, $event)"
-                  />
-                </div>
-              </div>
-            }
           }
           @if (applications.length === 0) {
             <div class="list-item-secondary"><div class="list-text-message">No officials yet</div></div>
@@ -75,3 +70,37 @@
     </div>
   }
 </div>
+@if (notesDialog; as dialog) {
+  <div class="dialog-glass-pane">
+    <form class="dialog" (submit)="$event.preventDefault(); saveNotes()">
+      <div class="dialog-header">
+        {{ officialName(dialog.application.officialId) }}{{ dialog.status ? ': ' + statusTexts[dialog.status] : ': notes' }}
+        <div class="dialog-close">
+          <button type="button" class="button-icon-secondary" (click)="notesDialog = undefined"><app-icon name="close"></app-icon></button>
+        </div>
+      </div>
+      <div class="dialog-content">
+        <div class="field">
+          <label class="field-label">Notes (optional)</label>
+          <input
+            type="text"
+            class="field-text"
+            aria-label="Notes"
+            data-testid="status-note"
+            maxlength="200"
+            autofocus
+            [value]="dialog.notes"
+            (input)="onNotesInput($event)"
+          />
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="button-primary" data-testid="save-notes">Save</button>
+        @if (dialog.application.statusNote) {
+          <button type="button" class="button-secondary" data-testid="remove-notes" (click)="removeNotes()">Remove notes</button>
+        }
+        <button type="button" class="button-secondary" (click)="notesDialog = undefined">Cancel</button>
+      </div>
+    </form>
+  </div>
+}

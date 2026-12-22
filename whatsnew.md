@@ -2,6 +2,12 @@
 
 <!-- Newest first. One "## YYYY-MM-DD" heading per merge date, one "### Feature" heading per change under it. Only functionality changes, not dependency updates or tests. -->
 
+## 2026-12-22
+
+### Planning: notes on officials
+
+Every official who applied for an event can now have notes. Click the official's name to add, edit or remove them, also for active officials. Choosing Withdrawn or Not considered opens a small overlay with an optional note instead of leaving a reason field on the page.
+
 ## 2026-12-21
 
 ### Planning: fixes after review

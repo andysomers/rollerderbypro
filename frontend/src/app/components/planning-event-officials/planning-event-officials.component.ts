@@ -6,13 +6,7 @@ import {NotificationService} from '../../services/notification.service';
 import {PageService} from '../../services/page.service';
 import {Message} from '../../models/message';
 import {Action} from '../../models/action';
-import {
-  APPLICATION_STATUS_TEXT,
-  ApplicationStatus,
-  Official,
-  OfficialApplication,
-  PlanningEvent
-} from '../../models/planning/planning';
+import {APPLICATION_STATUS_TEXT, ApplicationStatus, Official, OfficialApplication, PlanningEvent} from '../../models/planning/planning';
 import {SelectInfo} from '../../models/select-info';
 import {RouterTools} from '../../tools/router.tools';
 import {LoadingComponent} from '../loading/loading.component';
@@ -78,18 +72,52 @@ export class PlanningEventOfficialsComponent implements OnInit {
     return codes.join(', ');
   }
 
+  readonly statusTexts = APPLICATION_STATUS_TEXT;
   readonly statuses: ApplicationStatus[] = ['active', 'withdrawn', 'not-considered'];
   statusRenderer = (status: unknown) => SelectInfo.of([APPLICATION_STATUS_TEXT[status as ApplicationStatus] ?? '']);
 
   public statusText(application: OfficialApplication): string {
-    return APPLICATION_STATUS_TEXT[application.status] + (application.statusNote ? `: ${application.statusNote}` : '');
+    return APPLICATION_STATUS_TEXT[application.status];
   }
+
+  /** The notes dialog: opened when an official is withdrawn or not considered (status set) and from the official's name. */
+  notesDialog?: {application: OfficialApplication; status?: ApplicationStatus; notes: string};
 
   public setStatus(application: OfficialApplication, status: ApplicationStatus | undefined): void {
     if (!status || status === application.status) {
       return;
     }
-    this.planningService.updateApplication(application.id, {status}).subscribe({
+    if (status === 'active') {
+      this.saveStatus(application, {status});
+    } else {
+      this.notesDialog = {application, status, notes: application.statusNote};
+    }
+  }
+
+  public openNotes(application: OfficialApplication): void {
+    if (this.canEdit) {
+      this.notesDialog = {application, notes: application.statusNote};
+    }
+  }
+
+  public onNotesInput(event: Event): void {
+    this.notesDialog!.notes = (event.target as HTMLInputElement).value;
+  }
+
+  public saveNotes(): void {
+    const {application, status, notes} = this.notesDialog!;
+    this.notesDialog = undefined;
+    this.saveStatus(application, status ? {status, statusNote: notes.trim()} : {statusNote: notes.trim()});
+  }
+
+  public removeNotes(): void {
+    const {application} = this.notesDialog!;
+    this.notesDialog = undefined;
+    this.saveStatus(application, {statusNote: ''});
+  }
+
+  private saveStatus(application: OfficialApplication, changes: {status?: ApplicationStatus; statusNote?: string}): void {
+    this.planningService.updateApplication(application.id, changes).subscribe({
       next: updated => {
         this.applications = this.applications.map(a => (a.id === updated.id ? updated : a));
         if (updated.status !== 'active' && updated.crewCount > 0) {
@@ -100,15 +128,7 @@ export class PlanningEventOfficialsComponent implements OnInit {
           );
         }
       },
-      error: () => this.notificationService.show(Message.error('Failed to change the status'))
-    });
-  }
-
-  public setStatusNote(application: OfficialApplication, event: Event): void {
-    const statusNote = (event.target as HTMLInputElement).value;
-    this.planningService.updateApplication(application.id, {statusNote}).subscribe({
-      next: updated => (this.applications = this.applications.map(a => (a.id === updated.id ? updated : a))),
-      error: () => this.notificationService.show(Message.error('Failed to save the reason'))
+      error: () => this.notificationService.show(Message.error('Failed to save the status or notes'))
     });
   }
 

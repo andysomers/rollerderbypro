@@ -68,9 +68,24 @@ describe('PlanningEventOfficialsComponent', () => {
   it('marks an application as withdrawn and warns when that official is still in a crew', () => {
     const comp = configure();
     comp.setStatus(comp.applications[0], 'withdrawn');
-    expect(service.updateApplication).toHaveBeenCalledWith(8, {status: 'withdrawn'});
+    expect(comp.notesDialog?.status).toBe('withdrawn');
+    expect(service.updateApplication).not.toHaveBeenCalled();
+    comp.notesDialog!.notes = ' Injured ';
+    comp.saveNotes();
+    expect(service.updateApplication).toHaveBeenCalledWith(8, {status: 'withdrawn', statusNote: 'Injured'});
     expect(comp.applications[0].status).toBe('withdrawn');
     expect(notificationService.show).toHaveBeenCalled();
+  });
+
+  it('edits and removes the notes of an active official from the name', () => {
+    const comp = configure();
+    comp.openNotes(comp.applications[0]);
+    comp.notesDialog!.notes = 'Prefers evenings';
+    comp.saveNotes();
+    expect(service.updateApplication).toHaveBeenCalledWith(8, {statusNote: 'Prefers evenings'});
+    comp.openNotes(comp.applications[0]);
+    comp.removeNotes();
+    expect(service.updateApplication).toHaveBeenCalledWith(8, {statusNote: ''});
   });
 
   it('removes an application', () => {

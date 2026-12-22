@@ -267,6 +267,17 @@ describe('PlanningCrewComponent', () => {
     expect(comp.othersEdited).toBe(false);
   });
 
+  it('does not take your own save for someone else\'s change when a poll is on its way', () => {
+    configure();
+    let answer: (feed: unknown) => void = () => undefined;
+    service.getEventChanges.mockReturnValueOnce({subscribe: (observer: {next: (feed: unknown) => void}) => (answer = observer.next)});
+    comp.poll();
+    comp.openEditor(1, row('OPR'));
+    comp.pick(officials[1] as never);
+    answer({changes: [{id: 9, gameId: 1, by: 'Me', text: 'added Zebra as OPR 1', at: '', after: {position: 'OPR', slot: 1}}], cursor: 9});
+    expect(comp.othersEdited).toBe(false);
+  });
+
   it('keeps their change when you choose to', () => {
     configure();
     service.updateCrew.mockReturnValueOnce(throwError(() => ({status: 409, error: {message: 'Changed by Ann', current: null}})));

@@ -152,6 +152,8 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   private pollBusy = false;
   /** True while the grid is being loaded again: a poll then would see your own change as someone else's. */
   private reloading = false;
+  /** Saves of yours that are on their way: a poll meanwhile could see them as someone else's changes. */
+  private saving = 0;
   private noticeTimer?: ReturnType<typeof setTimeout>;
   private loadSubscription?: Subscription;
   /** Counts the loads: an answer to a poll that started before a load is out of date (the load sets the cursor again). */
@@ -229,7 +231,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
 
   /** Looks for changes by others; when there are any, the grid is loaded again and the cells that changed show it. */
   public poll(): void {
-    if (this.loading || this.reloading || this.pollBusy) {
+    if (this.loading || this.reloading || this.saving > 0 || this.pollBusy) {
       return;
     }
     this.pollBusy = true;
@@ -512,11 +514,15 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       return;
     }
     const entry = editor.entry;
+    this.saving++;
+    this.generation++; // a poll already on its way may see this save: its answer is out of date
     const done = () => {
+      this.saving--;
       this.editor = undefined;
       this.load();
     };
     const failed = (error: {status?: number; error?: {message?: string; current?: CrewAssignment | null} & Record<string, unknown>}) => {
+      this.saving--;
       if (error?.status === 409) {
         editor.conflict = {
           message: error.error?.message ?? 'Someone else just changed this cell.',

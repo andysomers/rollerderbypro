@@ -1,7 +1,11 @@
 .crews {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 20px;
+}
+
+.crew:not(:last-child) {
+  border-bottom: 6px solid rgba(128, 128, 128, 0.6);
 }
 
 .crew {

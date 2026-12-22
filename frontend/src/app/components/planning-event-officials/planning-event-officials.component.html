@@ -23,7 +23,7 @@
                   } @else {
                     {{ officialName(application.officialId) }}
                   }
-                  @if (application.status !== 'active') {
+                  @if (!canEdit && application.status !== 'active') {
                     <span data-testid="application-status">({{ statusText(application) }})</span>
                   }
                 </div>

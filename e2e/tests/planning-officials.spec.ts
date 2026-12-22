@@ -32,7 +32,8 @@ test('planning: withdrawn applications warn about crew places', async ({page}) =
   await page.locator('.dialog').getByText('Withdrawn', {exact: true}).first().click();
   await page.getByTestId('status-note').fill('Injured');
   await page.getByTestId('save-notes').click();
-  await expect(applicationRow(names[1]).getByTestId('application-status')).toContainText('Withdrawn');
+  await expect(applicationRow(names[1]).getByTestId('application-status')).toHaveCount(0);
+  await expect(applicationRow(names[1]).locator('.status-select')).toContainText('Withdrawn');
   await expect(applicationRow(names[1]).getByTestId('application-notes')).toHaveText('Injured');
   await expect(applicationRow(names[1]).getByTestId('application-crew-warning')).toContainText('1 crew place');
   await expect(applicationRow(names[0]).getByTestId('application-status')).toHaveCount(0);

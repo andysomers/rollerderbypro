@@ -6,7 +6,7 @@
 
 ### Planning: notes on officials
 
-Every official who applied for an event can now have notes. Click the official's name to add, edit or remove them, also for active officials. Choosing Withdrawn or Not considered opens a small overlay with an optional note instead of leaving a reason field on the page.
+Every official who applied for an event can now have notes. Click the official's name to add, edit or remove them, also for active officials. Choosing Withdrawn or Not considered opens a small overlay with an optional note instead of leaving a reason field on the page. The status is no longer repeated in brackets behind the name, the status dropdown already shows it.
 
 ## 2026-12-21
 

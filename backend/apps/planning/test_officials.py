@@ -1,5 +1,9 @@
 """Planning: the official pool, applications and game crews (skating and non-skating officials are never mixed)."""
+from unittest import mock
+
 from rest_framework import status
+
+from apps.users.scopes import Scope
 
 from .models import Official
 from .tests import BASE, PlanningTestCase
@@ -56,6 +60,15 @@ class OfficialPoolTest(OfficialsTestCase):
         bad = self.client.post(f'{BASE}/applications/', {**body, 'officialId': other['id'], 'positions': ['NOPE']}, format='json')
         self.assertEqual(bad.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(len(self.client.get(f'{BASE}/applications/?eventId={event["id"]}').data), 1)
+
+    def test_a_view_only_organiser_does_not_see_the_applicants_email(self):
+        event = self.make_event()
+        official = self.make_official('Quagga')
+        self.client.post(f'{BASE}/applications/', {'eventId': event['id'], 'officialId': official['id'], 'appliesNso': True, 'email': 'q@example.com'}, format='json')
+        url = f'{BASE}/applications/?eventId={event["id"]}'
+        self.assertEqual(self.client.get(url).data[0]['email'], 'q@example.com')
+        with mock.patch('apps.planning.views.get_scopes_for_user', return_value=[Scope.PLANNING_READ]):
+            self.assertEqual(self.client.get(url).data[0]['email'], '')
 
 
 class CrewTest(OfficialsTestCase):

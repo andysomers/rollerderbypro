@@ -1,4 +1,5 @@
 """Planning: importing officials and rosters from a public master sheet (the network is replaced by sample rows)."""
+import datetime
 from unittest import mock
 
 from rest_framework import status
@@ -333,6 +334,16 @@ class IgrfImportTest(ImportTestCase):
         self.assertTrue(response.data['rosterKept'])
         self.assertEqual(RosterEntry.objects.filter(side='home').count(), 2)  # an existing roster is not touched by importing again
         self.assertEqual(RosterEntry.objects.filter(side='away').count(), 2)
+
+    def test_importing_again_keeps_the_start_time_and_venue_edited_by_hand(self):
+        event = self.make_event()
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'], timeZone='Europe/Brussels')
+        PlannedGame.objects.update(venue='Hall B', start_time=datetime.datetime(2026, 3, 8, 15, 0, tzinfo=datetime.timezone.utc))
+        with fake_sheets({'2': igrf_rows()}, tabs=self.TABS):
+            self.post_import('igrf', event['id'], timeZone='Europe/Brussels')
+        game = PlannedGame.objects.get()
+        self.assertEqual((game.venue, game.start_time.isoformat()), ('Hall B', '2026-03-08T15:00:00+00:00'))
 
     def test_the_same_two_teams_meeting_twice_are_two_games(self):
         event = self.make_event()

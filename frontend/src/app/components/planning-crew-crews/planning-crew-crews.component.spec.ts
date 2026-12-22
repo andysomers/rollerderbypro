@@ -51,7 +51,7 @@ describe('PlanningCrewCrewsComponent', () => {
     expect(service.updateEventCrew).toHaveBeenCalledWith(3, {name: 'Red'});
   });
 
-  it('adds an official to a crew for a position, and makes them head or pins them', () => {
+  it('adds an official to a crew for a position and makes them head', () => {
     comp.setOfficial(crew, 4);
     expect(comp.canAdd(crew)).toBe(false);
     comp.setPosition(crew, 'OPR');
@@ -59,9 +59,6 @@ describe('PlanningCrewCrewsComponent', () => {
     expect(service.createCrewMember).toHaveBeenCalledWith({crewId: 3, officialId: 4, position: 'OPR'});
     comp.toggleHead(crew.members[0]);
     expect(service.updateCrewMember).toHaveBeenCalledWith(9, {isHead: true});
-    comp.setPin(crew.members[0], select('2'));
-    expect(service.updateCrewMember).toHaveBeenLastCalledWith(9, {pinSlot: 2});
-    expect(comp.slotsOf('OPR')).toEqual([1, 2, 3]);
   });
 
   it('shows what the server refused', () => {

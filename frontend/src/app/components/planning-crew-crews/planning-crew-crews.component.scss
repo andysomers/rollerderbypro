@@ -1,6 +1,12 @@
 .crews {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+.crew {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
@@ -10,23 +16,56 @@
 .member {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
-.member-name {
-  flex: 1 1 90px;
-}
-
-.member-position {
+.crew-header .field-text {
+  flex: 1 1 auto;
   font-weight: bold;
 }
 
-.member-pin {
-  width: 80px;
+.member {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.25);
 }
 
-.member-add app-select {
-  flex: 0 0 auto;
-  min-width: 160px;
+.member-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.member-position {
+  flex: 0 0 64px;
+  font-weight: bold;
+}
+
+.member-head {
+  flex: 0 0 48px;
+  text-align: center;
+}
+
+.member-remove {
+  flex: 0 0 32px;
+}
+
+.member-add {
+  flex-wrap: wrap;
+  padding-top: 4px;
+
+  app-planning-official-picker {
+    flex: 1 1 200px;
+  }
+
+  app-select {
+    flex: 0 0 auto;
+    min-width: 160px;
+  }
+}
+
+.crew-add {
+  flex-wrap: wrap;
+
+  .field-text {
+    flex: 1 1 200px;
+  }
 }

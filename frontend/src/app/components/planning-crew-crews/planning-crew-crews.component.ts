@@ -7,7 +7,7 @@ import {SelectComponent} from '../select/select.component';
 import {SelectInfo} from '../../models/select-info';
 import {EventCrew, EventCrewMember, Official, PlanningPosition} from '../../models/planning/planning';
 
-/** The event crews: any number, renamable, with their members by position, heads and pinned people. Officials can be in several crews. */
+/** The event crews: any number, renamable, with their members by position and heads. Officials can be in several crews. */
 @Component({
   selector: 'app-planning-crew-crews',
   templateUrl: './planning-crew-crews.component.html',
@@ -97,15 +97,6 @@ export class PlanningCrewCrewsComponent {
 
   public toggleHead(member: EventCrewMember): void {
     this.run(this.planningService.updateCrewMember(member.id, {isHead: !member.isHead}));
-  }
-
-  public slotsOf(position: string): number[] {
-    return Array.from({length: this.positions.find(p => p.code === position)?.slots ?? 0}, (_, i) => i + 1);
-  }
-
-  public setPin(member: EventCrewMember, event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.run(this.planningService.updateCrewMember(member.id, {pinSlot: value ? Number(value) : null}));
   }
 
   private run(

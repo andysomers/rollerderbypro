@@ -205,6 +205,21 @@ describe('PlanningCrewComponent', () => {
     expect(comp.suggestions).toEqual([]);
   });
 
+  it('does not offer an official who already holds a position in the game, unless a head adds one more position', () => {
+    configure();
+    entries.push(entry(13, 1, 'OPR', 1, 1, 'Quagga', 'first'), entry(14, 1, 'OPR', 2, 2, 'Denial', 'not-applied'));
+    comp.load();
+    // Quagga is HR + OPR (a head and one more), Denial is OPR only: neither can take a third place or a second place of the same kind
+    comp.openEditor(1, row('OPR', 3));
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual([]);
+    // the cell being edited does not count against its own official
+    comp.openEditor(1, row('OPR', 2));
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Denial']);
+    // in game 2 Quagga is only HR, so a head may still take one other position
+    comp.openEditor(2, row('OPR', 1));
+    expect(comp.suggestions.map(s => s.official.derbyName)).toEqual(['Quagga', 'Denial']);
+  });
+
   it('puts an official in an empty place and loads the grid again', () => {
     configure();
     comp.openEditor(1, row('OPR', 2));

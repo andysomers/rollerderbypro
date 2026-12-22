@@ -52,11 +52,11 @@ class ChoiceLevelsTest(ImportTestCase):
         game = self.client.post(f'{BASE}/games/', {'eventId': event['id'], 'startTime': '2026-04-12T10:00:00Z'}, format='json').data
         first = self.assign(game['id'], ann, 'HR')
         second = self.assign(game['id'], ann, 'IPR')
-        other = self.assign(game['id'], ann, 'OPR')
+        other = self.assign(self.client.post(f'{BASE}/games/', {'eventId': event['id'], 'startTime': '2026-04-12T12:00:00Z'}, format='json').data['id'], ann, 'OPR')
         self.assertEqual([r.data['choice'] for r in (first, second, other)], ['first', 'second', 'not-applied'])
         self.assertIn('did not apply for OPR', other.data['warnings'][0])
         listed = self.client.get(f'{BASE}/crew/?eventId={event["id"]}').data
-        self.assertEqual([c['choice'] for c in listed], ['first', 'second', 'not-applied'])
+        self.assertEqual(sorted(c['choice'] for c in listed), ['first', 'not-applied', 'second'])
 
     def test_a_skating_application_without_the_skating_tick_still_counts_as_skating(self):
         self.assertEqual(sheets.parse_choice('I apply'), 1)
@@ -182,8 +182,8 @@ class EventFeedAndTotalsTest(OfficialsTestCase):
         self.assign(self.g1['id'], self.ann['id'], 'OPR')
         self.assign(self.g2['id'], self.ann['id'], 'OPR')  # the same position again: still one position
         self.assign(self.g3['id'], self.ann['id'], 'ALT')  # an alternate counts as a game worked
-        self.assign(self.g1['id'], self.bob['id'], 'JT')
-        self.assign(self.g1['id'], self.bob['id'], 'PW')  # two positions in one game: one game
+        self.assign(self.g1['id'], self.bob['id'], 'HNSO')
+        self.assign(self.g1['id'], self.bob['id'], 'PW')  # a head and one more position in one game: one game
         self.client.post(f'{BASE}/applications/', {'eventId': self.event['id'], 'officialId': self.ann['id'], 'positions': ['OPR', 'HR'],
                                                    'positionLevels': {'OPR': 1, 'HR': 2}}, format='json')
         idle = self.make_official('Cy')

@@ -68,6 +68,9 @@ export interface CellEditor {
   changedBy?: string;
 }
 
+/** The head positions: an official may combine one with one other position in a game. */
+export const HEAD_POSITIONS = ['HR', 'HNSO'];
+
 export interface Suggestion {
   official: Official;
   choice: CrewChoice;
@@ -471,8 +474,9 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     const position = this.editor.position;
     const query = this.editor.query.trim().toLowerCase();
     const applicationOf = new Map(this.applications.map(a => [a.officialId, a]));
+    const taken = this.placedPositions(this.editor.gameId, this.editor.entry?.id);
     return this.applicants
-      .filter(o => o.derbyName.toLowerCase().includes(query))
+      .filter(o => o.derbyName.toLowerCase().includes(query) && this.canTake(taken.get(o.id) ?? [], position))
       .map(official => {
         const application = applicationOf.get(official.id);
         const choice: CrewChoice = !application ? null : this.choiceFor(application, position);
@@ -480,6 +484,29 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       })
       .sort((a, b) => this.rank(a.choice) - this.rank(b.choice) || a.official.derbyName.localeCompare(b.official.derbyName))
       .slice(0, 12);
+  }
+
+  /** The positions each official already holds in the game, leaving out the place being edited. */
+  private placedPositions(gameId: number, ignoreId?: number): Map<number, string[]> {
+    const placed = new Map<number, string[]>();
+    for (const entry of this.entries.filter(e => e.gameId === gameId && e.officialId && e.id !== ignoreId)) {
+      placed.set(entry.officialId!, [...(placed.get(entry.officialId!) ?? []), entry.position]);
+    }
+    return placed;
+  }
+
+  /** The game rule: one position per official, except a head (HR, HNSO) who may add one other position; never skating with non-skating. */
+  private canTake(held: string[], position: string): boolean {
+    if (!held.length) {
+      return true;
+    }
+    const kind = (code: string) => this.positions.find(p => p.code === code)?.kind;
+    return (
+      held.length === 1 &&
+      !held.includes(position) &&
+      kind(held[0]) === kind(position) &&
+      [held[0], position].some(c => HEAD_POSITIONS.includes(c))
+    );
   }
 
   private choiceFor(application: OfficialApplication, position: string): CrewChoice {

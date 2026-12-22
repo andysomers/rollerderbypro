@@ -11,6 +11,8 @@ POSITIONS = [
 ]
 # No longer a place on a game's crew (it becomes an event role): kept so existing assignments and applications stay valid.
 LEGACY_POSITIONS = [('STATS', 'Stats', NSO)]
+# The heads may be combined with one other position in a game; everyone else holds one position per game.
+HEAD_POSITIONS = {'HR', 'HNSO'}
 KIND = {code: kind for code, _, kind in POSITIONS + LEGACY_POSITIONS}
 NAMES = {code: name for code, name, _ in POSITIONS + LEGACY_POSITIONS}
 

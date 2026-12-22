@@ -448,6 +448,11 @@ $content-height-home-mobile: calc(100% - $page-menu-mobile-height);
   padding-right: variables.$page-padding-small;
 }
 
+// The desktop menu is fixed on the left: the wide content starts after it.
+.page-content-wide-menu {
+  padding-left: calc(#{$page-menu-margin} + #{$page-menu-width} + #{variables.$page-padding-small});
+}
+
 .page-content-mobile-medium {
   width: 100%;
 }

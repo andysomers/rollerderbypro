@@ -31,6 +31,7 @@
             [class.page-content-mobile-medium]="(page$ | async)!.isMobileMedium && !(page$ | async)!.data.contentFill"
             [class.page-content-fill]="(page$ | async)!.data.contentFill"
             [class.page-content-wide]="(page$ | async)!.data.contentWide"
+            [class.page-content-wide-menu]="(page$ | async)!.data.contentWide && (page$ | async)!.showMenuDesktop"
           >
             @if (leagueNotice) {
               <div class="field-info" data-testid="no-league-notice">{{ leagueNotice }}</div>

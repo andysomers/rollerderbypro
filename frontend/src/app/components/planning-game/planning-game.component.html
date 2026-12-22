@@ -1,0 +1,84 @@
+<div class="page">
+  @if (loading) {
+    <app-loading></app-loading>
+  } @else {
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <div class="subtitle"><app-icon name="whistle"></app-icon> Game</div>
+        </div>
+        <div class="form">
+          <div class="field">
+            <label class="field-label" for="gameStart">Start</label>
+            <input type="datetime-local" class="field-text" id="gameStart" [disabled]="!canEdit" [value]="startTime" (input)="setText('startTime', $event)" />
+          </div>
+          <div class="field">
+            <label class="field-label" for="gameVenue">Venue</label>
+            <input type="text" class="field-text" id="gameVenue" [disabled]="!canEdit" [value]="venue" (input)="setText('venue', $event)" />
+          </div>
+          <div class="field">
+            <label class="field-label">Home charter</label>
+            <app-select
+              title="Home charter"
+              [disabled]="!canEdit"
+              [selection]="homeCharterId"
+              [values]="charterIds"
+              [renderer]="charterRenderer"
+              (selectEvent)="setCharter('home', $event)"
+            ></app-select>
+          </div>
+          <div class="field">
+            <label class="field-label" for="homeName">Home team name</label>
+            <input type="text" class="field-text" id="homeName" [disabled]="!canEdit" [value]="homeTeamName" (input)="setText('homeTeamName', $event)" />
+          </div>
+          <div class="field">
+            <label class="field-label">Away charter</label>
+            <app-select
+              title="Away charter"
+              [disabled]="!canEdit"
+              [selection]="awayCharterId"
+              [values]="charterIds"
+              [renderer]="charterRenderer"
+              (selectEvent)="setCharter('away', $event)"
+            ></app-select>
+            @if (errors['awayCharterId']) {
+              <div class="field-error">{{ errors['awayCharterId'] }}</div>
+            }
+          </div>
+          <div class="field">
+            <label class="field-label" for="awayName">Away team name</label>
+            <input type="text" class="field-text" id="awayName" [disabled]="!canEdit" [value]="awayTeamName" (input)="setText('awayTeamName', $event)" />
+          </div>
+        </div>
+      </div>
+      @if (game) {
+        @for (side of sides; track side) {
+          @if (charterOf(side); as charter) {
+            <div class="card" [attr.data-testid]="'roster-' + side">
+              <div class="card-header">
+                <div class="subtitle"><app-icon name="groups"></app-icon> Roster {{ charter.teamName }}</div>
+              </div>
+              <div class="list">
+                @for (skater of charter.skaters; track skater.id) {
+                  <app-checkbox
+                    [text]="skater.derbyName"
+                    [textFaded]="skater.derbyNumber"
+                    [disabled]="!canEdit"
+                    [checked]="roster[side].has(skater.id)"
+                    (checked)="toggleRoster(side, skater.id, $event)"
+                  ></app-checkbox>
+                }
+                @if (charter.skaters.length === 0) {
+                  <div class="list-item-secondary"><div class="list-text-message">This charter has no skaters yet</div></div>
+                }
+              </div>
+            </div>
+          }
+        }
+        @if (canEdit && (game.homeCharterId || game.awayCharterId)) {
+          <button class="button-primary" type="button" data-testid="save-roster" (click)="saveRoster()">Save roster</button>
+        }
+      }
+    </div>
+  }
+</div>

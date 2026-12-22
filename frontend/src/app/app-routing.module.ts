@@ -37,6 +37,10 @@ import {CourseParticipantsComponent} from "./components/course-participants/cour
 import {CourseSkillsComponent} from "./components/course-skills/course-skills.component";
 import {CourseParticipantComponent} from "./components/course-participant/course-participant.component";
 import {CourseSkillComponent} from "./components/course-skill/course-skill.component";
+import {PlanningComponent} from "./components/planning/planning.component";
+import {PlanningEventComponent} from "./components/planning-event/planning-event.component";
+import {PlanningGameComponent} from "./components/planning-game/planning-game.component";
+import {PlanningCharterComponent} from "./components/planning-charter/planning-charter.component";
 import {AdminRedirectComponent} from "./components/admin-redirect/admin-redirect.component";
 
 const routes: Routes = [
@@ -114,6 +118,48 @@ const routes: Routes = [
     component: CourseSkillComponent,
     canActivate: [AuthGuard],
     data: {scope: Scope.COURSES_READ}
+  },
+  {
+    path: 'planning',
+    component: PlanningComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_READ}
+  },
+  {
+    path: 'planning/new',
+    component: PlanningEventComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_WRITE}
+  },
+  {
+    path: 'planning/:eventId',
+    component: PlanningEventComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_READ}
+  },
+  {
+    path: 'planning/:eventId/games/new',
+    component: PlanningGameComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_WRITE}
+  },
+  {
+    path: 'planning/:eventId/games/:gameId',
+    component: PlanningGameComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_READ}
+  },
+  {
+    path: 'planning/:eventId/charters/new',
+    component: PlanningCharterComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_WRITE}
+  },
+  {
+    path: 'planning/:eventId/charters/:charterId',
+    component: PlanningCharterComponent,
+    canActivate: [AuthGuard],
+    data: {scope: Scope.PLANNING_READ}
   },
   {
     path: 'games/leagues',

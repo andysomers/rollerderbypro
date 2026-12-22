@@ -116,7 +116,7 @@ def int_param(params, name):
     value = params.get(name)
     if value is None:
         return None
-    return int(value) if value.isdigit() else -1
+    return int(value) if value.isascii() and value.isdigit() else -1
 
 
 def by_event(qs, params):

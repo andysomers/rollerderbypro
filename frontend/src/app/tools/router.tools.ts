@@ -25,6 +25,26 @@ export class RouterTools {
   // Games
   //
 
+  public static goToPlanning(router: Router): void {
+    router.navigate(['/planning']);
+  }
+
+  public static goToPlanningEvent(router: Router, eventId: number): void {
+    router.navigate(['/planning', eventId]);
+  }
+
+  public static goToPlanningEventNew(router: Router): void {
+    router.navigate(['/planning/new']);
+  }
+
+  public static goToPlanningGame(router: Router, eventId: number, gameId: number | 'new'): void {
+    router.navigate(['/planning', eventId, 'games', gameId]);
+  }
+
+  public static goToPlanningCharter(router: Router, eventId: number, charterId: number | 'new'): void {
+    router.navigate(['/planning', eventId, 'charters', charterId]);
+  }
+
   public static goToLeagues(router: Router): void {
     router.navigate(['/games/leagues']);
   }

@@ -1,0 +1,98 @@
+import {Injectable, inject} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {Observable} from 'rxjs';
+import {environment} from '../../environment';
+import {Action} from '../models/action';
+import {Charter, CharterSkater, PlannedGame, PlanningEvent, Roster} from '../models/planning/planning';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class PlanningService {
+  private http = inject(HttpClient);
+  private base = environment.backendUrl + '/planning';
+
+  public getEvents(): Observable<PlanningEvent[]> {
+    return this.http.get<PlanningEvent[]>(`${this.base}/events/`);
+  }
+
+  public getEvent(id: number): Observable<PlanningEvent> {
+    return this.http.get<PlanningEvent>(`${this.base}/events/?id=${id}`);
+  }
+
+  public createEvent(event: Partial<PlanningEvent>): Observable<PlanningEvent> {
+    return this.http.post<PlanningEvent>(`${this.base}/events/`, event);
+  }
+
+  public updateEvent(id: number, event: Partial<PlanningEvent>): Observable<PlanningEvent> {
+    return this.http.put<PlanningEvent>(`${this.base}/events/?id=${id}`, event);
+  }
+
+  public deleteEvent(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/events/?id=${id}`);
+  }
+
+  public getEventActions(): Observable<Action[]> {
+    return this.http.get<Action[]>(`${this.base}/events/actions/`);
+  }
+
+  public getGames(eventId: number): Observable<PlannedGame[]> {
+    return this.http.get<PlannedGame[]>(`${this.base}/games/?eventId=${eventId}`);
+  }
+
+  public getGame(id: number): Observable<PlannedGame> {
+    return this.http.get<PlannedGame>(`${this.base}/games/?id=${id}`);
+  }
+
+  public createGame(game: Partial<PlannedGame>): Observable<PlannedGame> {
+    return this.http.post<PlannedGame>(`${this.base}/games/`, game);
+  }
+
+  public updateGame(id: number, game: Partial<PlannedGame>): Observable<PlannedGame> {
+    return this.http.put<PlannedGame>(`${this.base}/games/?id=${id}`, game);
+  }
+
+  public deleteGame(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/games/?id=${id}`);
+  }
+
+  public getCharters(eventId: number): Observable<Charter[]> {
+    return this.http.get<Charter[]>(`${this.base}/charters/?eventId=${eventId}`);
+  }
+
+  public getCharter(id: number): Observable<Charter> {
+    return this.http.get<Charter>(`${this.base}/charters/?id=${id}`);
+  }
+
+  public createCharter(charter: Partial<Charter>): Observable<Charter> {
+    return this.http.post<Charter>(`${this.base}/charters/`, charter);
+  }
+
+  public updateCharter(id: number, charter: Partial<Charter>): Observable<Charter> {
+    return this.http.put<Charter>(`${this.base}/charters/?id=${id}`, charter);
+  }
+
+  public deleteCharter(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/charters/?id=${id}`);
+  }
+
+  public createCharterSkater(skater: Partial<CharterSkater>): Observable<CharterSkater> {
+    return this.http.post<CharterSkater>(`${this.base}/charter-skaters/`, skater);
+  }
+
+  public updateCharterSkater(id: number, skater: Partial<CharterSkater>): Observable<CharterSkater> {
+    return this.http.put<CharterSkater>(`${this.base}/charter-skaters/?id=${id}`, skater);
+  }
+
+  public deleteCharterSkater(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/charter-skaters/?id=${id}`);
+  }
+
+  public getRoster(gameId: number): Observable<Roster> {
+    return this.http.get<Roster>(`${this.base}/rosters/?gameId=${gameId}`);
+  }
+
+  public saveRoster(gameId: number, roster: Partial<Roster>): Observable<Roster> {
+    return this.http.put<Roster>(`${this.base}/rosters/?gameId=${gameId}`, roster);
+  }
+}

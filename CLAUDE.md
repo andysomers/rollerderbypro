@@ -7,6 +7,7 @@ Django REST backend + Angular frontend. Read README.md only if you need deployme
 - `frontend/src/app/{components,services,models,pipes,directives,interceptors,tools}`: Angular, specs sit next to the code (`*.spec.ts`).
 - `whatsnew.md`: user-facing changelog.
 - `ROADMAP.md`: planned work.
+- `frontend/src/app/components/planning*`: planning screens (events, games, charters, rosters); service `planning.service.ts`.
 - `backend/apps/planning`: game and officials planning (separate from live tracking; scopes `planning-read/write` for league managers).
 
 ## Scripts (prefer these over raw commands)

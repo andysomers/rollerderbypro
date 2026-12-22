@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of, throwError} from 'rxjs';
+import {NEVER, of, throwError} from 'rxjs';
 import {PlanningCrewComponent} from './planning-crew.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -254,7 +254,17 @@ describe('PlanningCrewComponent', () => {
     comp.poll();
     comp.load();
     answer({changes: [{id: 9, gameId: 1, by: 'Me', text: 'added Quagga as HR 1', at: '', after: {position: 'HR', slot: 1}}], cursor: 9});
-    expect(comp.notices).toEqual([]);
+    expect(comp.othersEdited).toBe(false);
+  });
+
+  it('does not poll while the grid reloads after your own change', () => {
+    configure();
+    service.getEventCrew.mockReturnValueOnce(NEVER);
+    comp.load();
+    service.getEventChanges.mockClear();
+    comp.poll();
+    expect(service.getEventChanges).not.toHaveBeenCalled();
+    expect(comp.othersEdited).toBe(false);
   });
 
   it('keeps their change when you choose to', () => {
@@ -295,23 +305,27 @@ describe('PlanningCrewComponent', () => {
       })
     );
     service.getEventChanges.mockReturnValueOnce(of({changes: [], cursor: 8})); // the reload after the change
+    vi.useFakeTimers();
     comp.poll();
     expect(service.getEventChanges).toHaveBeenCalledWith(5, 7);
-    expect(comp.notices).toEqual(['Ann changed Quagga to Denial as HR 1']);
+    expect(comp.othersEdited).toBe(true);
     expect(comp.cellClass(1, row('HR'))['touched']).toBe(true);
     expect(comp.editor?.changedBy).toBe('Ann');
     expect(service.getEventCrew).toHaveBeenCalledTimes(2);
     comp.poll();
     expect(service.getEventChanges).toHaveBeenLastCalledWith(5, 8);
-    comp.dismissNotices();
-    expect(comp.notices).toEqual([]);
+    vi.advanceTimersByTime(2900);
+    expect(comp.othersEdited).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(comp.othersEdited).toBe(false);
+    vi.useRealTimers();
   });
 
   it('does not reload when nobody changed anything', () => {
     configure();
     comp.poll();
     expect(service.getEventCrew).toHaveBeenCalledTimes(1);
-    expect(comp.notices).toEqual([]);
+    expect(comp.othersEdited).toBe(false);
   });
 
   it('is view only without the edit action', () => {

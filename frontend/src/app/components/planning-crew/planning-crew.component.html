@@ -43,15 +43,8 @@
         <div class="list-text-faded" data-testid="crew-view-only">View only</div>
       }
     </div>
-    @if (notices.length) {
-      <div class="notice" data-testid="crew-notice">
-        <div class="notice-lines">
-          @for (notice of notices; track $index) {
-            <div>{{ notice }}</div>
-          }
-        </div>
-        <button type="button" class="button-secondary" (click)="dismissNotices()">OK</button>
-      </div>
+    @if (othersEdited) {
+      <div class="notice" data-testid="crew-notice">Someone else has made edits</div>
     }
     <app-planning-crew-roles
       [eventId]="eventId"

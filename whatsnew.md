@@ -4,6 +4,10 @@
 
 ## 2026-12-22
 
+### Planning: quieter "someone else has made edits" notice
+
+The yellow box with an OK button in the crew grid is now a small grey line saying "Someone else has made edits" that disappears after 3 seconds. It no longer fires on your own changes.
+
 ### Planning: officials belong to one event
 
 There is no shared pool of officials any more. Every official belongs to a single event, so someone who applies to several events has a separate record in each (their derby name only has to be unique within an event). Importing the officials sheet matches only against this event, and "Add by hand…" in the crew grid adds the official to this event only. Existing officials were split per event, with their applications, crews, roles and pins moved along; officials used by no event were dropped. Deleting an event now deletes its officials too.

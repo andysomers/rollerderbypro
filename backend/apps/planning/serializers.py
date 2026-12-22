@@ -1,12 +1,15 @@
 """Serializers for planning models (camelCase, like the stats app)."""
+import zoneinfo
+
 from rest_framework import serializers
 
 from apps.stats.models import Team, Skater
 
 from .models import (
-    MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Event, Official, OfficialApplication, PlannedGame,
+    MAX_CHARTER_SKATERS, Charter, CharterSkater, CrewAssignment, Event, EventCrew, EventCrewMember, EventRole, Official,
+    OfficialApplication, PlannedGame,
 )
-from .positions import KIND, LEGACY_POSITIONS, NAMES, SLOTS
+from .positions import EVENT_ROLE_NAMES, EVENT_ROLE_SLOTS, KIND, LEGACY_POSITIONS, NAMES, SLOTS
 from .purge import contacts_expired
 
 
@@ -25,10 +28,19 @@ class EventSerializer(serializers.ModelSerializer):
     endDate = serializers.DateField(source='end_date')
     contactRetentionWeeks = serializers.IntegerField(
         source='contact_retention_weeks', min_value=0, max_value=52, required=False)
+    timeZone = serializers.CharField(source='time_zone', required=False, allow_blank=True, max_length=64)
+
+    def validate_timeZone(self, value):
+        if value:
+            try:
+                zoneinfo.ZoneInfo(value)
+            except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+                raise serializers.ValidationError('Unknown time zone') from None
+        return value
 
     class Meta:
         model = Event
-        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'contactRetentionWeeks']
+        fields = ['id', 'name', 'startDate', 'endDate', 'venue', 'notes', 'contactRetentionWeeks', 'timeZone']
 
     def validate(self, attrs):
         start = attrs.get('start_date', getattr(self.instance, 'start_date', None))
@@ -347,4 +359,162 @@ class CrewAssignmentSerializer(serializers.ModelSerializer):
             if mixed:
                 raise serializers.ValidationError({'position': f'{name} is already planned as {KIND_WORDS[KIND[mixed[0]]]} official ({mixed[0]}) in this game '
                                                                f'and cannot also be a {KIND_WORDS[KIND[position]]} official'})
+        return attrs
+
+
+def inactive_reason(official, event):
+    """Why an official cannot be planned for the event (a withdrawn or excluded application), or None."""
+    application = OfficialApplication.objects.filter(event=event, official=official).first()
+    if application is None or application.status == OfficialApplication.ACTIVE:
+        return None
+    reason = 'withdrew the application' if application.status == OfficialApplication.WITHDRAWN else 'is not being considered'
+    note = f' ({application.status_note})' if application.status_note else ''
+    return f'{official.derby_name} {reason}{note} and cannot be planned'
+
+
+class EventCrewMemberSerializer(serializers.ModelSerializer):
+    """An official in an event crew, for one game position."""
+    crewId = serializers.PrimaryKeyRelatedField(source='crew', queryset=EventCrew.objects.all())
+    officialId = serializers.PrimaryKeyRelatedField(source='official', queryset=Official.objects.all())
+    officialName = serializers.CharField(source='official_name', required=False, allow_blank=True)
+    isHead = serializers.BooleanField(source='is_head', required=False)
+    pinSlot = serializers.IntegerField(source='pin_slot', required=False, allow_null=True, min_value=1)
+    positionName = serializers.SerializerMethodField()
+    choice = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EventCrewMember
+        fields = ['id', 'crewId', 'officialId', 'officialName', 'pronouns', 'position', 'positionName', 'isHead', 'pinSlot', 'choice']
+        validators = []
+
+    def get_positionName(self, obj):
+        return NAMES.get(obj.position, obj.position)
+
+    def get_choice(self, obj):
+        """How the position matches the official's application: first, second, applied, not-applied, or None without an application."""
+        cache = self.root.__dict__.setdefault('_applications', {})
+        if obj.crew.event_id not in cache:
+            cache[obj.crew.event_id] = {a.official_id: a for a in OfficialApplication.objects.filter(event_id=obj.crew.event_id)}
+        application = cache[obj.crew.event_id].get(obj.official_id)
+        if application is None:
+            return None
+        if obj.position not in application.positions:
+            return 'not-applied'
+        return {1: 'first', 2: 'second'}.get(application.position_levels.get(obj.position), 'applied')
+
+    def validate_position(self, value):
+        if value not in KIND or value in LEGACY_CODES:
+            raise serializers.ValidationError('Unknown position')
+        return value
+
+    def validate(self, attrs):
+        instance = self.instance
+        if instance is not None and 'crew' in attrs and attrs['crew'] != instance.crew:
+            raise serializers.ValidationError({'crewId': 'A member cannot be moved to another crew'})
+        crew = attrs.get('crew', getattr(instance, 'crew', None))
+        official = attrs.get('official', getattr(instance, 'official', None))
+        position = attrs.get('position', getattr(instance, 'position', None))
+        pin_slot = attrs.get('pin_slot', getattr(instance, 'pin_slot', None))
+        if pin_slot is not None and pin_slot > SLOTS[position]:
+            raise serializers.ValidationError({'pinSlot': f'{position} has {SLOTS[position]} place(s) in a game'})
+        if instance is None or 'official' in attrs:
+            reason = inactive_reason(official, crew.event)
+            if reason:
+                raise serializers.ValidationError({'officialId': reason})
+            fill_blank(attrs, 'official_name', official.derby_name)
+            if 'pronouns' not in attrs:
+                attrs['pronouns'] = official.pronouns
+        others = EventCrewMember.objects.filter(crew=crew)
+        if instance is not None:
+            others = others.exclude(pk=instance.pk)
+        if others.filter(official=official, position=position).exists():
+            raise serializers.ValidationError({'position': f'{official.derby_name} already has {position} in this crew'})
+        if pin_slot is not None and others.filter(position=position, pin_slot=pin_slot).exists():
+            raise serializers.ValidationError({'pinSlot': f'{position} {pin_slot} is already pinned to someone else in this crew'})
+        return attrs
+
+
+class EventCrewSerializer(serializers.ModelSerializer):
+    eventId = serializers.PrimaryKeyRelatedField(source='event', queryset=Event.objects.all())
+    sortOrder = serializers.IntegerField(source='sort_order', required=False, min_value=0)
+    members = serializers.SerializerMethodField()
+    gameIds = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EventCrew
+        fields = ['id', 'eventId', 'name', 'sortOrder', 'members', 'gameIds']
+
+    def get_members(self, obj):
+        return EventCrewMemberSerializer(obj.members.all(), many=True).data
+
+    def get_gameIds(self, obj):
+        return sorted(link.game_id for link in obj.game_links.all())
+
+    def validate_name(self, value):
+        value = ' '.join(value.split())
+        if not value:
+            raise serializers.ValidationError('A crew needs a name')
+        return value
+
+    def validate(self, attrs):
+        if self.instance is not None and 'event' in attrs and attrs['event'] != self.instance.event:
+            raise serializers.ValidationError({'eventId': 'A crew cannot be moved to another event'})
+        event = attrs.get('event', getattr(self.instance, 'event', None))
+        name = attrs.get('name')
+        if name is not None:
+            same = EventCrew.objects.filter(event=event, name__iexact=name)
+            if self.instance is not None:
+                same = same.exclude(pk=self.instance.pk)
+            if same.exists():
+                raise serializers.ValidationError({'name': 'Another crew in this event has this name'})
+        return attrs
+
+
+class EventRoleSerializer(serializers.ModelSerializer):
+    eventId = serializers.PrimaryKeyRelatedField(source='event', queryset=Event.objects.all())
+    officialId = serializers.PrimaryKeyRelatedField(source='official', queryset=Official.objects.all())
+    officialName = serializers.CharField(source='official_name', required=False, allow_blank=True)
+    slot = serializers.IntegerField(required=False, min_value=1)
+    roleName = serializers.SerializerMethodField()
+
+    class Meta:
+        model = EventRole
+        fields = ['id', 'eventId', 'role', 'roleName', 'slot', 'officialId', 'officialName', 'pronouns']
+        validators = []
+
+    def get_roleName(self, obj):
+        return EVENT_ROLE_NAMES.get(obj.role, obj.role)
+
+    def validate_role(self, value):
+        if value not in EVENT_ROLE_NAMES:
+            raise serializers.ValidationError('Unknown role')
+        return value
+
+    def validate(self, attrs):
+        instance = self.instance
+        event = attrs.get('event', getattr(instance, 'event', None))
+        official = attrs.get('official', getattr(instance, 'official', None))
+        role = attrs.get('role', getattr(instance, 'role', None))
+        if instance is not None and 'event' in attrs and attrs['event'] != instance.event:
+            raise serializers.ValidationError({'eventId': 'A role cannot be moved to another event'})
+        if attrs.get('slot', 0) > EVENT_ROLE_SLOTS[role]:
+            raise serializers.ValidationError({'slot': f'{role} has {EVENT_ROLE_SLOTS[role]} place(s) in an event'})
+        if 'slot' not in attrs and (instance is None or role != instance.role):  # the lowest free place (also when the role changes)
+            taken = set(EventRole.objects.filter(event=event, role=role).exclude(pk=getattr(instance, 'pk', None)).values_list('slot', flat=True))
+            slot = next((n for n in range(1, EVENT_ROLE_SLOTS[role] + 1) if n not in taken), None)
+            if slot is None:
+                raise serializers.ValidationError({'role': f'All {EVENT_ROLE_SLOTS[role]} place(s) for {role} are filled'})
+            attrs['slot'] = slot
+        if instance is None or 'official' in attrs:
+            reason = inactive_reason(official, event)
+            if reason:
+                raise serializers.ValidationError({'officialId': reason})
+            fill_blank(attrs, 'official_name', official.derby_name)
+            if 'pronouns' not in attrs:
+                attrs['pronouns'] = official.pronouns
+        others = EventRole.objects.filter(event=event, role=role, official=official)
+        if instance is not None:
+            others = others.exclude(pk=instance.pk)
+        if others.exists():
+            raise serializers.ValidationError({'officialId': f'{official.derby_name} already has {role} in this event'})
         return attrs

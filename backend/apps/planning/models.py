@@ -5,6 +5,8 @@ Planning is separate from live tracking (the stats app). Links to stats records 
 SET_NULL, and the names and numbers are copied next to them, so editing or deleting a league, team or
 skater never rewrites or breaks a plan (and planning never touches tracked games).
 """
+import zoneinfo
+
 from django.db import models
 
 from apps.stats.models import Team, Skater
@@ -23,6 +25,8 @@ class Event(models.Model):
     notes = models.TextField(blank=True, default='')
     # Personal data (official emails, parsed CVs) is removed this many weeks after the event ends.
     contact_retention_weeks = models.PositiveSmallIntegerField(default=2, db_column='contactRetentionWeeks')
+    # IANA name (set by the first IGRF import or by hand); the days of games are counted in this zone, UTC while blank.
+    time_zone = models.CharField(max_length=64, blank=True, default='', db_column='timeZone')
 
     class Meta:
         db_table = 'planningEvent'
@@ -30,6 +34,14 @@ class Event(models.Model):
 
     def __str__(self):
         return self.name
+
+    def local_day(self, moment):
+        """The calendar day of a moment in the time zone of the event."""
+        try:
+            zone = zoneinfo.ZoneInfo(self.time_zone or 'UTC')
+        except (zoneinfo.ZoneInfoNotFoundError, ValueError):
+            zone = zoneinfo.ZoneInfo('UTC')
+        return moment.astimezone(zone).date()
 
 
 class Charter(models.Model):
@@ -184,7 +196,11 @@ class CrewChange(models.Model):
     the cell changed since. Lines from before this existed have neither and cannot be reverted.
     """
     ADD, CHANGE, REMOVE = 'add', 'change', 'remove'
-    game = models.ForeignKey(PlannedGame, on_delete=models.CASCADE, related_name='crew_changes', db_column='gameId')
+    CREW = 'crew'  # about event crews, their members or event roles: shown in the feed, not revertible
+    # A line of a game's crew has a game; a line about event crews or roles has none (`action` is then 'crew'). `event` is set on every
+    # new line (older lines reach their event through the game).
+    game = models.ForeignKey(PlannedGame, on_delete=models.CASCADE, null=True, blank=True, related_name='crew_changes', db_column='gameId')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, null=True, blank=True, related_name='changes', db_column='eventId')
     by_name = models.CharField(max_length=150, db_column='byName')
     text = models.CharField(max_length=300)
     at = models.DateTimeField(auto_now_add=True)
@@ -199,3 +215,68 @@ class CrewChange(models.Model):
     class Meta:
         db_table = 'planningCrewChange'
         ordering = ['id']
+
+
+class EventCrew(models.Model):
+    """A named group of officials who work the event's games together. Any number per event; officials may sit in several crews."""
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='crews', db_column='eventId')
+    name = models.CharField(max_length=100)
+    sort_order = models.PositiveSmallIntegerField(default=0, db_column='sortOrder')
+
+    class Meta:
+        db_table = 'planningEventCrew'
+        ordering = ['sort_order', 'id']
+
+    def __str__(self):
+        return self.name
+
+
+class EventCrewMember(models.Model):
+    """An official in an event crew for one game position. Four OPRs in a crew rotate over the three OPR places of its games.
+
+    `is_head` marks the crew head ((C)HR, (C)HNSO on the form). `pin_slot` pins the person to that numbered place of the position in
+    every game of the crew (a head's preferred person); a game can override the pin.
+    """
+    crew = models.ForeignKey(EventCrew, on_delete=models.CASCADE, related_name='members', db_column='crewId')
+    official = models.ForeignKey(Official, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='officialId')
+    official_name = models.CharField(max_length=100, blank=True, default='', db_column='officialName')
+    pronouns = models.CharField(max_length=50, blank=True, default='')
+    position = models.CharField(max_length=10)
+    is_head = models.BooleanField(default=False, db_column='isHead')
+    pin_slot = models.PositiveSmallIntegerField(null=True, blank=True, db_column='pinSlot')
+
+    class Meta:
+        db_table = 'planningEventCrewMember'
+        ordering = ['crew_id', 'id']
+        unique_together = ['crew', 'official', 'position']
+        constraints = [models.UniqueConstraint(
+            fields=['crew', 'position', 'pin_slot'], condition=models.Q(pin_slot__isnull=False), name='planning_member_one_pin_per_place')]
+
+
+class GameCrew(models.Model):
+    """Which event crew works a game (optional; a game without one is filled by hand) and the game's own pins.
+
+    `pins` is a list of {position, slot, officialId}: for that place of this game the official is used instead of the crew's pin
+    (officialId null: the place is not pinned in this game).
+    """
+    game = models.OneToOneField(PlannedGame, on_delete=models.CASCADE, related_name='game_crew', db_column='gameId')
+    crew = models.ForeignKey(EventCrew, on_delete=models.SET_NULL, null=True, blank=True, related_name='game_links', db_column='crewId')
+    pins = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        db_table = 'planningGameCrew'
+
+
+class EventRole(models.Model):
+    """An official with a role for the whole event (THREF, THNSO, STATS)."""
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='roles', db_column='eventId')
+    role = models.CharField(max_length=10)
+    slot = models.PositiveSmallIntegerField(default=1)
+    official = models.ForeignKey(Official, on_delete=models.SET_NULL, null=True, blank=True, related_name='+', db_column='officialId')
+    official_name = models.CharField(max_length=100, blank=True, default='', db_column='officialName')
+    pronouns = models.CharField(max_length=50, blank=True, default='')
+
+    class Meta:
+        db_table = 'planningEventRole'
+        ordering = ['event_id', 'role', 'slot']
+        constraints = [models.UniqueConstraint(fields=['event', 'role', 'slot'], name='planning_role_one_person_per_slot')]

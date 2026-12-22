@@ -5,7 +5,7 @@ Same conventions as the stats app: query parameters (`?id=`, `?eventId=`), scope
 everything limited to the active tenant.
 """
 from django.db import IntegrityError, transaction
-from django.db.models import Exists, F, Max, OuterRef
+from django.db.models import Exists, F, Max, OuterRef, Q
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -17,7 +17,7 @@ from apps.users.scopes import Scope, get_scopes_for_user
 
 from . import importer, sheets
 from .purge import purge_if_due
-from .models import Charter, CharterSkater, CrewAssignment, CrewChange, Event, Official, OfficialApplication, PlannedGame, RosterEntry
+from .models import Charter, CharterSkater, CrewAssignment, CrewChange, Event, EventCrew, Official, OfficialApplication, PlannedGame, RosterEntry
 from .positions import KIND, POSITIONS, SLOTS
 from .serializers import (
     CharterSerializer, CharterSkaterSerializer, CrewAssignmentSerializer, EventSerializer, OfficialApplicationSerializer,
@@ -79,6 +79,7 @@ def check_in_scope(serializer, user):
         ('team', 'teamId', scoped_teams(user)), ('home_team', 'homeTeamId', scoped_teams(user)),
         ('away_team', 'awayTeamId', scoped_teams(user)), ('skater', 'skaterId', scoped_skaters(user)),
         ('official', 'officialId', scoped_officials(user)), ('game', 'gameId', scoped_games(user)),
+        ('crew', 'crewId', EventCrew.objects.filter(event__in=scoped_events(user))),
     ]
     for field, api_name, qs in checks:
         value = data.get(field)
@@ -89,7 +90,7 @@ def check_in_scope(serializer, user):
 
 SCOPED_IDS = [
     ('eventId', scoped_events), ('charterId', scoped_charters), ('homeCharterId', scoped_charters), ('awayCharterId', scoped_charters),
-    ('officialId', scoped_officials), ('gameId', scoped_games),
+    ('officialId', scoped_officials), ('gameId', scoped_games), ('crewId', lambda user: EventCrew.objects.filter(event__in=scoped_events(user))),
     ('teamId', scoped_teams), ('homeTeamId', scoped_teams), ('awayTeamId', scoped_teams), ('skaterId', scoped_skaters),
 ]
 
@@ -107,7 +108,7 @@ def foreign_id_error(data, user):
     return None
 
 
-def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, on_update=None):
+def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, on_update=None, after_save=None, before_delete=None):
     """Shared GET / POST / PUT / DELETE for one resource."""
     user = request.user
     write = request.method in ('POST', 'PUT', 'DELETE')
@@ -138,7 +139,10 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         if error:
             return error
         extra = on_create(user, serializer) if on_create else {}
-        return Response(serializer_class(serializer.save(**extra)).data, status=status.HTTP_201_CREATED)
+        saved = serializer.save(**extra)
+        if after_save:
+            after_save(user, saved, None)
+        return Response(serializer_class(saved).data, status=status.HTTP_201_CREATED)
 
     if not object_id:
         return Response({'error': 'id parameter required'}, status=status.HTTP_400_BAD_REQUEST)
@@ -155,8 +159,14 @@ def crud(request, model_qs, serializer_class, list_filter=None, on_create=None, 
         if error:
             return error
         extra = on_update(instance, serializer) if on_update else {}
-        return Response(serializer_class(serializer.save(**extra)).data)
+        previous = str(instance)
+        saved = serializer.save(**extra)
+        if after_save:
+            after_save(user, saved, previous)
+        return Response(serializer_class(saved).data)
 
+    if before_delete:
+        before_delete(user, instance)
     instance.delete()
     return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -232,8 +242,13 @@ def snapshot(entry):
 def log_change(game, user, text, action='', before=None, after=None, entry=None, reverts=None):
     """One line of the history. `entry` is the cell after the change (its version is what a revert checks); None when it was removed."""
     return CrewChange.objects.create(
-        game=game, by_name=actor_name(user), text=text[:300], action=action, before=before, after=after,
+        game=game, event_id=game.event_id, by_name=actor_name(user), text=text[:300], action=action, before=before, after=after,
         entry_id=entry.id if entry is not None else None, version_after=entry.version if entry is not None else None, reverts=reverts)
+
+
+def log_event_change(event, user, text):
+    """A line in the feed about event crews or roles (no game, not revertible)."""
+    return CrewChange.objects.create(event=event, by_name=actor_name(user), text=text[:300], action=CrewChange.CREW)
 
 
 def crew_conflict(message, current=None):
@@ -366,10 +381,10 @@ def crew(request):
 
 def change_data(change):
     return {
-        'id': change.id, 'gameId': change.game_id, 'by': change.by_name, 'text': change.text, 'at': change.at, 'action': change.action,
+        'id': change.id, 'gameId': change.game_id, 'eventId': change.event_id or change.game.event_id, 'by': change.by_name, 'text': change.text, 'at': change.at, 'action': change.action,
         'before': change.before, 'after': change.after, 'revertsId': change.reverts_id,
         # Lines from before the structured history cannot be put back.
-        'revertible': bool(change.action) and not getattr(change, 'is_reverted', False),
+        'revertible': change.action != CrewChange.CREW and bool(change.action) and not getattr(change, 'is_reverted', False),
         'reverted': getattr(change, 'is_reverted', False),
     }
 
@@ -381,11 +396,11 @@ def changes_with_state(qs):
 def change_rows(request):
     """The changes asked for with ?gameId= and/or ?eventId=: the latest 50 (oldest first), or with `after` the next 50 after that id."""
     game_id, event_id = int_param(request.query_params, 'gameId'), int_param(request.query_params, 'eventId')
-    changes = CrewChange.objects.filter(game__in=scoped_games(request.user))
+    changes = CrewChange.objects.filter(Q(game__in=scoped_games(request.user)) | Q(event__in=scoped_events(request.user))).select_related('game')
     if game_id is not None:
         changes = changes.filter(game_id=game_id)
     if event_id is not None:
-        changes = changes.filter(game__event_id=event_id)
+        changes = changes.filter(Q(event_id=event_id) | Q(game__event_id=event_id))
     after = int_param(request.query_params, 'after')
     if after is None:
         return changes, list(changes_with_state(changes).order_by('-id')[:50])[::-1], None
@@ -436,9 +451,12 @@ def crew_revert(request):
     try:
         with transaction.atomic():
             try:
-                change = CrewChange.objects.select_related('game').select_for_update().get(id=change_id, game__in=scoped_games(user))
+                change = CrewChange.objects.select_related('game').select_for_update().get(
+                    Q(game__in=scoped_games(user)) | Q(event__in=scoped_events(user)), id=change_id)
             except CrewChange.DoesNotExist:
                 return not_found()
+            if change.action == CrewChange.CREW:
+                return Response({'error': 'Changes to crews and roles cannot be undone here; change the crew back by hand'}, status=status.HTTP_400_BAD_REQUEST)
             if not change.action:
                 return Response({'error': 'This line is from before the history could be undone'}, status=status.HTTP_400_BAD_REQUEST)
             if CrewChange.objects.filter(reverts=change).exists():
@@ -512,7 +530,7 @@ def crew_totals(request):
         if entry.official_id and not row['name']:
             row['name'] = entry.official_name
         games = played.setdefault(key, {})
-        games[entry.game_id] = timezone.localtime(entry.game.start_time).date().isoformat()
+        games[entry.game_id] = event.local_day(entry.game.start_time).isoformat()
         if entry.position not in row['positions']:
             row['positions'].append(entry.position)
     for key, games in played.items():

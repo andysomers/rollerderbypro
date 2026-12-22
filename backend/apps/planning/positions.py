@@ -20,3 +20,9 @@ SLOTS = {
     'HR': 1, 'IPR': 2, 'JR': 2, 'OPR': 3, 'ALT': 1, 'HNSO': 1, 'PW': 1, 'JT': 1, 'PLT': 2, 'SBO': 1, 'SK': 2, 'PBM': 1, 'PBT': 2,
     'ALTN': 1, 'STATS': 3,
 }
+
+# Roles for the whole event, not for one game: the tournament heads (THREF, THNSO) and the stats team. A tournament head may also be put
+# in a game position (an OPR who dropped out, say); only game places count as games worked, never the head role.
+EVENT_ROLES = [('THREF', 'Tournament Head Referee', 1), ('THNSO', 'Tournament Head Non Skating Official', 1), ('STATS', 'Stats', 3)]
+EVENT_ROLE_NAMES = {code: name for code, name, _ in EVENT_ROLES}
+EVENT_ROLE_SLOTS = {code: slots for code, _, slots in EVENT_ROLES}

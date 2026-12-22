@@ -1,6 +1,6 @@
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
-import {of, throwError} from 'rxjs';
+import {NEVER, of, throwError} from 'rxjs';
 import {PlanningCrewComponent} from './planning-crew.component';
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
@@ -93,7 +93,8 @@ describe('PlanningCrewComponent', () => {
       updateCrew: vi.fn().mockReturnValue(of({})),
       deleteCrew: vi.fn().mockReturnValue(of(undefined)),
       createOfficial: vi.fn().mockReturnValue(of({id: 9, derbyName: 'Newbie'})),
-      setGameCrew: vi.fn().mockReturnValue(of({}))
+      setGameCrew: vi.fn().mockReturnValue(of({})),
+      updateApplication: vi.fn().mockImplementation((id: number, body: object) => of({...applications.find(a => a.id === id), ...body}))
     };
     notificationService = {show: vi.fn()};
     storage = {get: vi.fn().mockReturnValue(stored), set: vi.fn()};
@@ -269,7 +270,28 @@ describe('PlanningCrewComponent', () => {
     comp.poll();
     comp.load();
     answer({changes: [{id: 9, gameId: 1, by: 'Me', text: 'added Quagga as HR 1', at: '', after: {position: 'HR', slot: 1}}], cursor: 9});
-    expect(comp.notices).toEqual([]);
+    expect(comp.othersEdited).toBe(false);
+  });
+
+  it('does not poll while the grid reloads after your own change', () => {
+    configure();
+    service.getEventCrew.mockReturnValueOnce(NEVER);
+    comp.load();
+    service.getEventChanges.mockClear();
+    comp.poll();
+    expect(service.getEventChanges).not.toHaveBeenCalled();
+    expect(comp.othersEdited).toBe(false);
+  });
+
+  it('does not take your own save for someone else\'s change when a poll is on its way', () => {
+    configure();
+    let answer: (feed: unknown) => void = () => undefined;
+    service.getEventChanges.mockReturnValueOnce({subscribe: (observer: {next: (feed: unknown) => void}) => (answer = observer.next)});
+    comp.poll();
+    comp.openEditor(1, row('OPR'));
+    comp.pick(officials[1] as never);
+    answer({changes: [{id: 9, gameId: 1, by: 'Me', text: 'added Zebra as OPR 1', at: '', after: {position: 'OPR', slot: 1}}], cursor: 9});
+    expect(comp.othersEdited).toBe(false);
   });
 
   it('keeps their change when you choose to', () => {
@@ -310,23 +332,27 @@ describe('PlanningCrewComponent', () => {
       })
     );
     service.getEventChanges.mockReturnValueOnce(of({changes: [], cursor: 8})); // the reload after the change
+    vi.useFakeTimers();
     comp.poll();
     expect(service.getEventChanges).toHaveBeenCalledWith(5, 7);
-    expect(comp.notices).toEqual(['Ann changed Quagga to Denial as HR 1']);
+    expect(comp.othersEdited).toBe(true);
     expect(comp.cellClass(1, row('HR'))['touched']).toBe(true);
     expect(comp.editor?.changedBy).toBe('Ann');
     expect(service.getEventCrew).toHaveBeenCalledTimes(2);
     comp.poll();
     expect(service.getEventChanges).toHaveBeenLastCalledWith(5, 8);
-    comp.dismissNotices();
-    expect(comp.notices).toEqual([]);
+    vi.advanceTimersByTime(2900);
+    expect(comp.othersEdited).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(comp.othersEdited).toBe(false);
+    vi.useRealTimers();
   });
 
   it('does not reload when nobody changed anything', () => {
     configure();
     comp.poll();
     expect(service.getEventCrew).toHaveBeenCalledTimes(1);
-    expect(comp.notices).toEqual([]);
+    expect(comp.othersEdited).toBe(false);
   });
 
   it('is view only without the edit action', () => {
@@ -352,5 +378,30 @@ describe('PlanningCrewComponent', () => {
   it('shows the grid on a screen as wide as a tablet held sideways', () => {
     configure([Action.EDIT], undefined, ScreenSize.L_1200);
     expect(comp.narrow).toBe(false);
+  });
+
+  it('adds, edits and removes the notes of an official from the planning view', () => {
+    configure();
+    comp.openNotes(1);
+    comp.notesDialog!.notes = ' Prefers evenings ';
+    comp.saveNotes();
+    expect(service.updateApplication).toHaveBeenCalledWith(1, {statusNote: 'Prefers evenings'});
+    expect(comp.notes).toEqual({1: 'Prefers evenings'});
+    comp.openNotes(1);
+    comp.saveNotes(true);
+    expect(service.updateApplication).toHaveBeenLastCalledWith(1, {statusNote: ''});
+    expect(comp.notes).toEqual({});
+  });
+
+  it('does not open the notes of an official without an application', () => {
+    configure();
+    comp.openNotes(3);
+    expect(comp.notesDialog).toBeUndefined();
+  });
+
+  it('does not open the notes in view only mode', () => {
+    configure([]);
+    comp.openNotes(1);
+    expect(comp.notesDialog).toBeUndefined();
   });
 });

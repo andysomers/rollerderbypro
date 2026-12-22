@@ -79,6 +79,7 @@ export interface Suggestion {
 type SidePanel = 'totals' | 'history' | 'crews' | 'proposal';
 
 const POLL_SECONDS = 5;
+const NOTICE_SECONDS = 3;
 const VIEW_KEY = 'planning.crewView';
 const POPUP_WIDTH = 260;
 const POPUP_HEIGHT = 340;
@@ -142,8 +143,10 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   /** The official whose cells are highlighted (the mouse is over one of their cells). */
   hover?: string;
   editor?: CellEditor;
-  /** What others changed since you looked: shown above the grid until dismissed. */
-  notices: string[] = [];
+  /** The notes dialog of an official. */
+  notesDialog?: {application: OfficialApplication; name: string; notes: string};
+  /** Shows a small "someone else has made edits" note for a few seconds. */
+  othersEdited = false;
   /** Cells that changed under you, shown highlighted for a few seconds. */
   touched = new Set<string>();
 
@@ -152,6 +155,11 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   private poller?: Subscription;
   private screenSubscription?: Subscription;
   private pollBusy = false;
+  /** True while the grid is being loaded again: a poll then would see your own change as someone else's. */
+  private reloading = false;
+  /** Saves of yours that are on their way: a poll meanwhile could see them as someone else's changes. */
+  private saving = 0;
+  private noticeTimer?: ReturnType<typeof setTimeout>;
   private loadSubscription?: Subscription;
   /** Counts the loads: an answer to a poll that started before a load is out of date (the load sets the cursor again). */
   private generation = 0;
@@ -176,12 +184,14 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     this.screenSubscription?.unsubscribe();
     this.loadSubscription?.unsubscribe();
     this.timers.forEach(clearTimeout);
+    clearTimeout(this.noticeTimer);
   }
 
   /** Loads everything the grid shows. Used at the start and again after every change (yours or someone else's). */
   public load(): void {
     const id = this.eventId;
     this.generation++;
+    this.reloading = true;
     // A newer load replaces an older one that is still on its way, so a slow answer can never put old data back.
     this.loadSubscription?.unsubscribe();
     this.loadSubscription = forkJoin([
@@ -213,18 +223,20 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
         this.roles = roles;
         this.links = links;
         this.loading = false;
+        this.reloading = false;
         this.updatePage();
       },
       error: () => {
         this.notificationService.show(Message.error('Failed to load the crew planning'));
         this.loading = false;
+        this.reloading = false;
       }
     });
   }
 
   /** Looks for changes by others; when there are any, the grid is loaded again and the cells that changed show it. */
   public poll(): void {
-    if (this.loading || this.pollBusy) {
+    if (this.loading || this.reloading || this.saving > 0 || this.pollBusy) {
       return;
     }
     this.pollBusy = true;
@@ -249,7 +261,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       const place = change.after ?? change.before;
       return place && change.gameId ? [{change, key: cellKey(change.gameId, place.position, place.slot)}] : [];
     });
-    this.notices = [...this.notices, ...changes.map(c => `${c.by} ${c.text}`)].slice(-5);
+    this.showNotice();
     touched.forEach(t => this.touched.add(t.key));
     const underEditor = this.editor && touched.find(t => t.key === this.editor!.key);
     if (this.editor && underEditor) {
@@ -259,8 +271,10 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
     this.timers.push(setTimeout(() => touched.forEach(t => this.touched.delete(t.key)), 8000));
   }
 
-  public dismissNotices(): void {
-    this.notices = [];
+  private showNotice(): void {
+    this.othersEdited = true;
+    clearTimeout(this.noticeTimer);
+    this.noticeTimer = setTimeout(() => (this.othersEdited = false), NOTICE_SECONDS * 1000);
   }
 
   private setEntries(entries: CrewAssignment[]): void {
@@ -529,11 +543,15 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       return;
     }
     const entry = editor.entry;
+    this.saving++;
+    this.generation++; // a poll already on its way may see this save: its answer is out of date
     const done = () => {
+      this.saving--;
       this.editor = undefined;
       this.load();
     };
     const failed = (error: {status?: number; error?: {message?: string; current?: CrewAssignment | null} & Record<string, unknown>}) => {
+      this.saving--;
       if (error?.status === 409) {
         editor.conflict = {
           message: error.error?.message ?? 'Someone else just changed this cell.',
@@ -605,6 +623,41 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
 
   public crewName(gameId: number): string {
     return this.crews.find(c => c.id === this.crewOfGame(gameId))?.name ?? '';
+  }
+
+  //
+  // Notes of an official
+  //
+
+  /** The notes of each official for this event (from their application), shown in the totals. */
+  get notes(): Record<number, string> {
+    return Object.fromEntries(this.applications.filter(a => a.statusNote).map(a => [a.officialId, a.statusNote]));
+  }
+
+  public openNotes(officialId?: number | null): void {
+    const application = this.applications.find(a => a.officialId === officialId);
+    if (this.canEdit && application) {
+      this.closeEditor();
+      this.notesDialog = {application, name: this.officials.find(o => o.id === officialId)?.derbyName ?? '?', notes: application.statusNote};
+      setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=status-note]')?.focus());
+    }
+  }
+
+  public onNotesInput(event: Event): void {
+    this.notesDialog!.notes = (event.target as HTMLInputElement).value;
+  }
+
+  public closeNotes(): void {
+    this.notesDialog = undefined;
+  }
+
+  public saveNotes(remove = false): void {
+    const {application, notes} = this.notesDialog!;
+    this.notesDialog = undefined;
+    this.planningService.updateApplication(application.id, {statusNote: remove ? '' : notes.trim()}).subscribe({
+      next: updated => (this.applications = this.applications.map(a => (a.id === updated.id ? updated : a))),
+      error: () => this.notificationService.show(Message.error('Failed to save the notes'))
+    });
   }
 
   public goToEvent(): void {

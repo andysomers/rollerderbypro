@@ -57,15 +57,9 @@
 }
 
 .notice {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  margin-bottom: 8px;
-  border-radius: 6px;
-  background: #fff3cd;
-  color: #4a3b00;
+  margin-bottom: 6px;
+  font-size: 0.8em;
+  color: #6c757d;
 }
 
 .layout {
@@ -75,7 +69,8 @@
 }
 
 .grid-scroll {
-  flex: 1 1 auto;
+  // As wide as the grid itself (not stretched), so the side panel sits right next to it.
+  flex: 0 1 auto;
   min-width: 0;
   overflow: auto;
   max-height: 80vh;

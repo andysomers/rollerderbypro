@@ -11,6 +11,10 @@ import {CrewTotal} from '../../models/planning/planning';
 export class PlanningCrewTotalsComponent {
   @Input() totals: CrewTotal[] = [];
   @Input() hover?: string;
+  /** The notes of the officials (by official id), shown under their name. */
+  @Input() notes: Record<number, string> = {};
+  @Input() canEdit = false;
+  @Output() editNotes = new EventEmitter<number>();
   @Output() hoverChange = new EventEmitter<string | undefined>();
 
   public keyOf(total: CrewTotal): string {

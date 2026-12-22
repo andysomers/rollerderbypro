@@ -3,7 +3,8 @@
 The heads (HR and HNSO) are never suggested: they are chosen by hand per crew and only passed on. Everyone else is placed per position from
 the officials who applied for it, so each crew gets as many people per position as a game has places (plus `extra` people to rotate):
 1. Existing members stay (unless `replace`, which rebuilds everything but the heads).
-2. First choices (and applications without a level) fill the places before second choices do, so someone's second choice only fills a gap
+2. Within a pass, people with experience in the position go first, then unknown, then no experience (see experience.py).
+   First choices (and applications without a level) fill the places before second choices do, so someone's second choice only fills a gap
    that their first-choice position could not fill. The scarcest position goes first.
 3. The crews are filled one place at a time in turn, so they stay evenly staffed when there are too few people.
 4. Without `share`, an official is in one crew only. With `share` (1.5 crews) the same official may sit in several crews, preferring
@@ -13,7 +14,7 @@ In one crew an official has one position. A place nobody applied for stays empty
 """
 from types import SimpleNamespace
 
-from .experience import experience_note
+from .experience import experience_note, experience_rank
 from .models import EventCrew, EventCrewMember, Official, OfficialApplication
 from .positions import HEAD_POSITIONS, POSITIONS, SLOTS
 
@@ -95,7 +96,8 @@ def build_lineup(event, count, share=False, extra=0, replace=False, heads=None):
                         elsewhere = crews_of(official_id)
                         if elsewhere and not share:
                             continue
-                        key = (len(elsewhere), len(applications[official_id].positions), official_id)
+                        key = (experience_rank(pool[official_id], applications[official_id], position), len(elsewhere),
+                               len(applications[official_id].positions), official_id)
                         if best is None or key < best[0]:
                             best = (key, official_id)
                     if best is not None:

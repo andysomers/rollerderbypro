@@ -347,3 +347,15 @@ class CrewLineupTest(CrewTestCase):
         self.assertEqual(self.who(first_game, 'HR'), ['Hera'])
         self.assertNotEqual(self.who(first_game, 'OPR'), self.who(second_game, 'OPR'))  # the games use the two crews
         self.assertEqual(len(officials), 6)
+
+    def test_experience_goes_before_choice_when_placing(self):
+        self.official('Newbie', ['JT'])
+        veteran = self.official('Veteran', [], second=['JT'])
+        self.client.put(f'{BASE}/officials/?id={veteran}', {'experience': {'JT': True}}, format='json')
+        self.assertEqual(self.names(self.lineup(crews=1)['crews'][0], 'JT'), ['Newbie'])  # a second choice only fills a gap
+        second_pass = self.lineup(crews=1, extra=1)['crews'][0]
+        self.assertEqual(self.names(second_pass, 'JT'), ['Newbie', 'Veteran'])
+        other = self.official('Rookie', ['JT'])
+        self.client.put(f'{BASE}/officials/?id={other}', {'experience': {'JT': False}}, format='json')
+        self.client.put(f'{BASE}/officials/?id={self.official("Pro", ["JT"])}', {'experience': {'JT': True}}, format='json')
+        self.assertEqual(self.names(self.lineup(crews=1)['crews'][0], 'JT'), ['Pro'])  # one JT place: the experienced one of the first choices

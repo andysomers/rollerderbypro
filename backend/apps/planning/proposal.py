@@ -5,7 +5,7 @@ Per game, in the order they are played:
 1. Pinned people first: a place pinned on the crew member, unless the game has its own pin for that place (a game pin with no official
    clears the crew's pin for that game).
 2. The other places are filled position by position from the crew's members of that position, never with someone who is not applying
-   for it. Preference: someone who is not already on three games in a row that day, then first choice before second choice, then whoever
+   for it. Preference: someone who is not already on three games in a row that day, then experience in the position (experienced, unknown, none), then first choice before second choice, then whoever
    has worked the fewest games, then whoever has rested the longest, then the order the members were added in. This rotates a crew's
    extra people (four OPRs over three places) and spreads the games evenly.
 3. One official fills one place per game (a head could also take one more, but the proposal never combines).
@@ -20,7 +20,7 @@ from collections import defaultdict
 from types import SimpleNamespace
 
 from .crewbuilder import RANK, build_lineup, choice_of, lineup_data
-from .experience import experience_note
+from .experience import experience_note, experience_rank
 from .models import CrewAssignment, EventCrew, EventCrewMember, GameCrew, Official, OfficialApplication, PlannedGame
 from .positions import POSITIONS, SLOTS
 
@@ -172,7 +172,8 @@ def build_proposal(event, replace=False, assign_crews=False, game_ids=None, crew
                     choice = choice_of(applications.get(official_id), position)
                     if official_id in used or choice == 'not-applied' or not usable(official_id):
                         continue
-                    key = (in_a_row(official_id, number, day) >= MAX_IN_A_ROW, RANK[choice or 'applied'], played[official_id],
+                    key = (in_a_row(official_id, number, day) >= MAX_IN_A_ROW, experience_rank(pool[official_id], applications.get(official_id), position),
+                           RANK[choice or 'applied'], played[official_id],
                            last.get(official_id, -1), order)
                     if best is None or key < best[0]:
                         best = (key, official_id)

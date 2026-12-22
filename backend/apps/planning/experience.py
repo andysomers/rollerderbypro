@@ -45,3 +45,8 @@ def experience_note(official, application, position):
     others = [code for code in applied if code != position and experience_of(official, application, code)]
     note = f'No {position} experience'
     return False, f'{note}, has {", ".join(others)} experience' if others else note
+
+
+def experience_rank(official, application, position):
+    """For sorting: experienced first (0), unknown (1), no experience (2)."""
+    return {True: 0, None: 1, False: 2}[experience_of(official, application, position)]

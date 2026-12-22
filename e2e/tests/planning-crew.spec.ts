@@ -52,6 +52,20 @@ test('planning: crew grid', async ({page}) => {
   await page.getByTestId('revert-change').first().click();
   await expect(cell(2, 'OPR 1')).toHaveText('');
 
+  // Someone who is not in the pool is added by hand from the cell: they are put in the place and show as "did not apply".
+  await cell(2, 'OPR 1').click();
+  await page.getByTestId('cell-hand').click();
+  await page.getByTestId('cell-hand-name').fill(`Handmade ${s}`);
+  await page.getByTestId('cell-hand-add').click();
+  await expect(cell(2, 'OPR 1')).toHaveText(`Handmade ${s}`);
+  await expect(page.locator('td.choice-not-applied', {hasText: `Handmade ${s}`})).toBeVisible();
+
+  // An event role (tournament head) is picked from the app's dropdown with search, or added by hand there too.
+  await page.getByTestId('role-THREF').getByText('Add official…').click();
+  await page.getByTestId('select-search').fill('Quagga');
+  await page.locator('.list-item-secondary').filter({hasText: names[0]}).click();
+  await expect(page.getByTestId('role-THREF').getByTestId('role-person')).toContainText(names[0]);
+
   // Skating and non-skating officials can be shown together.
   await page.getByTestId('view-all').click();
   await expect(page.getByTestId('crew-section-nso')).toBeVisible();

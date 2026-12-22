@@ -11,17 +11,12 @@
         </span>
       }
       @if (canEdit) {
-        <select
-          class="field-text role-add"
+        <app-planning-official-picker
           data-testid="role-add"
-          [attr.aria-label]="'Add ' + definition.name"
-          (change)="add(definition.code, $event)"
-        >
-          <option value="">+</option>
-          @for (official of officials; track official.id) {
-            <option [value]="official.id">{{ official.derbyName }}</option>
-          }
-        </select>
+          [officials]="officials"
+          [title]="'Add ' + definition.name"
+          (picked)="add(definition.code, $event)"
+        ></app-planning-official-picker>
       }
     </div>
   }

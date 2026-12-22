@@ -104,11 +104,13 @@
     padding: 0;
   }
 
+  // The headers are dark in the (dark) theme, with the page's light text: the lighter secondary shades gave white on light grey.
   thead th {
     position: sticky;
     top: 0;
     z-index: 2;
-    background: var(--secondary-300, #eee);
+    background: var(--secondary-1100, #2b3a47);
+    color: var(--white, #fff);
   }
 
   .day {
@@ -140,14 +142,16 @@
     min-width: 70px;
     padding: 4px 8px;
     text-align: left;
-    background: var(--secondary-300, #eee);
+    background: var(--secondary-1100, #2b3a47);
+    color: var(--white, #fff);
   }
 
   .section th {
     position: static;
     padding: 6px 8px;
     text-align: left;
-    background: var(--secondary-500, #ddd);
+    background: var(--secondary-900, #3f5568);
+    color: var(--white, #fff);
   }
 
   .position-start > * {
@@ -211,11 +215,10 @@
 }
 
 .editor {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 5;
-  width: 240px;
+  position: fixed;
+  z-index: 50;
+  width: 260px;
+  overflow: auto;
   padding: 8px;
   border-radius: 6px;
   background: var(--secondary-100, #fff);

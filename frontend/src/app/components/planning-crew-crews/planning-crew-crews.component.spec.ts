@@ -52,9 +52,9 @@ describe('PlanningCrewCrewsComponent', () => {
   });
 
   it('adds an official to a crew for a position, and makes them head or pins them', () => {
-    comp.setDraft(crew, 'officialId', select('4'));
+    comp.setOfficial(crew, 4);
     expect(comp.canAdd(crew)).toBe(false);
-    comp.setDraft(crew, 'position', select('OPR'));
+    comp.setPosition(crew, 'OPR');
     comp.addMember(crew);
     expect(service.createCrewMember).toHaveBeenCalledWith({crewId: 3, officialId: 4, position: 'OPR'});
     comp.toggleHead(crew.members[0]);
@@ -66,8 +66,8 @@ describe('PlanningCrewCrewsComponent', () => {
 
   it('shows what the server refused', () => {
     service.createCrewMember.mockReturnValue(throwError(() => ({error: {position: ['Quagga already has OPR in this crew']}})));
-    comp.setDraft(crew, 'officialId', select('4'));
-    comp.setDraft(crew, 'position', select('OPR'));
+    comp.setOfficial(crew, 4);
+    comp.setPosition(crew, 'OPR');
     comp.addMember(crew);
     expect(notificationService.show.mock.calls[0][0].text).toBe('Quagga already has OPR in this crew');
     expect(changed).not.toHaveBeenCalled();

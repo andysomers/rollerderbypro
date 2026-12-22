@@ -131,6 +131,11 @@ export class PlanningService {
     return this.http.get<Official>(`${this.base}/officials/?id=${id}`);
   }
 
+  /** Adds someone to the pool by hand (a derby name is all it takes); they have no application, so they show as "did not apply". */
+  public createOfficial(derbyName: string): Observable<Official> {
+    return this.http.post<Official>(`${this.base}/officials/`, {derbyName});
+  }
+
   public updateOfficial(id: number, official: Partial<Official>): Observable<Official> {
     return this.http.put<Official>(`${this.base}/officials/?id=${id}`, official);
   }

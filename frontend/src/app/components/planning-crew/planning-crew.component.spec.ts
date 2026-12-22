@@ -92,6 +92,7 @@ describe('PlanningCrewComponent', () => {
       createCrew: vi.fn().mockReturnValue(of({})),
       updateCrew: vi.fn().mockReturnValue(of({})),
       deleteCrew: vi.fn().mockReturnValue(of(undefined)),
+      createOfficial: vi.fn().mockReturnValue(of({id: 9, derbyName: 'Newbie'})),
       setGameCrew: vi.fn().mockReturnValue(of({}))
     };
     notificationService = {show: vi.fn()};
@@ -129,6 +130,7 @@ describe('PlanningCrewComponent', () => {
     expect(comp.sections.map(s => s.kind)).toEqual(['so']);
     expect(comp.sections[0].rows.map(r => r.label)).toEqual(['HR', 'OPR 1', 'OPR 2', 'OPR 3']);
     expect(comp.entry(1, row('HR'))?.officialName).toBe('Quagga');
+    expect(pageState.data.contentWide).toBe(true);
   });
 
   it('shows skating and non-skating officials one at a time, or both on one page, and remembers the choice per user', () => {
@@ -150,6 +152,34 @@ describe('PlanningCrewComponent', () => {
     expect(comp.cellClass(1, row('HR'))['choice-second']).toBe(true);
     expect(comp.cellClass(3, row('HR'))['choice-not-applied']).toBe(true);
     expect(comp.cellClass(1, row('OPR'))['filled']).toBe(false);
+  });
+
+  it('colours an official without an application as "did not apply", so the name stays readable', () => {
+    configure();
+    entries.push(entry(13, 1, 'OPR', 1, 9, 'Newbie', null as never));
+    comp.load();
+    expect(comp.cellClass(1, row('OPR'))['choice-not-applied']).toBe(true);
+  });
+
+  it('adds an official by hand to a cell: created in the pool and put in the place', () => {
+    configure();
+    comp.openEditor(1, row('OPR'));
+    comp.startHand();
+    comp.onHandName({target: {value: ' Newbie '}} as unknown as Event);
+    comp.addByHand();
+    expect(service.createOfficial).toHaveBeenCalledWith('Newbie');
+    expect(service.createCrew).toHaveBeenCalledWith({gameId: 1, position: 'OPR', slot: 1, officialId: 9});
+  });
+
+  it('shows why an official could not be added by hand', () => {
+    configure();
+    service.createOfficial.mockReturnValue(throwError(() => ({error: {derbyName: ['An official with this derby name already exists']}})));
+    comp.openEditor(1, row('OPR'));
+    comp.startHand();
+    comp.onHandName({target: {value: 'Quagga'}} as unknown as Event);
+    comp.addByHand();
+    expect(comp.editor?.error).toBe('An official with this derby name already exists');
+    expect(service.createCrew).not.toHaveBeenCalled();
   });
 
   it('highlights every cell of the official the mouse is over', () => {

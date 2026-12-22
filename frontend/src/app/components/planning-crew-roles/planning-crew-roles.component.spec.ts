@@ -32,15 +32,10 @@ describe('PlanningCrewRolesComponent', () => {
   });
 
   it('sets and removes a role', () => {
-    comp.add('THREF', {target: {value: '3'}} as unknown as Event);
+    comp.add('THREF', 3);
     expect(service.createEventRole).toHaveBeenCalledWith(5, 'THREF', 3);
     comp.remove(comp.roles[0]);
     expect(service.deleteEventRole).toHaveBeenCalledWith(1);
     expect(changed).toHaveBeenCalledTimes(2);
-  });
-
-  it('ignores the empty choice', () => {
-    comp.add('THREF', {target: {value: ''}} as unknown as Event);
-    expect(service.createEventRole).not.toHaveBeenCalled();
   });
 });

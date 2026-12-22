@@ -20,12 +20,17 @@
       }
 
       <div class="page-content-scroll-x" [class.page-content-scroll-x-fill]="(page$ | async)!.data.contentFill">
-        <div class="page-content-padding" [class.page-content-padding-fill]="(page$ | async)!.data.contentFill">
+        <div
+          class="page-content-padding"
+          [class.page-content-padding-fill]="(page$ | async)!.data.contentFill"
+          [class.page-content-padding-wide]="(page$ | async)!.data.contentWide"
+        >
           <div
             class="page-content"
             [class.page-content-not-desktop]="!(page$ | async)!.isDesktop && !(page$ | async)!.data.contentFill"
             [class.page-content-mobile-medium]="(page$ | async)!.isMobileMedium && !(page$ | async)!.data.contentFill"
             [class.page-content-fill]="(page$ | async)!.data.contentFill"
+            [class.page-content-wide]="(page$ | async)!.data.contentWide"
           >
             @if (leagueNotice) {
               <div class="field-info" data-testid="no-league-notice">{{ leagueNotice }}</div>

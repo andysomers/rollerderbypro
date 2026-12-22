@@ -1,0 +1,33 @@
+@if (adding) {
+  <div class="hand" data-testid="hand-add">
+    <input
+      type="text"
+      class="field-text"
+      data-testid="hand-name"
+      placeholder="Derby name"
+      aria-label="Derby name"
+      [value]="name"
+      (input)="onName($event)"
+      (keydown.enter)="add()"
+      (keydown.escape)="cancel()"
+    />
+    <button type="button" class="button-secondary" data-testid="hand-confirm" [disabled]="!name.trim()" (click)="add()">Add</button>
+    <button type="button" class="button-secondary" data-testid="hand-cancel" (click)="cancel()">Cancel</button>
+    @if (error) {
+      <div class="field-error" data-testid="hand-error">{{ error }}</div>
+    }
+  </div>
+} @else {
+  <app-select
+    class="picker"
+    [title]="title"
+    [selection]="selection"
+    [values]="officials"
+    [renderer]="render"
+    [includeEmpty]="false"
+    [searchable]="true"
+    addText="Add by hand…"
+    (selectEvent)="onSelect($event)"
+    (addEvent)="startAdding()"
+  ></app-select>
+}

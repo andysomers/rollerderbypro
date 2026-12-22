@@ -49,12 +49,17 @@ export class SelectComponent<T = unknown> {
   @Input()
   public addText?: string;
 
+  /** Shows a search box in the list that filters the options on their text. */
+  @Input()
+  public searchable: boolean = false;
+
   @Output()
   public selectEvent: EventEmitter<T> = new EventEmitter<T>();
 
   @Output()
   public addEvent: EventEmitter<void> = new EventEmitter<void>();
 
+  public query: string = '';
   public dialogVisible: boolean = false;
   public moreVisible: boolean = false;
 
@@ -68,6 +73,9 @@ export class SelectComponent<T = unknown> {
     this.dialogVisible = true;
     this.moreVisible = !Objects.isNull(this.selection) && !this.isPresentInValues(this.selection);
     setTimeout(() => {
+      if (this.searchable) {
+        document.querySelector<HTMLInputElement>('[data-testid=select-search]')?.focus();
+      }
       const index = this.values.indexOf(this.selection);
       this.scroll.nativeElement.scrollTop = index * 42;
     });
@@ -77,6 +85,32 @@ export class SelectComponent<T = unknown> {
     this.cache.clear();
     this.dialogVisible = false;
     this.moreVisible = false;
+    this.query = '';
+  }
+
+  public get shownValues(): (T | undefined)[] {
+    return this.filtered(this.values);
+  }
+
+  public get shownMore(): (T | undefined)[] {
+    return this.filtered(this.moreValues);
+  }
+
+  public onQuery(event: Event): void {
+    this.query = (event.target as HTMLInputElement).value;
+  }
+
+  /** Enter in the search box picks the first option that is left. */
+  public pickFirst(): void {
+    const first = [...this.shownValues, ...this.shownMore].find(value => value !== undefined);
+    if (first !== undefined) {
+      this.onSelect(first);
+    }
+  }
+
+  private filtered(list: (T | undefined)[]): (T | undefined)[] {
+    const query = this.query.trim().toLowerCase();
+    return !query ? list : list.filter(value => this.render(value).text.some(text => text.toLowerCase().includes(query)));
   }
 
   public onSelect(value: T | undefined): void {

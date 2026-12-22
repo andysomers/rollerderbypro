@@ -27,6 +27,7 @@ import {RouterTools} from '../../tools/router.tools';
 import {toLocalInput} from '../planning-game/planning-game.component';
 import {LoadingComponent} from '../loading/loading.component';
 import {IconComponent} from '../icon/icon.component';
+import {errorText} from '../planning-official-picker/planning-official-picker.component';
 import {PlanningCrewTotalsComponent} from '../planning-crew-totals/planning-crew-totals.component';
 import {PlanningCrewHistoryComponent} from '../planning-crew-history/planning-crew-history.component';
 import {PlanningCrewCrewsComponent} from '../planning-crew-crews/planning-crew-crews.component';
@@ -57,6 +58,10 @@ export interface CellEditor {
   version?: number;
   query: string;
   error?: string;
+  /** Where the popup is shown (fixed on the screen, so no surrounding scroll area or header covers it). */
+  style: Record<string, string>;
+  /** Adding someone by hand: the derby name typed. */
+  hand?: string;
   conflict?: {message: string; current?: CrewAssignment | null; officialId: number | null};
   changedBy?: string;
 }
@@ -70,6 +75,8 @@ type SidePanel = 'totals' | 'history' | 'crews' | 'proposal';
 
 const POLL_SECONDS = 5;
 const VIEW_KEY = 'planning.crewView';
+const POPUP_WIDTH = 260;
+const POPUP_HEIGHT = 340;
 const CHOICE_RANK: Record<string, number> = {first: 0, second: 1, applied: 2, 'not-applied': 3};
 
 /** A crew place is keyed by game, position and slot. */
@@ -320,7 +327,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       highlight: !!this.hover && !!entry && officialKey(entry) === this.hover,
       touched: this.touched.has(key),
       editing: this.editor?.key === key,
-      [`choice-${entry?.choice ?? 'none'}`]: !!entry?.officialName
+      [`choice-${entry?.choice ?? 'not-applied'}`]: !!entry?.officialName
     };
   }
 
@@ -350,7 +357,7 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   // Editing a cell
   //
 
-  public openEditor(gameId: number, row: GridRow): void {
+  public openEditor(gameId: number, row: GridRow, event?: Event): void {
     if (!this.canEdit) {
       return;
     }
@@ -362,9 +369,57 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
       slot: row.slot,
       entry,
       version: entry?.version,
-      query: ''
+      query: '',
+      style: this.popupStyle((event?.currentTarget as HTMLElement | null) ?? undefined)
     };
     setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=cell-search]')?.focus());
+  }
+
+  /** Puts the popup under the cell (above it when there is no room below), inside the window. */
+  private popupStyle(cell?: HTMLElement): Record<string, string> {
+    if (!cell) {
+      return {};
+    }
+    const rect = cell.getBoundingClientRect();
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - POPUP_WIDTH - 8));
+    const below = window.innerHeight - rect.bottom;
+    return below >= POPUP_HEIGHT || below >= rect.top
+      ? {left: `${left}px`, top: `${rect.bottom}px`, maxHeight: `${Math.max(below - 8, 160)}px`}
+      : {left: `${left}px`, bottom: `${window.innerHeight - rect.top}px`, maxHeight: `${Math.max(rect.top - 8, 160)}px`};
+  }
+
+  public startHand(): void {
+    if (this.editor) {
+      this.editor.hand = '';
+      this.editor.error = undefined;
+      setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid=cell-hand-name]')?.focus());
+    }
+  }
+
+  public cancelHand(): void {
+    if (this.editor) {
+      this.editor.hand = undefined;
+      this.editor.error = undefined;
+    }
+  }
+
+  public onHandName(event: Event): void {
+    if (this.editor) {
+      this.editor.hand = (event.target as HTMLInputElement).value;
+    }
+  }
+
+  /** Adds the typed derby name to the pool (they did not apply) and puts them in the place. */
+  public addByHand(): void {
+    const editor = this.editor;
+    const name = editor?.hand?.trim();
+    if (!editor || !name) {
+      return;
+    }
+    this.planningService.createOfficial(name).subscribe({
+      next: official => this.save(official.id),
+      error: error => (editor.error = errorText(error))
+    });
   }
 
   public closeEditor(): void {
@@ -514,6 +569,11 @@ export class PlanningCrewComponent implements OnInit, OnDestroy {
   }
 
   private updatePage(): void {
-    this.pageService.invoke(page => page.reset(`${this.event?.name ?? 'Event'}: crew planning`).withBackButton(() => this.goToEvent()));
+    this.pageService.invoke(page =>
+      page
+        .reset(`${this.event?.name ?? 'Event'}: crew planning`)
+        .withBackButton(() => this.goToEvent())
+        .withContentWide(true)
+    );
   }
 }

@@ -2,6 +2,9 @@ import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output}
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
 import {Message} from '../../models/message';
+import {PlanningOfficialPickerComponent} from '../planning-official-picker/planning-official-picker.component';
+import {SelectComponent} from '../select/select.component';
+import {SelectInfo} from '../../models/select-info';
 import {EventCrew, EventCrewMember, Official, PlanningPosition} from '../../models/planning/planning';
 
 /** The event crews: any number, renamable, with their members by position, heads and pinned people. Officials can be in several crews. */
@@ -9,7 +12,8 @@ import {EventCrew, EventCrewMember, Official, PlanningPosition} from '../../mode
   selector: 'app-planning-crew-crews',
   templateUrl: './planning-crew-crews.component.html',
   styleUrls: ['./planning-crew-crews.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [PlanningOfficialPickerComponent, SelectComponent]
 })
 export class PlanningCrewCrewsComponent {
   private planningService = inject(PlanningService);
@@ -54,12 +58,23 @@ export class PlanningCrewCrewsComponent {
     return (this.drafts[crew.id] ??= {});
   }
 
-  public setDraft(crew: EventCrew, field: 'officialId' | 'position', event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.draft(crew)[field === 'officialId' ? 'officialId' : 'position'] = (
-      field === 'officialId' ? (value ? Number(value) : undefined) : value || undefined
-    ) as never;
+  public draftOfficial(crew: EventCrew): Official | undefined {
+    return this.officials.find(o => o.id === this.draft(crew).officialId);
   }
+
+  public setOfficial(crew: EventCrew, officialId: number): void {
+    this.draft(crew).officialId = officialId;
+  }
+
+  public setPosition(crew: EventCrew, position: string | undefined): void {
+    this.draft(crew).position = position || undefined;
+  }
+
+  get positionCodes(): string[] {
+    return this.positions.map(p => p.code);
+  }
+
+  readonly renderPosition = (code: string | undefined): SelectInfo => SelectInfo.of([code ?? 'Position…']);
 
   public canAdd(crew: EventCrew): boolean {
     const draft = this.draft(crew);

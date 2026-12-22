@@ -51,6 +51,8 @@ export interface PageData {
   // the page's own vertical scroll is disabled (the component scrolls its own
   // regions). Used by full-height layouts such as the jams2 rail/editor.
   contentFill: boolean;
+  // When true the content breaks out of the card width and uses the whole width of the page (the crew planning grid).
+  contentWide: boolean;
   // Hides the page top bar and tabs while keeping page actions/menu available.
   chromeHidden: boolean;
 }
@@ -78,6 +80,7 @@ export class PageState {
       moreActions: [],
       showMenu: false,
       contentFill: false,
+      contentWide: false,
       chromeHidden: false,
       menuButtons: [
         {
@@ -260,6 +263,7 @@ export class PageState {
       moreActions: [],
       showMenu: false,
       contentFill: false,
+      contentWide: false,
       chromeHidden: false,
     });
   }
@@ -275,6 +279,13 @@ export class PageState {
     return new PageState({
       ...this.data,
       contentFill: contentFill,
+    });
+  }
+
+  public withContentWide(contentWide: boolean): PageState {
+    return new PageState({
+      ...this.data,
+      contentWide: contentWide,
     });
   }
 

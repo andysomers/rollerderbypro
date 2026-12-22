@@ -58,18 +58,23 @@
       }
       @if (canEdit) {
         <div class="member-add">
-          <select class="field-text" data-testid="member-official" aria-label="Official" (change)="setDraft(crew, 'officialId', $event)">
-            <option value="">Official…</option>
-            @for (official of officials; track official.id) {
-              <option [value]="official.id">{{ official.derbyName }}</option>
-            }
-          </select>
-          <select class="field-text" data-testid="member-position" aria-label="Position" (change)="setDraft(crew, 'position', $event)">
-            <option value="">Position…</option>
-            @for (position of positions; track position.code) {
-              <option [value]="position.code">{{ position.code }}</option>
-            }
-          </select>
+          <app-planning-official-picker
+            data-testid="member-official"
+            placeholder="Official…"
+            title="Choose an official"
+            [officials]="officials"
+            [selection]="draftOfficial(crew)"
+            (picked)="setOfficial(crew, $event)"
+          ></app-planning-official-picker>
+          <app-select
+            data-testid="member-position"
+            title="Choose a position"
+            [selection]="draft(crew).position"
+            [values]="positionCodes"
+            [renderer]="renderPosition"
+            [includeEmpty]="false"
+            (selectEvent)="setPosition(crew, $event)"
+          ></app-select>
           <button type="button" class="button-secondary" data-testid="add-member" [disabled]="!canAdd(crew)" (click)="addMember(crew)">
             Add
           </button>

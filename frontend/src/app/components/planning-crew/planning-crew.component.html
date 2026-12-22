@@ -116,7 +116,7 @@
                             data-testid="crew-cell"
                             [attr.data-cell]="game.id + '|' + row.label"
                             [title]="entry(game.id, row)?.warnings?.join('. ') ?? ''"
-                            (click)="openEditor(game.id, row)"
+                            (click)="openEditor(game.id, row, $event)"
                           >
                             {{ entry(game.id, row)?.officialName }}
                           </button>
@@ -126,7 +126,7 @@
                           </div>
                         }
                         @if (editor && editor.key === game.id + '|' + row.position + '|' + row.slot) {
-                          <div class="editor" data-testid="cell-editor">
+                          <div class="editor" data-testid="cell-editor" [style]="editor.style">
                             @if (editor.conflict) {
                               <div class="field-error" data-testid="cell-conflict">{{ editor.conflict.message }}</div>
                               <div class="editor-actions">
@@ -135,6 +135,35 @@
                                 </button>
                                 <button type="button" class="button-secondary" data-testid="apply-mine" (click)="applyMine()">
                                   Apply mine
+                                </button>
+                              </div>
+                            } @else if (editor.hand !== undefined) {
+                              <input
+                                type="text"
+                                class="field-text"
+                                data-testid="cell-hand-name"
+                                placeholder="Derby name"
+                                aria-label="Derby name"
+                                [value]="editor.hand"
+                                (input)="onHandName($event)"
+                                (keydown.enter)="addByHand()"
+                                (keydown.escape)="cancelHand()"
+                              />
+                              @if (editor.error) {
+                                <div class="field-error" data-testid="cell-error">{{ editor.error }}</div>
+                              }
+                              <div class="editor-actions">
+                                <button
+                                  type="button"
+                                  class="button-secondary"
+                                  data-testid="cell-hand-add"
+                                  [disabled]="!editor.hand.trim()"
+                                  (click)="addByHand()"
+                                >
+                                  Add
+                                </button>
+                                <button type="button" class="button-secondary" data-testid="cell-hand-cancel" (click)="cancelHand()">
+                                  Back
                                 </button>
                               </div>
                             } @else {
@@ -164,12 +193,15 @@
                                     data-testid="cell-suggestion"
                                     (click)="pick(suggestion.official)"
                                   >
-                                    <span class="swatch" [class]="'choice-' + (suggestion.choice ?? 'none')"></span>
+                                    <span class="swatch" [class]="'choice-' + (suggestion.choice ?? 'not-applied')"></span>
                                     {{ suggestion.official.derbyName }}
                                   </button>
                                 }
                               </div>
                               <div class="editor-actions">
+                                <button type="button" class="button-secondary" data-testid="cell-hand" (click)="startHand()">
+                                  Add by hand…
+                                </button>
                                 @if (editor.entry) {
                                   <button type="button" class="button-secondary" data-testid="cell-clear" (click)="clear()">Clear</button>
                                 }

@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, EventEmitter, inject, Input, Output}
 import {PlanningService} from '../../services/planning.service';
 import {NotificationService} from '../../services/notification.service';
 import {Message} from '../../models/message';
+import {PlanningOfficialPickerComponent} from '../planning-official-picker/planning-official-picker.component';
 import {EVENT_ROLES, EventRole, EventRoleCode, Official} from '../../models/planning/planning';
 
 /** The roles of the whole event (tournament heads and stats), which are not places on one game's crew and never count as a game worked. */
@@ -9,7 +10,8 @@ import {EVENT_ROLES, EventRole, EventRoleCode, Official} from '../../models/plan
   selector: 'app-planning-crew-roles',
   templateUrl: './planning-crew-roles.component.html',
   styleUrls: ['./planning-crew-roles.component.scss'],
-  changeDetection: ChangeDetectionStrategy.Eager
+  changeDetection: ChangeDetectionStrategy.Eager,
+  imports: [PlanningOfficialPickerComponent]
 })
 export class PlanningCrewRolesComponent {
   private planningService = inject(PlanningService);
@@ -27,13 +29,7 @@ export class PlanningCrewRolesComponent {
     return this.roles.filter(r => r.role === code).sort((a, b) => a.slot - b.slot);
   }
 
-  public add(code: EventRoleCode, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const officialId = Number(select.value);
-    select.value = '';
-    if (!officialId) {
-      return;
-    }
+  public add(code: EventRoleCode, officialId: number): void {
     this.planningService.createEventRole(this.eventId, code, officialId).subscribe({
       next: () => this.changed.emit(),
       error: error => this.notificationService.show(Message.error(this.message(error)))

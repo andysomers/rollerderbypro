@@ -1,3 +1,4 @@
+import {ElementRef} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {ActivatedRoute, convertToParamMap, Router} from '@angular/router';
 import {of} from 'rxjs';
@@ -47,7 +48,8 @@ describe('PlanningEventOfficialsComponent', () => {
         {provide: NotificationService, useValue: notificationService},
         {provide: PageService, useValue: pageService},
         {provide: ActivatedRoute, useValue: {paramMap: of(params), snapshot: {paramMap: params}}},
-        {provide: Router, useValue: router}
+        {provide: Router, useValue: router},
+        {provide: ElementRef, useValue: new ElementRef(document.createElement('div'))}
       ]
     });
     const comp = TestBed.inject(PlanningEventOfficialsComponent);

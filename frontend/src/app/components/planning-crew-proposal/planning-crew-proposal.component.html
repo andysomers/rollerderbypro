@@ -3,7 +3,14 @@
     <div class="dialog-header">
       Generate crews
       <div class="dialog-close">
-        <button type="button" class="button-icon-secondary" aria-label="Close" data-testid="wizard-close" [disabled]="busy" (click)="closed.emit()">
+        <button
+          type="button"
+          class="button-icon-secondary"
+          aria-label="Close"
+          data-testid="wizard-close"
+          [disabled]="busy"
+          (click)="closed.emit()"
+        >
           <app-icon name="close"></app-icon>
         </button>
       </div>
@@ -20,6 +27,30 @@
         @case ('options') {
           <div class="options">
             <input
+              id="opt-crews"
+              type="number"
+              min="0"
+              max="10"
+              class="field-text"
+              data-testid="proposal-crews"
+              [value]="options.crews ?? 0"
+              (change)="setCrews($event)"
+            />
+            <label for="opt-crews">Crews to build from the applications (0: use the crews as they are)</label>
+            <input
+              id="opt-extra"
+              type="number"
+              min="0"
+              max="5"
+              class="field-text"
+              data-testid="proposal-extra"
+              [value]="options.extra ?? 0"
+              (change)="setExtra($event)"
+            />
+            <label for="opt-extra">Extra OPRs, to rotate</label>
+            <input type="checkbox" id="opt-share" data-testid="proposal-share" [checked]="!!options.share" (change)="toggle('share')" />
+            <label for="opt-share">Officials may work in several crews (the heads never do)</label>
+            <input
               type="checkbox"
               id="opt-assign"
               data-testid="proposal-assign"
@@ -34,22 +65,82 @@
               [checked]="!!options.replace"
               (change)="toggle('replace')"
             />
-            <label for="opt-replace">Also replace places that are filled</label>
+            <label for="opt-replace">Also replace places that are filled, and rebuild the crews' members (heads stay)</label>
           </div>
+          @if (crewNumbers.length > 0) {
+            <div class="heads" data-testid="proposal-heads">
+              <div class="days-title">Heads (chosen by hand, never suggested)</div>
+              @for (number of crewNumbers; track number) {
+                <div>{{ crewLabel(number) }}</div>
+                @for (position of ['HR', 'HNSO']; track position) {
+                  <select
+                    class="field-text"
+                    [attr.aria-label]="position + ' of ' + crewLabel(number)"
+                    [attr.data-testid]="'head-' + position + '-' + number"
+                    (change)="setHead(number, $any(position), $event)"
+                  >
+                    <option value="">{{ position }}: nobody yet</option>
+                    @for (official of headChoices($any(position), number); track official.id) {
+                      <option [value]="official.id" [selected]="headOf(number, $any(position)) === official.id">
+                        {{ official.derbyName }}
+                      </option>
+                    }
+                  </select>
+                }
+              }
+            </div>
+          }
           <div class="days" data-testid="proposal-days">
             <div class="days-title">Days</div>
             @for (day of days; track day) {
-              <input type="checkbox" [id]="'day-' + day" data-testid="proposal-day" [checked]="!skippedDays.has(day)" (change)="toggleDay(day)" />
+              <input
+                type="checkbox"
+                [id]="'day-' + day"
+                data-testid="proposal-day"
+                [checked]="!skippedDays.has(day)"
+                (change)="toggleDay(day)"
+              />
               <label [for]="'day-' + day">{{ day }}</label>
             }
           </div>
         }
         @case ('preview') {
+          @if (lineup.length > 0) {
+            <div class="lineup" data-testid="proposal-lineup">
+              @for (crew of lineup; track crew.crewId) {
+                <div class="lineup-crew" data-testid="lineup-crew">
+                  <div class="lineup-title">
+                    {{ crew.crewName }}
+                    @if (crew.isNew) {
+                      <span class="suggested">(new)</span>
+                    }
+                  </div>
+                  @for (member of crew.members; track member.position + member.officialId) {
+                    <div class="lineup-member" data-testid="lineup-member" [class.existing]="member.source !== 'proposed'">
+                      <span class="lineup-position">{{ member.position }}</span>
+                      <span>{{ member.officialName }}</span>
+                      @if (member.choice === 'second') {
+                        <span class="faded" title="Second choice">2nd</span>
+                      }
+                      @if (member.experienceNote) {
+                        <span class="warning" data-testid="experience-flag">⚠ {{ member.experienceNote }}</span>
+                      }
+                    </div>
+                  }
+                  @for (gap of crew.gaps; track gap.position) {
+                    <div class="lineup-gap" data-testid="lineup-gap">{{ gap.position }}: {{ gap.missing }} place(s) nobody applied for</div>
+                  }
+                </div>
+              }
+            </div>
+          }
           @if (proposal.length === 0) {
-            <div class="list-text-message" data-testid="proposal-empty">Nothing to propose. Put games in a crew with members first, or go back and ask for crews to be suggested.</div>
+            <div class="list-text-message" data-testid="proposal-empty">
+              Nothing to propose for the games. Put games in a crew with members first, or go back and build crews.
+            </div>
           } @else {
             <div class="preview-scroll">
-              <div class="preview-row head" [style.grid-template-columns]="gridColumns">
+              <div class="preview-row head" [style.grid-template-columns]="gridColumns" [style.min-width]="rowMinWidth">
                 <input
                   type="checkbox"
                   aria-label="Select all games"
@@ -70,6 +161,7 @@
                   data-testid="proposal-game"
                   [class.off]="!isSelected(game.gameId)"
                   [style.grid-template-columns]="gridColumns"
+                  [style.min-width]="rowMinWidth"
                 >
                   <input
                     type="checkbox"
@@ -93,6 +185,11 @@
                           <span class="replaced">{{ place.current?.officialName }}</span>
                         }
                         <span class="add">{{ place.officialName }}</span>
+                        @if (place.experienceNote) {
+                          <span class="warning" data-testid="place-experience-flag" [attr.title]="place.experienceNote"
+                            >⚠ {{ place.experienceNote }}</span
+                          >
+                        }
                       }
                     </div>
                   }
@@ -133,8 +230,14 @@
             <div data-testid="summary-places">{{ placeCount - replaceCount }}</div>
             <div>Places replaced</div>
             <div data-testid="summary-replaced">{{ replaceCount }}</div>
-            <div>Crews suggested</div>
+            <div>Crews suggested for games</div>
             <div data-testid="summary-crews">{{ crewCount }}</div>
+            <div>New crews</div>
+            <div data-testid="summary-new-crews">{{ newCrewCount }}</div>
+            <div>Crew members added</div>
+            <div data-testid="summary-members">{{ newMemberCount }}</div>
+            <div>Places without experience</div>
+            <div data-testid="summary-flags">{{ flagCount }}</div>
             <div>Officials with a warning</div>
             <div data-testid="summary-warnings">{{ warningCount }}</div>
           </div>
@@ -142,6 +245,9 @@
       }
     </div>
     <div class="dialog-actions">
+      @if (step !== 'options') {
+        <button type="button" class="button-secondary" data-testid="wizard-back" [disabled]="busy" (click)="back()">Back</button>
+      }
       @if (step === 'accept') {
         <button
           type="button"
@@ -162,9 +268,6 @@
         >
           Next
         </button>
-      }
-      @if (step !== 'options') {
-        <button type="button" class="button-secondary" data-testid="wizard-back" [disabled]="busy" (click)="back()">Back</button>
       }
       <button type="button" class="button-secondary" [disabled]="busy" (click)="closed.emit()">Cancel</button>
     </div>

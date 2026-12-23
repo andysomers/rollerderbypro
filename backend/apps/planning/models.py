@@ -133,6 +133,8 @@ class Official(models.Model):
     sheet_name = models.CharField(max_length=100, blank=True, default='', db_column='sheetName')
     # Fields edited by hand: a sheet import never overwrites these.
     manual_fields = models.JSONField(default=list, blank=True, db_column='manualFields')
+    # {position code: true/false}: experience set by hand (true = has experience, false = has none). It wins over what the CV text suggests.
+    experience = models.JSONField(default=dict, blank=True)
 
     class Meta:
         db_table = 'planningOfficial'
@@ -164,6 +166,8 @@ class OfficialApplication(models.Model):
     status_note = models.CharField(max_length=200, blank=True, default='', db_column='statusNote')
     # Temporary: removed a number of weeks after the event (Event.contact_retention_weeks).
     email = models.CharField(max_length=254, blank=True, default='')
+    # The CV as text when the sheet holds text and not a link (read for position keywords, see experience.py). Temporary like the email.
+    cv_text = models.TextField(blank=True, default='', db_column='cvText')
 
     class Meta:
         db_table = 'planningApplication'

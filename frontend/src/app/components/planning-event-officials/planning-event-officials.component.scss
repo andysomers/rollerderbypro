@@ -12,3 +12,10 @@
   cursor: pointer;
   text-decoration: underline dotted;
 }
+
+.experience {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 4px 8px;
+  align-items: center;
+}

@@ -16,7 +16,7 @@ import {
   EventCrewMember,
   EventRole,
   GameCrewLink,
-  ProposalGame,
+  Proposal,
   ProposalOptions,
   ProposalResult,
   Official,
@@ -242,9 +242,12 @@ export class PlanningService {
     return this.http.put<GameCrewLink>(`${this.base}/game-crews/?gameId=${gameId}`, {crewId});
   }
 
-  public getCrewProposal(eventId: number, options: ProposalOptions = {}): Observable<ProposalGame[]> {
+  public getCrewProposal(eventId: number, options: ProposalOptions = {}): Observable<Proposal> {
     const flags = `${options.replace ? '&replace=1' : ''}${options.assignCrews ? '&assignCrews=1' : ''}`;
-    return this.http.get<ProposalGame[]>(`${this.base}/crew-proposal/?eventId=${eventId}${flags}`);
+    const crews = options.crews
+      ? `&crews=${options.crews}${options.share ? '&share=1' : ''}&extra=${options.extra ?? 0}&heads=${encodeURIComponent(JSON.stringify(options.heads ?? {}))}`
+      : '';
+    return this.http.get<Proposal>(`${this.base}/crew-proposal/?eventId=${eventId}${flags}${crews}`);
   }
 
   public acceptCrewProposal(eventId: number, gameIds: number[], options: ProposalOptions = {}): Observable<ProposalResult> {

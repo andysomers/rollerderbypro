@@ -88,7 +88,7 @@ export class PlanningEventOfficialsComponent implements OnInit {
   }
 
   /** The notes dialog: opened when an official is withdrawn or not considered (status set) and from the official's name. */
-  notesDialog?: {application: OfficialApplication; status?: ApplicationStatus; notes: string};
+  notesDialog?: {application: OfficialApplication; status?: ApplicationStatus; notes: string; experience: Record<string, boolean>};
 
   public setStatus(application: OfficialApplication, status: ApplicationStatus | undefined): void {
     if (!status || status === application.status) {
@@ -97,7 +97,7 @@ export class PlanningEventOfficialsComponent implements OnInit {
     if (status === 'active') {
       this.saveStatus(application, {status});
     } else {
-      this.notesDialog = {application, status, notes: application.statusNote};
+      this.notesDialog = {application, status, notes: application.statusNote, experience: this.experienceOf(application)};
       this.focusNotes();
     }
   }
@@ -109,9 +109,27 @@ export class PlanningEventOfficialsComponent implements OnInit {
 
   public openNotes(application: OfficialApplication): void {
     if (this.canEdit) {
-      this.notesDialog = {application, notes: application.statusNote};
+      this.notesDialog = {application, notes: application.statusNote, experience: this.experienceOf(application)};
       this.focusNotes();
     }
+  }
+
+  private experienceOf(application: OfficialApplication): Record<string, boolean> {
+    return {...this.officials.find(o => o.id === application.officialId)?.experience};
+  }
+
+  /** What is known about the official's experience in a position: yes, no, or empty (unknown). */
+  public experienceValue(code: string): string {
+    const known = this.notesDialog?.experience[code];
+    return known === undefined ? '' : known ? 'yes' : 'no';
+  }
+
+  public onExperienceChange(code: string, event: Event): void {
+    const value = (event.target as HTMLSelectElement).value;
+    const experience = {...this.notesDialog!.experience};
+    if (value === '') delete experience[code];
+    else experience[code] = value === 'yes';
+    this.notesDialog!.experience = experience;
   }
 
   private focusNotes(): void {
@@ -123,9 +141,19 @@ export class PlanningEventOfficialsComponent implements OnInit {
   }
 
   public saveNotes(): void {
-    const {application, status, notes} = this.notesDialog!;
+    const {application, status, notes, experience} = this.notesDialog!;
     this.notesDialog = undefined;
     this.saveStatus(application, status ? {status, statusNote: notes.trim()} : {statusNote: notes.trim()});
+    this.saveExperience(application.officialId, experience);
+  }
+
+  private saveExperience(officialId: number, experience: Record<string, boolean>): void {
+    const official = this.officials.find(o => o.id === officialId);
+    if (!official || JSON.stringify(official.experience ?? {}) === JSON.stringify(experience)) return;
+    this.planningService.updateOfficial(officialId, {experience}).subscribe({
+      next: updated => (this.officials = this.officials.map(o => (o.id === updated.id ? updated : o))),
+      error: () => this.notificationService.show(Message.error('Failed to save the experience'))
+    });
   }
 
   public removeNotes(): void {

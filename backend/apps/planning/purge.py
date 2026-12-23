@@ -1,7 +1,7 @@
 """Removing personal data of officials a set number of weeks after their event (see Event.contact_retention_weeks).
 
-Email addresses are only needed to contact the officials while the event is organised. Parsed CV data (not built yet) follows the
-same rule: when it exists, it is removed here too and only `Official.cv_url` stays.
+Email addresses are only needed to contact the officials while the event is organised. Parsed CV data (`OfficialApplication.cv_text`)
+follows the same rule: it is removed here too and only `Official.cv_url` stays.
 """
 import datetime
 import logging
@@ -9,6 +9,7 @@ import threading
 import time
 
 from django.db import close_old_connections
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import Event, OfficialApplication
@@ -28,13 +29,13 @@ def purge_expired_contacts(today=None, dry_run=False):
     """Clear the email address of every application whose event ended more than its retention weeks ago. Returns how many."""
     today = today or timezone.localdate()
     cleared = 0
-    for event in Event.objects.filter(applications__email__gt='').distinct():
+    for event in Event.objects.filter(Q(applications__email__gt='') | Q(applications__cv_text__gt='')).distinct():
         if not contacts_expired(event, today):
             continue
-        applications = OfficialApplication.objects.filter(event=event, email__gt='')
+        applications = OfficialApplication.objects.filter(Q(email__gt='') | Q(cv_text__gt=''), event=event)
         cleared += applications.count()
         if not dry_run:
-            applications.update(email='')
+            applications.update(email='', cv_text='')
     return cleared
 
 

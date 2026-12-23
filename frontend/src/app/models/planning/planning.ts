@@ -62,6 +62,8 @@ export interface Official {
   leagueName: string;
   cvUrl: string;
   notes: string;
+  /** Experience set by hand per position code (true: has experience, false: has none); a position that is not there is unknown. */
+  experience?: Record<string, boolean>;
 }
 
 export interface OfficialApplication {
@@ -214,6 +216,9 @@ export interface ProposalPlace {
   officialName: string;
   pronouns: string;
   choice: CrewChoice;
+  /** True or false when known; the note says what is missing, e.g. "No JR experience, has OPR experience". */
+  experience?: boolean | null;
+  experienceNote?: string;
   source: 'pin' | 'rotation';
   action: 'add' | 'replace';
   current: {id: number; version: number; officialName?: string} | null;
@@ -230,6 +235,39 @@ export interface ProposalGame {
 export interface ProposalOptions {
   replace?: boolean;
   assignCrews?: boolean;
+  /** Build the members of this many crews from the applications (0 or none: use the crews as they are). */
+  crews?: number;
+  /** Officials may sit in several crews (1.5 crews). */
+  share?: boolean;
+  /** More people per position than a game has places, to rotate. */
+  extra?: number;
+  /** The HR and HNSO per crew number (1-based), picked by hand: they are never suggested. */
+  heads?: Record<string, {HR?: number; HNSO?: number}>;
+}
+
+export interface ProposalMember {
+  position: string;
+  officialId: number;
+  officialName: string;
+  pronouns: string;
+  choice: CrewChoice;
+  source: 'existing' | 'head' | 'proposed';
+  experience: boolean | null;
+  experienceNote: string;
+}
+
+/** The members a crew would have (a negative crewId or isNew: a crew that does not exist yet). */
+export interface ProposalCrew {
+  crewId: number;
+  crewName: string;
+  isNew: boolean;
+  members: ProposalMember[];
+  gaps: {position: string; missing: number}[];
+}
+
+export interface Proposal {
+  crews: ProposalCrew[];
+  games: ProposalGame[];
 }
 
 export interface ProposalResult {

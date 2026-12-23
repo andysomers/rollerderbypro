@@ -166,11 +166,18 @@ class OfficialSerializer(serializers.ModelSerializer):
     derbyName = serializers.CharField(source='derby_name', max_length=100)
     leagueName = serializers.CharField(source='league_name', required=False, allow_blank=True)
     cvUrl = serializers.CharField(source='cv_url', required=False, allow_blank=True, max_length=500)
+    experience = serializers.DictField(child=serializers.BooleanField(), required=False)
 
     class Meta:
         model = Official
-        fields = ['id', 'eventId', 'derbyName', 'pronouns', 'leagueName', 'cvUrl', 'notes']
+        fields = ['id', 'eventId', 'derbyName', 'pronouns', 'leagueName', 'cvUrl', 'notes', 'experience']
         validators = []  # the duplicate check is in validate()
+
+    def validate_experience(self, value):
+        unknown = [code for code in value if code not in KIND]
+        if unknown:
+            raise serializers.ValidationError(f'Unknown positions: {", ".join(unknown)}')
+        return value
 
     def validate_derbyName(self, value):
         value = ' '.join(value.split())

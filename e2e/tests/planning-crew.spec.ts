@@ -143,3 +143,52 @@ test('planning: crew proposal wizard', async ({page}) => {
   await page.getByTestId('wizard-accept').click();
   await expect(page.locator(`[data-cell="${games[2].id}|HR"]`)).toHaveText(name);
 });
+
+// Building crews from the officials' choices: the head is picked by hand, the other places are filled from the applications, an extra OPR
+// rotates, and a position nobody applied for is shown as a gap. Accepting saves the new crew with its members and fills the games.
+test('planning: generate crews from the applications', async ({page}) => {
+  const s = uniqueSuffix();
+  const api = await Api.from(page);
+  const event = await api.post('planning/events/', {name: `E2E Build ${s}`, startDate: '2030-09-01', endDate: '2030-09-01'});
+  const games = [];
+  for (const startTime of ['2030-09-01T10:00:00', '2030-09-01T12:00:00', '2030-09-01T14:00:00']) {
+    games.push(await api.post('planning/games/', {eventId: event.id, startTime}));
+  }
+  const apply = async (derbyName: string, positions: string[], appliesSo: boolean) => {
+    const official = await api.post('planning/officials/', {eventId: event.id, derbyName});
+    await api.post('planning/applications/', {eventId: event.id, officialId: official.id, appliesSo, positions, positionLevels: {[positions[0]]: 1}});
+    return official;
+  };
+  const head = `Head ${s}`;
+  await apply(head, ['HR'], true);
+  const oprs = [1, 2, 3, 4].map((n) => `Opr${n} ${s}`);
+  for (const name of oprs) await apply(name, ['OPR'], true);
+
+  await page.goto(`/#/planning/${event.id}/crew`);
+  await page.getByTestId('open-proposal').click();
+  await page.getByTestId('proposal-crews').fill('1');
+  await page.getByTestId('proposal-crews').blur();
+  await page.getByTestId('proposal-extra').fill('1');
+  await page.getByTestId('proposal-extra').blur();
+  await page.getByTestId('proposal-assign').check();
+  await page.getByTestId('proposal-heads').getByTestId('head-HR-1').selectOption({label: head});
+  await page.getByTestId('wizard-next').click();
+
+  // The new crew has the chosen head, the four OPRs (three places plus the extra one to rotate) and a gap for a position nobody applied for.
+  const crew = page.getByTestId('lineup-crew');
+  await expect(crew).toHaveCount(1);
+  await expect(crew).toContainText('(new)');
+  await expect(crew.getByTestId('lineup-member').filter({hasText: head})).toContainText('HR');
+  for (const name of oprs) await expect(crew.getByTestId('lineup-member').filter({hasText: name})).toContainText('OPR');
+  await expect(crew.getByTestId('lineup-gap').first()).toBeVisible();
+  await expect(page.getByTestId('proposal-game')).toHaveCount(3);
+
+  // Accepting creates the crew with its members and puts the head in every game.
+  await page.getByTestId('wizard-next').click();
+  await page.getByTestId('wizard-next').click();
+  await expect(page.getByTestId('summary-new-crews')).toHaveText('1');
+  await expect(page.getByTestId('summary-members')).toHaveText('5');
+  await page.getByTestId('wizard-accept').click();
+  await expect(page.getByTestId('crew-proposal')).toHaveCount(0);
+  for (const game of games) await expect(page.locator(`[data-cell="${game.id}|HR"]`)).toHaveText(head);
+});
